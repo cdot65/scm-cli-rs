@@ -461,3 +461,23 @@ _Avoid_: Pattern alone where an exception pattern of AIRS could be meant
 **Dictionary**:
 A list of keywords that Enterprise DLP looks for. `scm dlp dictionaries` shows and changes them.
 _Avoid_: Word list, keyword list
+
+**Data profile**:
+Rules that combine data patterns and dictionaries. `scm dlp data-profiles` shows and changes them. Nothing can delete one.
+_Avoid_: Profile alone where a security profile could be meant
+
+**Data filtering profile**:
+What says for which traffic a data profile counts. The service makes one for each data profile. `scm dlp filtering-profiles` changes them.
+_Avoid_: Filter
+
+**Document type**:
+Documents that Enterprise DLP knows by samples. `scm dlp document-types` makes one from files.
+_Avoid_: File type
+
+**EDM dataset**:
+Data for exact data matching (EDM), which a tool of the vendor uploads.
+_Avoid_: Data set alone
+
+**Endpoint policy**:
+What people may do with USB devices, printers and network shares on their computers. Those devices are **peripherals**.
+_Avoid_: Device policy

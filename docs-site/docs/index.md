@@ -42,7 +42,7 @@ These commands work:
 | [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own |
 | [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 | [`scm incidents`](incidents.md) | Incidents of all products, only to look at |
-| [`scm dlp`](dlp.md) | Enterprise DLP: data patterns, and dictionaries with their keywords. The rest is still to come |
+| [`scm dlp`](dlp.md) | Enterprise DLP: data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports |
 
 Nothing else works yet, and no packages are available.
 
@@ -95,7 +95,7 @@ target/release/scm --version
 - [Network](network.md): crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, which firewalls and Prisma Access share, and what only `scm firewalls` has: interfaces, protection of zones, DNS proxies, BGP and OSPF authentication profiles, and routing.
 - [Mobile users](mobile-agent.md): how they sign in and connect, and which of their traffic goes through the tunnel.
 - [ZTNA Connector](ztna.md): connectors and their groups, with upgrades, what belongs to them, packet captures and tech support files of a connector, the license and the onboarding.
-- [Enterprise DLP](dlp.md): data patterns, and dictionaries with their keywords.
+- [Enterprise DLP](dlp.md): data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports.
 - [Command reference](commands/index.md): every command there is.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Firewall operations](firewall-operations.md): saved configurations of firewalls, and questions to live ones.

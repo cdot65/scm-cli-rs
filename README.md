@@ -32,7 +32,7 @@ Early development. These commands work today:
 | `scm sase insights` | Alerts of Prisma Access, and queries of your own |
 | `scm sase adem` | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 | `scm incidents` | Incidents of all products, only to look at |
-| `scm dlp` | Enterprise DLP: data patterns, and dictionaries with their keywords. The rest is still to come |
+| `scm dlp` | Enterprise DLP: data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
 In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. The domain `browser` is planned: it stops with exit code 2 and says "not available yet". The rest of `dlp` is planned too, and `scm` does not know its commands yet.

@@ -16,9 +16,9 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | `scm airs` | Prisma AIRS | 358 |
 | `scm sase` | Prisma Access | 592 |
 | `scm firewalls` | Firewalls. Short: `ngfw` | 545 |
-| `scm dlp` | Enterprise DLP | 16 |
+| `scm dlp` | Enterprise DLP | 57 |
 
-These are 1567 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1189 are different
+These are 1608 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1230 are different
 ones.
 
 **Not available yet:** `scm browser`. Every command there stops with exit code 2.
@@ -455,5 +455,14 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 |---|---|---|
 | `scm dlp data-patterns` | Data patterns | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm dlp dictionaries` | Dictionaries of keywords | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `scm dlp data-profiles` | Data profiles | `list`, `get`, `create`, `update`, `replace`, `export`, `import` |
+| `scm dlp document-types` | Document types | `list`, `get`, `create`, `delete` |
+| `scm dlp edm-datasets` | EDM datasets | `list`, `get`, `delete` |
+| `scm dlp filtering-profiles` | Data filtering profiles | `list`, `get`, `update`, `replace` |
+| `scm dlp endpoint-policies` | Endpoint policies | `list`, `get`, `create`, `update`, `replace`, `delete` |
+| `scm dlp peripherals` | Peripherals | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `scm dlp ocr` | OCR settings | `list`, `get`, `update` |
+| `scm dlp incidents` | Incidents of Enterprise DLP | `list`, `get`, `update`, `content` |
+| `scm dlp reports` | Reports of what a scan found | `get`, `content` |
 
 [All flags](../../docs-site/docs/commands/dlp.md)

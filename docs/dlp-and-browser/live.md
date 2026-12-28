@@ -36,3 +36,32 @@ The SDK's types read and wrote all these answers without a loss.
 - PATCH of a dictionary changes description, category, region and `is_case_sensitive`. A PUT without `is_case_sensitive` makes it false. `tags` stay after a PUT.
 - `region_name: us` is HTTP 400. `Germany` was taken. All keywords come back with `keywords=true`, in order, and the count is right.
 - DELETE of a dictionary is final: it is no longer in the list.
+
+**Data profiles**
+
+- A new data profile gets a filtering profile of the same name, `tags` `{"classification": ["pab", "endpoint"]}` and `ai_onboarding` false. `advance_data_patterns_rule_request` is the text of its rules and follows them. A second one with the same name: HTTP 409.
+- PUT changes the description and the rules. Another name: HTTP 500, and nothing changes.
+
+**Filtering profiles**
+
+- PUT with `direction` `UPLOAD` or `DOWNLOAD`: HTTP 400. `BOTH`, `c2s` and `s2c` are taken. `log_severity` in capitals is taken.
+- After most changes, `exclusions` has `DLP App Exclusion` and `DLP App Exclusion Filter`, also if the PUT did not.
+- The query `status` is HTTP 500 with every word that was tried (`enabled`, `ENABLED`, `active`, `true`, `disabled`).
+
+**Endpoint policies**
+
+- `usbs`, `printers` and `network_shares` each need `any` and `none`. `classifiers.file_types` needs `any: true`.
+- **PUT gives the policy a new ID and `priority` null.** PATCH (`application/merge-patch+json`) changes name, description, severity, `enabled`, type, scope, response and classifiers, and keeps the ID and the place. It ignores `priority`.
+- `priority: 1` of a new one moves the others down. Without it the new one goes to the end. Empty texts and lists are not shown again.
+- A POST with the name of another one: HTTP 500.
+
+**Peripherals, OCR, document types**
+
+- `printer_type` is `usb` or `network`. A printer of the type `network` loses `vendor_id` and `product_id` without a word. PUT keeps the ID, and can change the name. A second one with the same name: HTTP 409.
+- OCR: `ENABLED`, `DISABLED` and `REQUESTED` are each shown as they were set.
+- `audit_metadata` has numbers for the times, which the SDK's types for document types, endpoint policies and peripherals refuse.
+- Document types: a fingerprint is `completed` at once, a classifier `inProgress` first. `metadata.original_file_name` is there only for a fingerprint. Two can have the same name.
+
+**Incidents and reports**
+
+- There are none. The search takes every filter and window of `scm` and finds nothing. An unknown report ID is HTTP 400, an unknown incident a clear "not found".

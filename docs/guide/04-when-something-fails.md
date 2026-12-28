@@ -353,7 +353,9 @@ Migration guide: https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-sit
 | `tenant switch lab` | `scm tenant use lab` |
 | `runtime bulk-scan` | `scm airs runtime scan-batches start` |
 | `workflows strata-deploy` | `scm workflows deploy`, with other flags |
-| `runtime dlp patterns`, `runtime dlp dictionaries` | `scm dlp data-patterns`, `scm dlp dictionaries`. The other groups are still to come |
+| `runtime dlp patterns`, `runtime dlp dictionaries` | `scm dlp data-patterns`, `scm dlp dictionaries` |
+| `runtime dlp profiles` | `scm dlp data-profiles` |
+| The other groups of `runtime dlp` | `scm dlp` with the same name, such as `scm dlp ocr` |
 | `scm show …`, `scm set …` | Commands no longer start with a verb |
 
 - **A few old flags still work but mean something else.** No error can tell you. They are listed in

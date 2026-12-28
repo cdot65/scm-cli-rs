@@ -508,8 +508,8 @@ Status: ok</i></pre></div></li>
       </dl></div>
     </div>
     <p class="lead"><strong>firewalls and sase share 378 commands</strong>: objects, security, identity, jobs, commit, and parts of setup and network. The folder decides what they touch, not the domain. <code>scm sase commit --folder Texas</code> also pushes to the firewalls below Texas.</p>
-    <p>Of <code>dlp</code>, data patterns and dictionaries work. <code>browser</code> is not available yet: every command there stops with exit code 2.</p>
-    <p class="more"><a href="#commands">All that works</a>: 1189 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
+    <p><code>browser</code> is not available yet: every command there stops with exit code 2.</p>
+    <p class="more"><a href="#commands">All that works</a>: 1230 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
   </div>
 </section>
 
@@ -1236,10 +1236,10 @@ fi</pre></div>
         <tr><th>Only firewalls</th><td><a href="#c-interfaces">interfaces, NAT and PBF rules</a>, <a href="#c-routing">routing</a>, <a href="#c-live">devices, operations</a></td><td>167</td></tr>
         <tr><th>Only sase</th><td><a href="#c-deployment">deployment</a>, <a href="#c-mobile">mobile-agent</a>, <a href="#c-ztna">ztna</a>, <a href="#c-reports">insights, adem</a></td><td>214</td></tr>
         <tr><th>airs</th><td><a href="#c-runtime">runtime</a>, <a href="#c-gateway">gateway</a>, <a href="#c-redteam">redteam</a>, <a href="#c-supply">supplychain</a> with <a href="#c-models">models</a>, <a href="#c-workspaces">workspaces</a></td><td>358</td></tr>
-        <tr><th>iam</th><td><a href="#commands-own">roles, users, service accounts, access policies, scopes</a></td><td>40</td></tr>
-        <tr><th>incidents, subscription, dlp</th><td><a href="#commands-own">what is wrong; licenses; data patterns, dictionaries</a></td><td>20</td></tr>
+        <tr><th>iam, incidents, subscription</th><td><a href="#commands-own">who may do what; what is wrong; licenses</a></td><td>44</td></tr>
+        <tr><th>dlp</th><td><a href="#commands-dlp">what may not leak, where that counts, and what was found</a></td><td>57</td></tr>
         <tr><th>tenant, doctor, workflows</th><td><a href="#commands-own">scm on this machine, and tasks of several steps</a></td><td>12</td></tr>
-        <tr><th>Not available yet</th><td>the rest of <code>dlp</code>, and <code>browser</code></td><td>0</td></tr>
+        <tr><th>Not available yet</th><td><code>browser</code></td><td>0</td></tr>
       </tbody>
     </table></div>
     <p>Most resources that firewalls and sase share have the same eight verbs. Others, above all in airs, have fewer or other ones. The eight are <code>list</code>, <code>get</code>, <code>create</code>, <code>update</code>, <code>replace</code>, <code>delete</code>, <code>export</code> and <code>import</code>. For the flags, add <code>--help</code> to any command.</p>
@@ -1465,8 +1465,38 @@ fi</pre></div>
 </section>
 
 
-<section class="slide works" id="commands-own" data-part="Command reference" data-on="iam incidents subscription dlp tenant doctor workflows">
-  <header><h2>Access, incidents, DLP and this machine</h2></header>
+<section class="slide works" id="commands-dlp" data-part="Command reference" data-on="dlp">
+  <header><h2>dlp: what may not leak</h2></header>
+  <div class="body cols">
+    <div data-lists="scm dlp">
+      <h3>Say what to look for</h3>
+      <dl class="notes">
+        <div><dt>One kind of data</dt><dd><code data-c>data-patterns</code>, <code data-c>dictionaries</code>, <code data-c>document-types</code>, <code data-c>edm-datasets</code></dd></div>
+        <div><dt>Combined into rules</dt><dd><code data-c>data-profiles</code>. Nothing can delete one</dd></div>
+      </dl>
+      <h3>Say where it counts</h3>
+      <dl class="notes">
+        <div><dt>In the network</dt><dd><code data-c>filtering-profiles</code>, one for each data profile</dd></div>
+        <div><dt>On computers</dt><dd><code data-c>endpoint-policies</code>, <code data-c>peripherals</code></dd></div>
+        <div><dt>Text in images</dt><dd><code data-c>ocr</code></dd></div>
+      </dl>
+    </div>
+    <div data-lists="scm dlp">
+      <h3>See what was found</h3>
+      <dl class="notes">
+        <div><dt>A match</dt><dd><code data-c>incidents</code>, <code data-c>reports</code>. Only <code>content</code> shows what was matched</dd></div>
+      </dl>
+      <h3>Begin with your own</h3>
+      <div class="cmd"><pre>scm dlp data-profiles list --type custom</pre></div>
+      <p>The others belong to Palo Alto Networks. They can only be looked at.</p>
+      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#all-of-scm-dlp">Page 10: every verb</a></p>
+    </div>
+  </div>
+</section>
+
+
+<section class="slide works" id="commands-own" data-part="Command reference" data-on="iam incidents subscription tenant doctor workflows">
+  <header><h2>Access, incidents and this machine</h2></header>
   <div class="body cols">
     <div data-lists="scm iam">
       <h3>iam: who may do what</h3>
@@ -1476,10 +1506,10 @@ fi</pre></div>
         <div><dt>Who gets what, and where</dt><dd><code data-c>access-policies</code>, <code data-c>scopes</code></dd></div>
         <div><dt>Yourself</dt><dd><code data-c>user-info</code></dd></div>
       </dl>
-      <h3>Incidents, licenses and DLP</h3>
+      <h3>Incidents and licenses</h3>
       <dl class="notes" data-lists="scm">
         <div><dt><code data-c>incidents</code></dt><dd>Of all products in one <a href="#m-key">region</a></dd></div>
-        <div><dt>Licenses, DLP</dt><dd><code data-c>subscription licenses</code>, <code data-c>subscription instances</code>, <code data-c>dlp data-patterns</code>, <code data-c>dlp dictionaries</code></dd></div>
+        <div><dt>Licenses</dt><dd><code data-c>subscription licenses</code>, <code data-c>subscription instances</code></dd></div>
       </dl>
     </div>
     <div data-lists="scm">
@@ -2406,7 +2436,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
     </dl>
     <dl class="notes wide">
       <div><dt>Keep most secrets during a change</dt><dd>You have to give the secret again, even for a new description. <a href="#open">Issue 309</a></dd></div>
-      <div><dt>Do browser, and all of DLP</dt><dd><code>browser</code> is a placeholder. DLP has data patterns and dictionaries so far.</dd></div>
+      <div><dt>Do browser</dt><dd><code>browser</code> is a placeholder.</dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
       <div><dt>Change everything that it can list</dt><dd>DNS proxies, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
       <div><dt>Come as a package</dt><dd>There is no release yet. <a href="#install">Build it</a>. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
@@ -2426,7 +2456,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <tr><th>commit</th><td>A folder with one firewall, <code>Mobile Users</code>, both together</td><td>Several firewalls, <code>Remote Networks</code>, <code>--admin all</code></td></tr>
         <tr><th>Rules on a firewall</th><td>Security and NAT rules, enabled</td><td><strong>A rule that matches traffic</strong></td></tr>
         <tr><th>sase ztna, adem</th><td>12 of 13 reports of <code>adem</code>, without data</td><td><strong>All of <code>ztna</code>:</strong> HTTP 424</td></tr>
-        <tr><th>incidents, subscription, dlp</th><td>All commands so far</td><td>No real license seen</td></tr>
+        <tr><th>incidents, subscription, dlp</th><td>All commands</td><td>No real license or DLP incident seen</td></tr>
         <tr><th>airs runtime</th><td>Scans, scan batches, topics, API keys</td><td>Many single points</td></tr>
         <tr><th>airs supplychain</th><td>All for models. A skill, groups, overrides</td><td>AgentGuard: HTTP 403</td></tr>
         <tr><th>airs gateway, redteam</th><td>Reading, and some changes of the gateway</td><td>Requests to a model, any red team scan</td></tr>

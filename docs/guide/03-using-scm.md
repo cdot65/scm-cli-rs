@@ -19,7 +19,7 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 | A scanner API key or token | Only for runtime scans of Prisma AIRS. The scanner does not take the service account |
 
 `scm browser` does not work yet. It stops with exit code
-2 and ``error: `scm browser` is not available yet``. Of `scm dlp`, only data patterns and dictionaries work.
+2 and ``error: `scm browser` is not available yet``.
 
 ## Build it
 

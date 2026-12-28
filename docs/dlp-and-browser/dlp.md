@@ -1,6 +1,6 @@
 # Enterprise DLP (`scm dlp`)
 
-How to read this file. Part 1 of it, `data-patterns` and `dictionaries` (#327), is built, and [DESIGN](../DESIGN.md#enterprise-dlp) describes what it does. The rest is a plan. One real tenant was read on 2026-12-28: `live.md` next to this file has what it answered, and that wins over the documents ("live" below). No write was tried. Short forms:
+How to read this file. All of it is built (#327 to #330). It says why `scm dlp` is as it is. [DESIGN](../DESIGN.md#enterprise-dlp) describes what it does, and [live.md](live.md) has what a real tenant answered. Where they differ from this plan, they are right: the plan is from before the first live test of a change.
 
 - `sdk-md` and `old-md` = working notes about the SDK (0.13.1) and the old CLI, which are not kept here.
 - `sdk:` = `scm-sdk-0.13.1/src/dlp/`, `res:` = `crates/scm-cli/src/resource/`, `DESIGN` = `docs/DESIGN.md`.

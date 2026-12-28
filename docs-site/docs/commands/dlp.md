@@ -12,8 +12,17 @@ Enterprise DLP
 Usage: scm dlp [OPTIONS] <COMMAND>
 
 Commands:
-  data-patterns  Data patterns
-  dictionaries   Dictionaries of keywords
+  data-patterns       Data patterns
+  dictionaries        Dictionaries of keywords
+  data-profiles       Data profiles
+  document-types      Document types
+  edm-datasets        EDM datasets
+  filtering-profiles  Data filtering profiles
+  endpoint-policies   Endpoint policies
+  peripherals         Peripherals
+  ocr                 OCR settings
+  incidents           Incidents of Enterprise DLP
+  reports             Reports of what a scan found
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -337,19 +346,18 @@ Arguments:
 
 Options:
       --dry-run                   Show what would change without changing anything
-      --name <NAME>               Give the item this name
-      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
       --description <TEXT>        What the dictionary is for
-      --quiet                     Print only data and errors, not status messages
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
       --category <VALUE>          What the keywords are about [possible values: Academic, Confidential, Employment, Financial, Government, Healthcare, Legal, Marketing, "Source Code"]
+      --quiet                     Print only data and errors, not status messages
       --debug                     Write a redacted debug trace to a private file and print its path
       --region-name <TEXT>        The region as the web interface shows it, such as `United States`; `us` and `GLOBAL` failed
-      --tenant <NAME>             Use this registered tenant for this command
       --keywords-file <PATH>      Read all keywords, one in each line, at most 399,000 and not as CSV, from this file
+      --tenant <NAME>             Use this registered tenant for this command
       --case-sensitive <BOOLEAN>  Whether capital letters matter [possible values: true, false]
   -h, --help                      Print help
 
-The service keeps the name of a dictionary, so `scm` refuses another one.
+The service never gives a dictionary another name.
 ```
 
 ## `scm dlp dictionaries replace`
@@ -371,7 +379,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service keeps the name of a dictionary, so `scm` refuses another one.
+The service never gives a dictionary another name.
 ```
 
 ## `scm dlp dictionaries delete`
@@ -436,7 +444,1165 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service keeps the name of a dictionary, so `scm` refuses another one.
+The service never gives a dictionary another name.
 
 The file has the keywords of the dictionaries, so take care who gets it.
+```
+
+## `scm dlp data-profiles`
+
+```text
+Data profiles
+
+Usage: scm dlp data-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List data profiles [alias: ls]
+  get      Show one data profile
+  create   Create one data profile
+  update   Change the given fields of one data profile
+  replace  Replace one data profile with a whole new definition
+  export   Write data profiles to a file; all of them unless one is named
+  import   Create and update data profiles from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`list --type custom` leaves out those of Palo Alto Networks, which can be most of the list.
+```
+
+## `scm dlp data-profiles list`
+
+```text
+List data profiles
+
+Usage: scm dlp data-profiles list [OPTIONS]
+
+Options:
+      --type <TYPE>      Only those of this type, such as `custom` or `predefined`
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`list --type custom` leaves out those of Palo Alto Networks, which can be most of the list.
+```
+
+## `scm dlp data-profiles get`
+
+```text
+Show one data profile
+
+Usage: scm dlp data-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp data-profiles create`
+
+```text
+Create one data profile
+
+Usage: scm dlp data-profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Think first: nothing can delete a data profile, neither `scm` nor the service, and its name stays taken. `--dry-run` checks the definition, and `get --output json` of another data profile shows its form. A new profile does not get the `tags` and `ai_onboarding` of such a file, because `scm` does not send them.
+```
+
+## `scm dlp data-profiles update`
+
+```text
+Change the given fields of one data profile
+
+Usage: scm dlp data-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --description <TEXT>  What the profile is for
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --granular <BOOLEAN>  Whether this is a granular profile [possible values: true, false]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+The `tags` and `ai_onboarding` of a file are not used: a profile keeps those that it has, and a new one gets none from the file. Only a profile of the type `advanced` can be changed, and none can get another name.
+```
+
+## `scm dlp data-profiles replace`
+
+```text
+Replace one data profile with a whole new definition
+
+Usage: scm dlp data-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The `tags` and `ai_onboarding` of a file are not used: a profile keeps those that it has, and a new one gets none from the file. Only a profile of the type `advanced` can be changed, and none can get another name.
+```
+
+## `scm dlp data-profiles export`
+
+```text
+Write data profiles to a file; all of them unless one is named
+
+Usage: scm dlp data-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The rules name data patterns by their IDs and versions, which are others in another tenant, and `scm` does not change them. So a file is for the same tenant unless you put in the right ones first: nothing can delete a data profile that `import` creates.
+```
+
+## `scm dlp data-profiles import`
+
+```text
+Create and update data profiles from a file
+
+Usage: scm dlp data-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The `tags` and `ai_onboarding` of a file are not used: a profile keeps those that it has, and a new one gets none from the file. Only a profile of the type `advanced` can be changed, and none can get another name.
+
+The rules name data patterns by their IDs and versions, which are others in another tenant, and `scm` does not change them. So a file is for the same tenant unless you put in the right ones first: nothing can delete a data profile that `import` creates.
+```
+
+## `scm dlp document-types`
+
+```text
+Document types
+
+Usage: scm dlp document-types [OPTIONS] <COMMAND>
+
+Commands:
+  list    List document types [alias: ls]
+  get     Show one document type
+  create  Create one document type
+  delete  Delete one document type [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`list --type custom` leaves out those of Palo Alto Networks, which can be most of the list.
+```
+
+## `scm dlp document-types list`
+
+```text
+List document types
+
+Usage: scm dlp document-types list [OPTIONS]
+
+Options:
+      --type <TYPE>      Only those of this type, such as `custom` or `predefined`
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`list --type custom` leaves out those of Palo Alto Networks, which can be most of the list.
+```
+
+## `scm dlp document-types get`
+
+```text
+Show one document type
+
+Usage: scm dlp document-types get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp document-types create`
+
+```text
+Create one document type
+
+Usage: scm dlp document-types create [OPTIONS]
+
+Options:
+      --file <PATH>           Read the input from this file, or from standard input with `-`
+      --dry-run               Show what would change without changing anything
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>           Give the item this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --description <TEXT>    What the documents are
+      --category <VALUE>      What the documents are about [possible values: Academic, Confidential, Employment, Financial, Government, Healthcare, Legal, Marketing, "Source Code"]
+      --tenant <NAME>         Use this registered tenant for this command
+      --technique <VALUE>     How it finds documents: by the fingerprint of a sample, or by a classifier that learns from documents [possible values: document_fingerprint, trainable_classifier]
+      --sample-file <PATH>    Read the sample document from this file
+      --positive-file <PATH>  Read documents that a classifier should find from this file
+      --negative-file <PATH>  Read documents that a classifier should not find from this file
+  -h, --help                  Print help
+
+The files go to Palo Alto Networks, up to 8 MiB together, and the service never shows them again. A fingerprint needs `--sample-file`, and a classifier `--positive-file` or `--sample-file`. In a definition for `--file`, `sample_file`, `positive_file` and `negative_file` have the paths. No command can change a document type later. The service takes a second one with the same name.
+```
+
+## `scm dlp document-types delete`
+
+```text
+Delete one document type
+
+Usage: scm dlp document-types delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`scm` cannot tell whether a data profile still uses the document type, so check that first. To make it again you need its files.
+```
+
+## `scm dlp edm-datasets`
+
+```text
+EDM datasets
+
+Usage: scm dlp edm-datasets [OPTIONS] <COMMAND>
+
+Commands:
+  list    List EDM datasets [alias: ls]
+  get     Show one EDM dataset
+  delete  Delete one EDM dataset [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They are for exact data matching (EDM). A tool of Palo Alto Networks uploads the data; `scm` cannot. `get` shows the names of its columns and no data. No real tenant with a dataset was seen yet.
+```
+
+## `scm dlp edm-datasets list`
+
+```text
+List EDM datasets
+
+Usage: scm dlp edm-datasets list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They are for exact data matching (EDM). A tool of Palo Alto Networks uploads the data; `scm` cannot. `get` shows the names of its columns and no data. No real tenant with a dataset was seen yet.
+```
+
+## `scm dlp edm-datasets get`
+
+```text
+Show one EDM dataset
+
+Usage: scm dlp edm-datasets get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp edm-datasets delete`
+
+```text
+Delete one EDM dataset
+
+Usage: scm dlp edm-datasets delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`scm` cannot make a dataset again, and cannot tell whether a data profile still uses it, so check that first.
+```
+
+## `scm dlp filtering-profiles`
+
+```text
+Data filtering profiles
+
+Usage: scm dlp filtering-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List data filtering profiles [alias: ls]
+  get      Show one data filtering profile
+  update   Change the given fields of one data filtering profile
+  replace  Replace one data filtering profile with a whole new definition
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`list --type custom` leaves out those of Palo Alto Networks, which can be most of the list.
+```
+
+## `scm dlp filtering-profiles list`
+
+```text
+List data filtering profiles
+
+Usage: scm dlp filtering-profiles list [OPTIONS]
+
+Options:
+      --type <TYPE>      Only those of this type, such as `custom` or `predefined`
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`list --type custom` leaves out those of Palo Alto Networks, which can be most of the list.
+```
+
+## `scm dlp filtering-profiles get`
+
+```text
+Show one data filtering profile
+
+Usage: scm dlp filtering-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service has words of its own for the direction and the severity, such as `c2s` and `low`. `scm` shows those that a change takes: `UPLOAD` for `c2s`, `DOWNLOAD` for `s2c`, and the severity in capitals.
+```
+
+## `scm dlp filtering-profiles update`
+
+```text
+Change the given fields of one data filtering profile
+
+Usage: scm dlp filtering-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                      Show what would change without changing anything
+      --force                        Do not ask for confirmation
+      --output <FORMAT>              How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>           What the profile is for
+      --quiet                        Print only data and errors, not status messages
+      --data-profile-id <N>          The ID of the data profile whose matches count, as Enterprise DLP shows it
+      --debug                        Write a redacted debug trace to a private file and print its path
+      --direction <VALUE>            Which traffic is looked at [possible values: BOTH, UPLOAD, DOWNLOAD]
+      --tenant <NAME>                Use this registered tenant for this command
+      --log-severity <VALUE>         The severity of a match in the log [possible values: CRITICAL, HIGH, MEDIUM, LOW, INFORMATIONAL]
+      --scan-type <VALUE>            Whether the file types are those to look at, or those to leave out [possible values: include, exclude]
+      --file-based <BOOLEAN>         Whether files are looked at [possible values: true, false]
+      --non-file-based <BOOLEAN>     Whether traffic without a file is looked at [possible values: true, false]
+      --file-type <TEXT>             A file type; can be repeated
+      --end-user-coaching <BOOLEAN>  Whether users are told about a match [possible values: true, false]
+      --euc-template-id <TEXT>       The ID of the template for what users are told
+  -h, --help                         Print help
+
+The service takes only a whole profile, so `scm` sends back what does not change.
+
+This decides what people may send, so it always asks first. `--force` does not ask, and without a terminal only `--force` works. A dry run asks nothing. `replace` takes away what its file leaves out.
+```
+
+## `scm dlp filtering-profiles replace`
+
+```text
+Replace one data filtering profile with a whole new definition
+
+Usage: scm dlp filtering-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This decides what people may send, so it always asks first. `--force` does not ask, and without a terminal only `--force` works. A dry run asks nothing. `replace` takes away what its file leaves out.
+```
+
+## `scm dlp endpoint-policies`
+
+```text
+Endpoint policies
+
+Usage: scm dlp endpoint-policies [OPTIONS] <COMMAND>
+
+Commands:
+  list     List endpoint policies [alias: ls]
+  get      Show one endpoint policy
+  create   Create one endpoint policy
+  update   Change the given fields of one endpoint policy
+  replace  Replace one endpoint policy with a whole new definition
+  delete   Delete one endpoint policy [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`scope` can have the names of users and groups. `scm` shows them.
+```
+
+## `scm dlp endpoint-policies list`
+
+```text
+List endpoint policies
+
+Usage: scm dlp endpoint-policies list [OPTIONS]
+
+Options:
+      --enabled <BOOL>   Only those that are enabled, or with `false` only the others [possible values: true, false]
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`scope` can have the names of users and groups. `scm` shows them.
+```
+
+## `scm dlp endpoint-policies get`
+
+```text
+Show one endpoint policy
+
+Usage: scm dlp endpoint-policies get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp endpoint-policies create`
+
+```text
+Create one endpoint policy
+
+Usage: scm dlp endpoint-policies create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file needs `name`, `type`, `severity`, `enabled`, `scope` and `response`. With `enabled: true` the policy counts at once, so begin with `enabled: false` and `--dry-run`.
+
+In `scope.peripherals`, each of `usbs`, `printers` and `network_shares` needs both `any` and `none`, such as `any: true` and `none: false`. The type `endpoint_data_in_motion` also needs `classifiers` with `data_profile_id` and `file_types`. The service gives a policy its place in the order: `priority: 1` puts it first and moves the others down.
+```
+
+## `scm dlp endpoint-policies update`
+
+```text
+Change the given fields of one endpoint policy
+
+Usage: scm dlp endpoint-policies update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --force               Do not ask for confirmation
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What the policy is for
+      --severity <VALUE>    How severe a violation is [possible values: informational, low, medium, high, critical]
+      --tenant <NAME>       Use this registered tenant for this command
+      --enabled <BOOLEAN>   Whether the policy is in force [possible values: true, false]
+  -h, --help                Print help
+
+This can stop people from using their devices, so it always asks first. `--force` does not ask, and without a terminal only `--force` works. A dry run asks nothing. `replace` takes away what its file leaves out. The place in the order cannot be changed.
+```
+
+## `scm dlp endpoint-policies replace`
+
+```text
+Replace one endpoint policy with a whole new definition
+
+Usage: scm dlp endpoint-policies replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This can stop people from using their devices, so it always asks first. `--force` does not ask, and without a terminal only `--force` works. A dry run asks nothing. `replace` takes away what its file leaves out. The place in the order cannot be changed.
+```
+
+## `scm dlp endpoint-policies delete`
+
+```text
+Delete one endpoint policy
+
+Usage: scm dlp endpoint-policies delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp peripherals`
+
+```text
+Peripherals
+
+Usage: scm dlp peripherals [OPTIONS] <COMMAND>
+
+Commands:
+  list     List peripherals [alias: ls]
+  get      Show one peripheral
+  create   Create one peripheral
+  update   Change the given fields of one peripheral
+  replace  Replace one peripheral with a whole new definition
+  delete   Delete one peripheral [alias: rm]
+  export   Write peripherals to a file; all of them unless one is named
+  import   Create and update peripherals from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A peripheral is a USB device, a printer or a network share that an endpoint policy can name. The service keeps no vendor or product ID of a printer of the type `network`.
+```
+
+## `scm dlp peripherals list`
+
+```text
+List peripherals
+
+Usage: scm dlp peripherals list [OPTIONS]
+
+Options:
+      --type <TYPE>      Only those of this type; can be repeated [possible values: usb, printer, network_share]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --with-groups      Also ask for the groups of each
+      --name <NAME>      Show only items with exactly this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --tenant <NAME>    Use this registered tenant for this command
+      --all              Show every item, however many there are
+  -h, --help             Print help
+
+A peripheral is a USB device, a printer or a network share that an endpoint policy can name. The service keeps no vendor or product ID of a printer of the type `network`.
+```
+
+## `scm dlp peripherals get`
+
+```text
+Show one peripheral
+
+Usage: scm dlp peripherals get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp peripherals create`
+
+```text
+Create one peripheral
+
+Usage: scm dlp peripherals create [OPTIONS]
+
+Options:
+      --file <PATH>               Read the input from this file, or from standard input with `-`
+      --dry-run                   Show what would change without changing anything
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>               Give the item this name
+      --quiet                     Print only data and errors, not status messages
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --type <VALUE>              What the peripheral is [possible values: usb, printer, network_share]
+      --description <TEXT>        What the peripheral is for
+      --tenant <NAME>             Use this registered tenant for this command
+      --vendor-id <TEXT>          The vendor ID of a USB device or a printer
+      --product-id <TEXT>         The product ID of a USB device or a printer
+      --serial-number <TEXT>      The serial number of a USB device or a printer
+      --model-name <TEXT>         The model of a USB device or a printer
+      --manufacturer-name <TEXT>  Who made a USB device or a printer
+      --printer-type <TEXT>       The type of a printer, which each needs: `usb` or `network`
+      --printer-name <TEXT>       The share name of a printer
+      --ip-address <TEXT>         The address of a printer in the network
+      --server-address <TEXT>     The server of a network share, which each needs
+      --directory-path <TEXT>     The folder of a network share
+  -h, --help                      Print help
+```
+
+## `scm dlp peripherals update`
+
+```text
+Change the given fields of one peripheral
+
+Usage: scm dlp peripherals update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                   Show what would change without changing anything
+      --name <NAME>               Give the item this name
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                     Print only data and errors, not status messages
+      --type <VALUE>              What the peripheral is [possible values: usb, printer, network_share]
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --description <TEXT>        What the peripheral is for
+      --tenant <NAME>             Use this registered tenant for this command
+      --vendor-id <TEXT>          The vendor ID of a USB device or a printer
+      --product-id <TEXT>         The product ID of a USB device or a printer
+      --serial-number <TEXT>      The serial number of a USB device or a printer
+      --model-name <TEXT>         The model of a USB device or a printer
+      --manufacturer-name <TEXT>  Who made a USB device or a printer
+      --printer-type <TEXT>       The type of a printer, which each needs: `usb` or `network`
+      --printer-name <TEXT>       The share name of a printer
+      --ip-address <TEXT>         The address of a printer in the network
+      --server-address <TEXT>     The server of a network share, which each needs
+      --directory-path <TEXT>     The folder of a network share
+  -h, --help                      Print help
+
+The service takes only a whole peripheral, so `scm` sends back what does not change. `update` cannot take a field away: for another type, use `replace` with a whole definition.
+
+The groups cannot be changed, and `scm` says so if a change loses them. `replace` takes away what its file leaves out.
+```
+
+## `scm dlp peripherals replace`
+
+```text
+Replace one peripheral with a whole new definition
+
+Usage: scm dlp peripherals replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The groups cannot be changed, and `scm` says so if a change loses them. `replace` takes away what its file leaves out.
+```
+
+## `scm dlp peripherals delete`
+
+```text
+Delete one peripheral
+
+Usage: scm dlp peripherals delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`scm` cannot tell whether an endpoint policy still uses the peripheral, so check that first.
+```
+
+## `scm dlp peripherals export`
+
+```text
+Write peripherals to a file; all of them unless one is named
+
+Usage: scm dlp peripherals export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+No command can put a peripheral into a group, and `import` cannot either.
+```
+
+## `scm dlp peripherals import`
+
+```text
+Create and update peripherals from a file
+
+Usage: scm dlp peripherals import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The groups cannot be changed, and `scm` says so if a change loses them. `replace` takes away what its file leaves out.
+
+No command can put a peripheral into a group, and `import` cannot either.
+```
+
+## `scm dlp ocr`
+
+```text
+OCR settings
+
+Usage: scm dlp ocr [OPTIONS] <COMMAND>
+
+Commands:
+  list    List OCR settings [alias: ls]
+  get     Show one OCR setting
+  update  Change the given fields of one OCR setting
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+OCR reads the text in images. Each service has a setting of its own: the item is the name of a service, such as `ngfw` or `prisma-access`. `list` shows all of them. The setting of `airs` can only be looked at.
+```
+
+## `scm dlp ocr list`
+
+```text
+List OCR settings
+
+Usage: scm dlp ocr list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+OCR reads the text in images. Each service has a setting of its own: the item is the name of a service, such as `ngfw` or `prisma-access`. `list` shows all of them. The setting of `airs` can only be looked at.
+```
+
+## `scm dlp ocr get`
+
+```text
+Show one OCR setting
+
+Usage: scm dlp ocr get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp ocr update`
+
+```text
+Change the given fields of one OCR setting
+
+Usage: scm dlp ocr update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --force               Do not ask for confirmation
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --enablement <VALUE>  Whether the service reads text in images; the vendor does not say what `REQUESTED` does [possible values: ENABLED, DISABLED, REQUESTED]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+This is for everybody who uses the service, so it always asks first. `--force` does not ask, and without a terminal only `--force` works. A dry run asks nothing.
+```
+
+## `scm dlp incidents`
+
+```text
+Incidents of Enterprise DLP
+
+Usage: scm dlp incidents [OPTIONS] <COMMAND>
+
+Commands:
+  list     List incidents of Enterprise DLP [alias: ls]
+  get      Show one incident
+  update   Change the given fields of one incident
+  content  Say whether the service has the matched content of one incident, or show it
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+These are the incidents of Enterprise DLP. `scm incidents` has those of all other products.
+
+`list` shows the last 7 days unless `--days`, or `--start` and `--end`, say something else. The filters are joined: an incident has to pass each kind. The service tells what a filter means, and a word that it does not know may give an empty list. Its severities are numbers, from 5 for critical to 1 for informational. The times are shown as the service sends them, which are microseconds since 1970 in the examples of the vendor.
+
+`--cursor` goes on with an earlier search, which decides the time and the filters. Nobody knows how long the service keeps one.
+
+An incident names people, devices, addresses and files, so take care who gets the output. Fields that scm does not know could have what was matched in them, so they are `[hidden]`; `content` can show them.
+
+No real incident was seen yet, so all of this comes from the documents of the vendor.
+```
+
+## `scm dlp incidents list`
+
+```text
+List incidents of Enterprise DLP
+
+Usage: scm dlp incidents list [OPTIONS]
+
+Options:
+      --status <STATUS>       Show only incidents with this status, such as `New` or `closed`; can be repeated
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --severity <SEVERITY>   Show only incidents of this severity; can be repeated [possible values: critical, high, medium, low, informational]
+      --channel <CHANNEL>     Show only incidents of this channel, such as `NGFW` or `PRISMA_ACCESS`; can be repeated
+      --quiet                 Print only data and errors, not status messages
+      --data-profile-id <ID>  Show only incidents of the data profile with this ID; can be repeated
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --days <N>              Look back this many days [default: 7] [possible values: 1, 7, 30, 90]
+      --tenant <NAME>         Use this registered tenant for this command
+      --start <TIME>          Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>            Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
+      --cursor <CURSOR>       Continue a list from this cursor
+  -h, --help                  Print help
+
+These are the incidents of Enterprise DLP. `scm incidents` has those of all other products.
+
+`list` shows the last 7 days unless `--days`, or `--start` and `--end`, say something else. The filters are joined: an incident has to pass each kind. The service tells what a filter means, and a word that it does not know may give an empty list. Its severities are numbers, from 5 for critical to 1 for informational. The times are shown as the service sends them, which are microseconds since 1970 in the examples of the vendor.
+
+`--cursor` goes on with an earlier search, which decides the time and the filters. Nobody knows how long the service keeps one.
+
+An incident names people, devices, addresses and files, so take care who gets the output. Fields that scm does not know could have what was matched in them, so they are `[hidden]`; `content` can show them.
+
+No real incident was seen yet, so all of this comes from the documents of the vendor.
+```
+
+## `scm dlp incidents get`
+
+```text
+Show one incident
+
+Usage: scm dlp incidents get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp incidents update`
+
+```text
+Change the given fields of one incident
+
+Usage: scm dlp incidents update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                       Show what would change without changing anything
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --priority <N>                  The priority, from 1 to 5
+      --notes <TEXT>                  Notes on the incident
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --tag <TEXT>                    The tag of the incident
+      --resolution-status <TEXT>      The new status, such as `under_investigation` or `closed`
+      --tenant <NAME>                 Use this registered tenant for this command
+      --resolved-by <TEXT>            Who resolved the incident
+      --assignee-email <TEXT>         The email address of the assignee
+      --assignee-id <TEXT>            The ID of the assignee
+      --assignee-display-name <TEXT>  The display name of the assignee
+  -h, --help                          Print help
+
+Only the given fields change. The service shows the resolution status, the ID and the display name of the assignee under no name that scm knows, so scm cannot check them after the change: look at the status and the assignee. The email address, the ID and the display name of an assignee are the `principal`, `id` and `principal_display_name` of an access policy, which `scm iam access-policies list --output json` has.
+```
+
+## `scm dlp incidents content`
+
+```text
+Say whether the service has the matched content of one incident, or show it
+
+Usage: scm dlp incidents content [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --show-content     Show the matched content
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+What was matched is private: it can have card numbers, names and other parts of a file in it, also if the service masks the match itself. Without `--show-content` or `--to-file`, this says only whether there is any. The file is JSON, is new and only you can read it.
+
+No real one was seen yet. So `content` has every field of the answer that the documents of the vendor do not name, by its place in the answer, and that can be more than what was matched.
+```
+
+## `scm dlp reports`
+
+```text
+Reports of what a scan found
+
+Usage: scm dlp reports [OPTIONS] <COMMAND>
+
+Commands:
+  get      Show one report
+  content  Say whether the service has the matched content of one report, or show it
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The ID of a report is the `report_id` of an incident. No API lists the reports.
+
+`get` never shows what was matched, and says `[hidden]` in its place; `content` can show it. With `--output json`, `get` also has the patterns with their counts, if the service sends them as in the examples of the vendor.
+
+No real report was seen yet, so all of this comes from the documents of the vendor.
+```
+
+## `scm dlp reports get`
+
+```text
+Show one report
+
+Usage: scm dlp reports get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm dlp reports content`
+
+```text
+Say whether the service has the matched content of one report, or show it
+
+Usage: scm dlp reports content [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --show-content     Show the matched content
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+What was matched is private: it can have card numbers, names and other parts of a file in it, also if the service masks the match itself. Without `--show-content` or `--to-file`, this says only whether there is any. The file is JSON, is new and only you can read it.
+
+No real one was seen yet. So `content` has every field of the answer that the documents of the vendor do not name, by its place in the answer, and that can be more than what was matched.
 ```
