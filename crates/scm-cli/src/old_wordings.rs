@@ -3052,7 +3052,53 @@ const MANAGED: &str =
 const MANAGED_FOR_EVER: &str =
     "Strata Cloud Manager manages the workspaces, and nothing can delete one";
 
+const NO_FILE_NAME: &str = "the service does not show the name of the first file, which a change of a document type needs; \
+                            a new document type can take its place";
+
+const NO_ASSIGNEES: &str =
+    "the vendor has deprecated these requests, and assignees now come from access policies";
+
 const DROPPED: &[Dropped] = &[
+    Dropped {
+        old: &["runtime", "dlp", "profiles", "delete"],
+        reason: "the service cannot delete a data profile",
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "dlp", "profiles", "rm"],
+        reason: "the service cannot delete a data profile",
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "dlp", "document-types", "patch"],
+        reason: NO_FILE_NAME,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "dlp", "document-types", "replace"],
+        reason: NO_FILE_NAME,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "dlp", "legacy-incidents", "delete-notes"],
+        reason: "the service does not say how to remove notes",
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "dlp", "legacy-incidents", "list-assignees"],
+        reason: NO_ASSIGNEES,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "dlp", "legacy-incidents", "get-assignee"],
+        reason: NO_ASSIGNEES,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "dlp", "legacy-incidents", "save-assignee"],
+        reason: NO_ASSIGNEES,
+        instead: &[],
+    },
     Dropped {
         old: &["gateway", "organisations", "info"],
         reason: "`get` of the organisation has its fields too, but for the settings, which can have secrets",

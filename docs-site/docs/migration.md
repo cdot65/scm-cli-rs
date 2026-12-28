@@ -28,15 +28,19 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime dlp dictionaries patch` | `scm dlp dictionaries update`, with [other flags](#enterprise-dlp) |
 | `airs runtime dlp backup` | `scm dlp data-patterns export` and `scm dlp dictionaries export`, with [other flags](#enterprise-dlp). That of data profiles is still to come |
 | `airs runtime dlp restore` | `scm dlp dictionaries import --file` and then `scm dlp data-patterns import --file`, with [other flags](#enterprise-dlp). That of data profiles is still to come. No `import` reads a backup of prisma-airs-cli |
-| `airs runtime dlp profiles` | `scm dlp data-profiles`, which is still to come |
+| `airs runtime dlp profiles delete` | Dropped: the service cannot delete a data profile |
+| `airs runtime dlp profiles`, the other commands | `scm dlp data-profiles`, which is still to come |
 | `airs runtime dlp filtering-profiles` | `scm dlp filtering-profiles`, which is still to come |
-| `airs runtime dlp document-types` | `scm dlp document-types`, which is still to come |
+| `airs runtime dlp document-types patch`, `replace` | Dropped: the service does not show the name of the first file, which a change needs. A new document type can take its place |
+| `airs runtime dlp document-types`, the other commands | `scm dlp document-types`, which is still to come |
 | `airs runtime dlp edm-datasets` | `scm dlp edm-datasets`, which is still to come |
 | `airs runtime dlp endpoint-policies` | `scm dlp endpoint-policies`, which is still to come |
 | `airs runtime dlp ocr` | `scm dlp ocr`, which is still to come |
 | `airs runtime dlp peripherals` | `scm dlp peripherals`, which is still to come |
 | `airs runtime dlp reports` | `scm dlp reports`, which is still to come |
-| `airs runtime dlp incidents`, `airs runtime dlp legacy-incidents` | `scm dlp incidents`, which is still to come |
+| `airs runtime dlp legacy-incidents list-assignees`, `get-assignee`, `save-assignee` | Dropped: the vendor has deprecated these requests, and assignees now come from access policies |
+| `airs runtime dlp legacy-incidents delete-notes` | Dropped: the service does not say how to remove notes |
+| `airs runtime dlp incidents`, `airs runtime dlp legacy-incidents`, the other commands | `scm dlp incidents`, which is still to come |
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
 | `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import`, with [other flags](#runtime-security) |
 | `airs runtime profiles cleanup` | `scm airs runtime profiles prune`, with [other flags](#runtime-security) |

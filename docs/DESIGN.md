@@ -234,7 +234,7 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 | `airs strata …`, also typed as `scm strata …` | `scm firewalls …` or `scm sase …`, by the rules under this table |
 | `airs runtime dlp patterns`, `dictionaries` | `scm dlp data-patterns`, `dictionaries`, with `update` for `patch` |
 | `airs runtime dlp backup`, `restore` | `export` and `import` of each resource. No `import` reads an old backup |
-| The other groups of `airs runtime dlp` | The error names the planned resource, such as `scm dlp data-profiles`, and says that it is still to come |
+| The other groups of `airs runtime dlp` | The error names the planned resource, such as `scm dlp data-profiles`, and says that it is still to come. Seven commands were dropped, and the error says why: the service cannot delete a data profile, does not show what a change of a document type needs, and has deprecated the assignees of old incidents |
 | `airs runtime dashboard …`, `sessions …` and `scan-logs query`, with `--interval` and `--unit` | The new form with `--days`. Windows in hours are gone |
 | `airs runtime … --workspace` before the command | `--workspace` after the whole command, for those of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics`. The others have no such flag |
 | `airs runtime profiles create` / `update`, with flags for the policy | `scm airs runtime profiles create --file` / `import --file` |

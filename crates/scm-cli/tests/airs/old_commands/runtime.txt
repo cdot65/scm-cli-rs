@@ -160,8 +160,8 @@ dlp document-types rm | dlp document-types`, which is still to come
 dlp document-types get | dlp document-types`, which is still to come
 dlp document-types list | dlp document-types`, which is still to come
 dlp document-types ls | dlp document-types`, which is still to come
-dlp document-types patch | dlp document-types`, which is still to come
-dlp document-types replace | dlp document-types`, which is still to come
+dlp document-types patch | `runtime dlp document-types patch` was dropped ; the name of the first file
+dlp document-types replace | `runtime dlp document-types replace` was dropped ; the name of the first file
 dlp edm-datasets delete | dlp edm-datasets`, which is still to come
 dlp edm-datasets rm | dlp edm-datasets`, which is still to come
 dlp edm-datasets get | dlp edm-datasets`, which is still to come
@@ -184,13 +184,13 @@ dlp incidents get | dlp incidents`, which is still to come
 dlp incidents query | dlp incidents`, which is still to come
 dlp incidents results | dlp incidents`, which is still to come
 dlp incidents update | dlp incidents`, which is still to come
-dlp legacy-incidents delete-notes | dlp incidents`, which is still to come
+dlp legacy-incidents delete-notes | `runtime dlp legacy-incidents delete-notes` was dropped ; how to remove notes
 dlp legacy-incidents get | dlp incidents`, which is still to come
-dlp legacy-incidents get-assignee | dlp incidents`, which is still to come
+dlp legacy-incidents get-assignee | `runtime dlp legacy-incidents get-assignee` was dropped ; the vendor has deprecated
 dlp legacy-incidents list | dlp incidents`, which is still to come
 dlp legacy-incidents ls | dlp incidents`, which is still to come
-dlp legacy-incidents list-assignees | dlp incidents`, which is still to come
-dlp legacy-incidents save-assignee | dlp incidents`, which is still to come
+dlp legacy-incidents list-assignees | `runtime dlp legacy-incidents list-assignees` was dropped ; the vendor has deprecated
+dlp legacy-incidents save-assignee | `runtime dlp legacy-incidents save-assignee` was dropped ; the vendor has deprecated
 dlp legacy-incidents set-assignee | dlp incidents`, which is still to come
 dlp legacy-incidents set-notes | dlp incidents`, which is still to come
 dlp legacy-incidents set-resolution-status | dlp incidents`, which is still to come
@@ -212,8 +212,8 @@ dlp peripherals list | dlp peripherals`, which is still to come
 dlp peripherals ls | dlp peripherals`, which is still to come
 dlp peripherals replace | dlp peripherals`, which is still to come
 dlp profiles create | dlp data-profiles`, which is still to come
-dlp profiles delete | dlp data-profiles`, which is still to come
-dlp profiles rm | dlp data-profiles`, which is still to come
+dlp profiles delete | `runtime dlp profiles delete` was dropped ; the service cannot delete a data profile
+dlp profiles rm | `runtime dlp profiles rm` was dropped ; the service cannot delete a data profile
 dlp profiles get | dlp data-profiles`, which is still to come
 dlp profiles list | dlp data-profiles`, which is still to come
 dlp profiles ls | dlp data-profiles`, which is still to come
