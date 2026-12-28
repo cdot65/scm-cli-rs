@@ -5,7 +5,7 @@ use scm_sdk::dlp::DlpClient;
 use scm_sdk::dlp::models::api_v2::EndpointPolicyRequest;
 use serde_json::Value;
 
-use super::{ONE_OF_OTHERS, SEVERAL_OF_OTHERS, page, raw, without_nulls};
+use super::{ONE_OF_OTHERS, SEVERAL_OF_OTHERS, page, raw, says_nothing, without_nulls};
 use crate::airs::refuse_wrong;
 use crate::error::Error;
 use crate::resource::{Field, FirstPage, IdForm, Identity, Names, Resource};
@@ -164,13 +164,4 @@ fn prepare(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
         }
     }
     Ok(())
-}
-
-/// Whether there are only objects and lists with nothing in them, at any depth.
-fn says_nothing(value: &Value) -> bool {
-    match value {
-        Value::Object(fields) => fields.values().all(says_nothing),
-        Value::Array(list) => list.iter().all(says_nothing),
-        _ => false,
-    }
 }

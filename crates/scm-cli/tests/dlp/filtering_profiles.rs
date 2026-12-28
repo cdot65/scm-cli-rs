@@ -90,24 +90,78 @@ fn an_update_sends_the_whole_profile_in_the_words_of_the_service() {
 }
 
 #[test]
-fn the_exclusion_that_the_service_adds_is_no_failure() {
+fn a_replacement_without_exclusions_takes_the_one_of_the_service() {
     let world = World::new(1);
     let mut before = profile(7);
-    before["exclusions"] =
-        json!({"app_exclusion_list": [], "exclusion_list": {}, "url_exclusion_list": []});
+    before["exclusions"] = Value::Null;
+    let mut file = before.clone();
+    file.as_object_mut().unwrap().remove("exclusions");
+    file["description"] = "x".into();
+    file["direction"] = "UPLOAD".into();
+    file["log_severity"] = "LOW".into();
+    let file = world.file("profile.json", &file.to_string());
     let mut after = before.clone();
     after["description"] = "x".into();
     after["exclusions"] = json!({
         "app_exclusion_list": [{"app_id": "DLP App Exclusion", "type": "application-filter"}],
-        "exclusion_list": {"application": ["DLP App Exclusion Filter"]}, "url_exclusion_list": [],
+        "exclusion_list": {"application": ["DLP App Exclusion Filter"]},
     });
     world.expect(Expect::get(path(7)), 200, before);
     world.expect(Expect::put(path(7)).any_body(), 200, after.clone());
     world.expect(Expect::get(path(7)), 200, after);
-    let words = "filtering-profiles update --force --description x";
-    let run = world.run(words, &[&id(7)]);
+    let run = world.run(
+        "filtering-profiles replace --force --file",
+        &[&file, &id(7)],
+    );
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
     world.done();
+}
+
+/// An exclusion that somebody made is still missed.
+#[test]
+fn an_exclusion_that_got_lost_is_a_failure() {
+    let world = World::new(1);
+    let mut before = profile(7);
+    before["exclusions"] = json!({"exclusion_list": {"application": ["mine"]}});
+    let mut after = before.clone();
+    after["description"] = "x".into();
+    after["exclusions"] = json!({"exclusion_list": {"application": ["DLP App Exclusion Filter"]}});
+    world.expect(Expect::get(path(7)), 200, before);
+    world.expect(Expect::put(path(7)).any_body(), 200, after.clone());
+    world.expect(Expect::get(path(7)), 200, after);
+    let words = "filtering-profiles update --force --description x";
+    let error = failure(&world.run(words, &[&id(7)]), 1);
+    assert!(error.contains("`exclusions`"), "{error}");
+    world.done();
+}
+
+#[test]
+fn the_exclusion_that_the_service_adds_is_no_failure() {
+    let nothing = json!({"app_exclusion_list": [], "exclusion_list": {}, "url_exclusion_list": []});
+    let other = json!({"exclusion_list": {"application": ["mine"]}});
+    for (had, filters) in [
+        (nothing, json!(["DLP App Exclusion Filter"])),
+        (Value::Null, json!(["DLP App Exclusion Filter"])),
+        (other, json!(["mine", "DLP App Exclusion Filter"])),
+    ] {
+        let world = World::new(1);
+        let mut before = profile(7);
+        before["exclusions"] = had;
+        before["direction"] = "both".into();
+        let mut after = before.clone();
+        after["description"] = "x".into();
+        after["exclusions"] = json!({
+            "app_exclusion_list": [{"app_id": "DLP App Exclusion", "type": "application-filter"}],
+            "exclusion_list": {"application": filters},
+        });
+        world.expect(Expect::get(path(7)), 200, before);
+        world.expect(Expect::put(path(7)).any_body(), 200, after.clone());
+        world.expect(Expect::get(path(7)), 200, after);
+        let words = "filtering-profiles update --force --description x";
+        let run = world.run(words, &[&id(7)]);
+        assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+        world.done();
+    }
 }
 
 #[test]

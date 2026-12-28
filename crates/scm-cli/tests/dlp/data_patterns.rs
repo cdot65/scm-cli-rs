@@ -121,6 +121,20 @@ fn a_level_that_the_service_keeps_is_no_failure() {
     world.done();
 }
 
+/// The service adds only `high` and `low`.
+#[test]
+fn another_level_that_stays_is_a_failure() {
+    let world = World::new(1);
+    let mut item = pattern(7);
+    item["detection_config"]["supported_confidence_levels"] = json!(["high", "low", "medium"]);
+    world.expect(Expect::get(path(7)).times(2), 200, item.clone());
+    world.expect(Expect::put(path(7)).any_body(), 200, item);
+    let words = "data-patterns update --confidence-level high";
+    let error = failure(&world.run(words, &[&id(7)]), 1);
+    assert!(error.contains("`detection_config`"), "{error}");
+    world.done();
+}
+
 /// The PATCH of the service ignores a change of the rules and still answers with success.
 #[test]
 fn an_update_sends_the_whole_pattern() {

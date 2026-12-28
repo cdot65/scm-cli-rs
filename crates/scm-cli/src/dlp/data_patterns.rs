@@ -197,15 +197,13 @@ fn settle_after(_: &mut Value, wanted: &mut Value, now: &mut Value) {
         }
     }
     let asked = wanted.pointer(LEVELS).and_then(Value::as_array).cloned();
-    let Some(has) = now.pointer_mut(LEVELS) else {
-        return;
-    };
-    let has_all = |asked: &Vec<Value>| {
-        let all = has.as_array();
-        all.is_some_and(|all| asked.iter().all(|level| all.contains(level)))
-    };
-    if asked.as_ref().is_none_or(has_all) {
-        *has = asked.into();
+    let asked = asked.unwrap_or_default();
+    if let Some(has) = now.pointer_mut(LEVELS).and_then(Value::as_array_mut) {
+        has.retain(|level| asked.contains(level) || (level != "high" && level != "low"));
+        if has.is_empty() && asked.is_empty() {
+            now["detection_config"]["supported_confidence_levels"] =
+                wanted.pointer(LEVELS).cloned().unwrap_or_default();
+        }
     }
 }
 

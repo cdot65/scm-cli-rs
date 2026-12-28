@@ -44,7 +44,7 @@ The SDK's types read and wrote all these answers without a loss.
 
 **Filtering profiles**
 
-- PUT with `direction` `UPLOAD` or `DOWNLOAD`: HTTP 400. `BOTH`, `c2s` and `s2c` are taken. `log_severity` in capitals is taken.
+- PUT with `direction` `UPLOAD` or `DOWNLOAD`: HTTP 400. `BOTH`, `both`, `c2s` and `s2c` are taken. `log_severity` in capitals is taken.
 - After most changes, `exclusions` has `DLP App Exclusion` and `DLP App Exclusion Filter`, also if the PUT did not.
 - The query `status` is HTTP 500 with every word that was tried (`enabled`, `ENABLED`, `active`, `true`, `disabled`).
 

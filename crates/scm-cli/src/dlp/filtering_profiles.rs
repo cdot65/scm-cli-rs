@@ -6,7 +6,10 @@ use scm_sdk::dlp::{DataFilteringProfileListParams, DlpClient};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, is_of_others, page, raw, without_nulls};
+use super::{
+    ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, is_of_others, page, raw, says_nothing,
+    without_nulls,
+};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -172,19 +175,26 @@ fn read(profile: impl Serialize) -> Result<Value, Failure> {
 /// The service puts an exclusion of its own into a profile, whether the change has it or not.
 fn settle_after(_: &mut Value, wanted: &mut Value, now: &mut Value) {
     for item in [wanted, now] {
-        let Some(exclusions) = item.get_mut("exclusions") else {
-            continue;
-        };
-        if let Some(apps) = exclusions["app_exclusion_list"].as_array_mut() {
+        if let Some(apps) = item.pointer_mut("/exclusions/app_exclusion_list")
+            && let Some(apps) = apps.as_array_mut()
+        {
             apps.retain(|app| app["app_id"] != "DLP App Exclusion");
         }
-        if let Some(lists) = exclusions["exclusion_list"].as_object_mut()
-            && let Some(filters) = lists.get_mut("application").and_then(Value::as_array_mut)
+        if let Some(filters) = item.pointer_mut("/exclusions/exclusion_list/application")
+            && let Some(filters) = filters.as_array_mut()
         {
             filters.retain(|filter| filter != "DLP App Exclusion Filter");
-            if filters.is_empty() {
-                lists.remove("application");
+        }
+        // Then what is empty goes, from the inside out, so that it is the same as nothing.
+        for place in ["/exclusions/exclusion_list", "/exclusions"] {
+            if let Some(lists) = item.pointer_mut(place).and_then(Value::as_object_mut) {
+                lists.retain(|_, list| !says_nothing(list));
             }
+        }
+        if let Some(exclusions) = item.get_mut("exclusions")
+            && says_nothing(exclusions)
+        {
+            *exclusions = Value::Null;
         }
     }
 }

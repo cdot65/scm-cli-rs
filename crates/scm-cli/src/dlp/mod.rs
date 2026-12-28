@@ -101,3 +101,12 @@ fn complete(body: &mut Value, current: &Value, fields: &[&str]) {
         }
     }
 }
+
+/// Whether there are only objects and lists with nothing in them, at any depth.
+fn says_nothing(value: &Value) -> bool {
+    match value {
+        Value::Object(fields) => fields.values().all(says_nothing),
+        Value::Array(list) => list.iter().all(says_nothing),
+        _ => value.is_null(),
+    }
+}
