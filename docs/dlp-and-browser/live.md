@@ -1,0 +1,28 @@
+# What one real tenant answered on 2026-12-28 (read only)
+
+These facts win over the documents. No values of the tenant are here on purpose.
+
+## DLP
+- Every `/v2/api/*` list answered. Items: data-patterns 1187 (57 custom, 1130 predefined), data-profiles 27, dictionaries 32, data-filtering-profiles 27, document-types 44; peripherals, endpoint-policies and edm-datasets were empty. `ocr` is a list of 7 services with `ocr_enablement`: airs, email-dlp, endpoint-dlp, ngfw, prisma-access, prisma-access-browser, prisma-saas.
+- **A page has at most 50 items,** also if `size` is 100, 500 or 1000. The answer then says `size: 50`, without an error. `last`, `number`, `total_elements` and `total_pages` are right.
+- **Without `sort` the pages overlap:** all 24 pages of data-patterns had only 692 different IDs of 1187, the others twice or more. `sort=name,asc` and `sort=id,asc` gave all 1187. `sort=audit_metadata.created_at,asc` gave 606. So every list has to send a sort by a unique field.
+- `name=<text>` filters by a part of the name, without case. Names were unique in every list, but nothing says that they have to be.
+- IDs: 24 hex digits, but numbers of 8 digits for data profiles. `get` of an unknown data pattern: HTTP 404. `get` of a data pattern has the same fields as the list.
+- Dictionary: `keywords` is null unless `keywords=true` is asked for. `original_file_name` can be empty.
+- data-patterns: `type` custom or predefined; `status` active, disabled or deprecated; technique regex or ml. `is_parent_managed` is there on most.
+- Times in `audit_metadata` are milliseconds since 1970. `created_by` and `updated_by` can be null, or an account.
+- Incidents, `POST /v4/api/incidents` with `{"time_range": "HOUR_24"}` or `DAY_30`: at once `status: READY`, `rows: []`, `total_rows: 0`, a `query_token`. So no real incident could be seen.
+- Old incidents, `GET /v2/api/incidents`: HTTP 400 without `region`; with `region=us` an empty list. `GET /v2/api/incidents/assignee`: HTTP 503; `/v1/api/incidents/assignee`: `[]`.
+
+## Prisma Access Browser
+- Every GET list answered: users 2, devices, device groups, user groups, tags, user requests, cloud storage, IdP sync: empty. applications 75909 (all of type `catalog`), application groups 3, policy: access-and-data 3 items, customization 1, security 1, sign-in 1.
+- Paging: `limit` and `cursor`. `pageInfo` has `hasNextPage`, `cursor`, and mostly `totalCount` (missing for user requests and when the cursor is past the end). `limit=1000` worked for applications. The cursor is there also when `hasNextPage` is false. `cursor` can be null or "".
+- `applications?name=github` filters by a part of the name (4 answers). `search=` is HTTP 400.
+- `applications/<type>` with custom, catalog, private, ssh and rdp: HTTP 400. The right words of the types are to be taken from the SDK's document.
+- An unknown or malformed ID is HTTP 400, not 404.
+- A policy overview has items with `id`, `name`, `type` (`rule` or `section`), `mode`, `position`, `evaluationOrder`, `isBaseline`, `description`. A rule by its ID has `priority` in place of `position`, `scope`, and `applications`/`access`/`dataControls`/`tracking` or `controls` or `action`, by plane.
+- Answers about configuration have `metadata.configurationVersion` with `status: draft`: changes go into a draft and need `publish`. `draft/pending-changes` was empty and answered with `draftUpdateTime`.
+- evidences: HTTP 400 without `userId`, `startTime` and `endTime`; with them an empty list.
+- A user has `email`, `name`, `externalId`, `profilePictureURL`, `firstSeen`, `lastSeen`, `deletedTime`, `status`, `provider`.
+
+The SDK's types read and wrote all these answers without a loss.
