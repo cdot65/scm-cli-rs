@@ -1,0 +1,16 @@
+From COPYRIGHT-library.html of Rust 1.99.0, about files in the standard library
+that have other copyright holders than the Rust Project:
+
+library/core/src/unicode
+  License: Unicode-3.0
+  Copyright: 1991-2024 Unicode, Inc
+
+library/backtrace
+  License: Apache-2.0 OR MIT
+  Copyright: 2014 Alex Crichton
+  Copyright: The Rust Project Developers (see https://thanks.rust-lang.org)
+
+library/std/src/sync/mpmc
+  License: Apache-2.0 OR MIT
+  Copyright: 2019 The Crossbeam Project Developers
+  Copyright: The Rust Project Developers (see https://thanks.rust-lang.org)

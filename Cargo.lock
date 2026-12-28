@@ -1303,6 +1303,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "scm-cli-licences"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "scm-cli-probe"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,125 @@
+scm-cli
+Copyright 2026 Calvin Remsburg
+
+Licensed under the Apache License, Version 2.0. See the file LICENSE.
+
+scm-cli is not a product of Palo Alto Networks, and the names of Palo Alto
+Networks and its products belong to Palo Alto Networks.
+
+The licences of the software of others in scm are in the file
+THIRD-PARTY-LICENSES.txt. The notices that go with it follow.
+
+================================================================================
+Notice of scm-sdk. The files it names are in the source of that package.
+================================================================================
+
+SCM SDK for Rust
+Copyright 2026 Calvin Remsburg
+
+Project-owned code is licensed under Apache License 2.0.
+Contracts and derived material from the Prisma AIRS TypeScript SDK retain its
+copyright and attribution. Vendor specifications and third-party dependencies
+retain their individual licenses and notices, recorded in contracts/manifest.json.
+Palo Alto Networks product names and logos are not licensed by this software license.
+
+Current Red Team dataplane models and contracts derive from PaloAltoNetworks/pan.dev
+revision afef9d08030a56e18a04ea078f589313f1fa2b0c, OpenAPI version 0.93.0.
+Current Red Team management models and contracts also derive from
+PaloAltoNetworks/pan.dev revision 582e30543bf2adfd8b0ee457170d22b5c380dfbe,
+OpenAPI version 0.86.0.
+Current Model Security supply chain, Red Team workspace scope and Enterprise DLP
+models and contracts derive from PaloAltoNetworks/pan.dev revision
+5c22b415694b1375880dff5d25b33be15ace5265.
+Current Prisma Access and Strata Cloud Manager OpenAPI reference specifications
+derive from PaloAltoNetworks/pan.dev revision
+fdd65562876f0843458a729bf30c6c4bef69fb88.
+The following MIT notice applies to these specifications and derived material.
+
+MIT License
+
+Copyright (c) 2021 Palo Alto Networks
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Prisma Access and Strata Cloud Manager typed model schemas and service parity
+ledgers derive from pan-scm-sdk 0.15.1 (Copyright Calvin Remsburg, licensed
+under Apache License 2.0; full license preserved in
+contracts/licenses/pan-scm-sdk-0.15.1.LICENSE).
+
+AI Gateway egress allowlist, Anthropic Messages, Decisions, Workspace Service,
+integration and workspace scope contracts derive from the official Prisma AIRS AI
+Gateway specification, PaloAltoNetworks/openapi revision
+22c32c31246fc6c6e92d4b467f65e4450af73f62. That repository publishes no license
+file. The specification is used and redistributed here under the authorization
+recorded in contracts/vendor/panw-ai-gateway/22c32c3/source.json.
+
+Portkey access-policy contracts derive from Portkey-AI/openapi revision
+a27feb9efaac3653d2d94eca5d7d210944b6e160. Its inherited license follows.
+
+The MIT License
+
+Copyright (c) OpenAI (https://openai.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+================================================================================
+Notice of futures-channel, src/mpsc/queue.rs
+================================================================================
+
+Copyright (c) 2010-2011 Dmitry Vyukov. All rights reserved.
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+   1. Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+
+   2. Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY DMITRY VYUKOV "AS IS" AND ANY EXPRESS OR IMPLIED
+WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT
+SHALL DMITRY VYUKOV OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The views and conclusions contained in the software and documentation are
+those of the authors and should not be interpreted as representing official
+policies, either expressed or implied, of Dmitry Vyukov.

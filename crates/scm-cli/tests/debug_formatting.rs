@@ -17,7 +17,8 @@ use std::path::{Path, PathBuf};
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 
 /// The crates that are no part of a release. A new crate is checked unless it is added here.
-const NOT_SHIPPED: [&str; 4] = [
+const NOT_SHIPPED: [&str; 5] = [
+    "scm-cli-licences",
     "scm-cli-probe",
     "scm-cli-reference",
     "scm-cli-sdk-tests",
