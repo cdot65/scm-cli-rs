@@ -45,7 +45,7 @@ These commands work:
 | [`scm dlp`](dlp.md) | Enterprise DLP: data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports |
 | [`scm browser`](browser.md) | Prisma Access Browser: users, devices, applications, policies, requests, files, and the draft with `publish` and `discard` |
 
-Nothing else works yet, and no packages are available.
+No packages are available yet.
 
 **Nearly every command of `scm firewalls` and `scm sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](firewall-operations.md). [Shared configuration](shared-configuration.md) says more. Much of `scm airs` was not tried either, and its pages say so.
 

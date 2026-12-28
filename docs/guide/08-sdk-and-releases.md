@@ -140,7 +140,7 @@ What [DESIGN, sections 8 and 9](../DESIGN.md#8-names-and-packages) **plans**:
 | What | Plan |
 |---|---|
 | Order | Previews with 0.x numbers add one domain at a time: first the foundation, then `airs`, then shared configuration with `firewalls` and `sase`, then `browser`, `dlp`, `subscription` and `incidents` |
-| Where that stands | The code of the first three steps is built. Of the fourth, `incidents`, `subscription` and `dlp` are built |
+| Where that stands | The code of all four steps is built. No preview is released |
 | 1.0 | When `scm` does everything that prisma-airs-cli 9.x does, but for a list of exceptions |
 | Packages | npm `@cdot65/scm-cli`, a Homebrew tap `cdot65/scm-cli`, and a mirror on GitHub with the docs site |
 | The command `airs` | Comes with `scm` only after prisma-airs-cli is retired. Until then a package installs `scm` alone |
