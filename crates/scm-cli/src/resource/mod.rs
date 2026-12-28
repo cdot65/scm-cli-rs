@@ -213,6 +213,10 @@ struct Spec {
     days: Option<Arg>,
     /// `list` has `--start` and `--end`.
     has_start_and_end: bool,
+    /// The API lists nothing without both.
+    needs_start_and_end: bool,
+    /// The service answers with HTTP 400 for an ID that no item has.
+    bad_request_is_missing: bool,
     /// `list` returns less of each item than `get`.
     short_list: bool,
     /// Only the whole item tells whether a change is right, and not what `list` returns.
@@ -498,6 +502,26 @@ pub(crate) async fn read_by_page<C: Clone + 'static, T: Serialize, E: Into<Failu
     Ok((listed.items, listed.cut_off))
 }
 
+/// The whole of a list whose pages have a cursor, for a call that has to join it with something else. The rules are those
+/// of [`Resource::list_by_cursor_checked`]. `key` is where the ID of each item is.
+pub(crate) async fn read_by_cursor<T: Serialize, E: Into<Failure> + 'static>(
+    most: u32,
+    key: &'static str,
+    call: impl AsyncFn(Query, Option<String>) -> Result<CursorPage<T>, E> + 'static,
+) -> Result<Vec<Value>, Error> {
+    let call = api::cursor_call(async move |(), query, cursor| call(query, cursor).await);
+    let call = |query, position| call((), query, position);
+    let key = Some(page::Key::Id(key, &[]));
+    let listed = page::read(
+        Paging::Cursor { size: most },
+        &call,
+        key,
+        page::Want::all(None),
+    )
+    .await?;
+    Ok(listed.items)
+}
+
 /// The description of one resource. `C` is its SDK client, and `K` what the client's calls take to
 /// say which item they mean.
 pub struct Resource<C, K: Key = String> {
@@ -707,6 +731,14 @@ impl<C: 'static> Resource<C> {
     pub fn start_and_end(mut self) -> Self {
         self.spec.has_start_and_end = true;
         self
+    }
+
+    /// The same for an API that refuses to list anything without both times: `list` then requires them. If it has
+    /// pages with a cursor, they are typed again with `--cursor`, because each request has to have them.
+    #[must_use]
+    pub fn needs_start_and_end(mut self) -> Self {
+        self.spec.needs_start_and_end = true;
+        self.start_and_end()
     }
 
     /// For a [`hand_written`](Self::hand_written) command about items of this resource, which may itself be
@@ -1289,6 +1321,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 own_filters: Vec::new(),
                 days: None,
                 has_start_and_end: false,
+                needs_start_and_end: false,
+                bad_request_is_missing: false,
                 short_list: false,
                 change_needs_whole: false,
                 no_get: false,
@@ -1583,6 +1617,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn id_needs_no_list(mut self) -> Self {
         self.spec.id_is_enough = true;
+        self
+    }
+
+    /// The service answers with HTTP 400, and not 404, for an ID that no item has. Only for IDs with a form of their
+    /// own, because elsewhere a 400 says that the request is wrong.
+    #[must_use]
+    pub fn unknown_id_is_bad_request(mut self) -> Self {
+        self.spec.bad_request_is_missing = true;
         self
     }
 

@@ -6,7 +6,7 @@ use clap::ArgAction;
 use serde_json::{Value, json};
 
 use super::api::{Api, Offers, Probe, Shape};
-use super::describe::{Field, Kind};
+use super::describe::{Field, IdForm, Identity, Kind};
 use super::parent::{Parent, takes_only_an_id};
 use super::{Spec, WorkspaceForm, command, guess, item};
 
@@ -85,6 +85,12 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     check(
         !spec.has_start_and_end || offers.list.is_some(),
         "its times need a `list` call".into(),
+    );
+    let is_any = |id: Identity| id.form.is_none_or(|form| form == IdForm::Any);
+    check(
+        !spec.bad_request_is_missing || (offers.get && !spec.identity.is_none_or(is_any)),
+        "HTTP 400 can only stand for an unknown ID if IDs have a form of their own and there is a `get` call"
+            .into(),
     );
     let apart = spec.identity.map_or(&[][..], |id| id.told_apart_by);
     check(
@@ -1462,6 +1468,17 @@ mod tests {
     }
 
     #[test]
+    fn a_bad_request_is_an_unknown_id_only_where_an_id_has_a_form() {
+        let of = |form| {
+            let resource = unlisted(Identity::id(form, "/id"));
+            let resource = resource.get(async |_, _| Ok(Value::Null));
+            found(&resource.unknown_id_is_bad_request())
+        };
+        assert_eq!(of(IdForm::Pulid), "");
+        assert!(of(IdForm::Any).contains("a form of their own"));
+    }
+
+    #[test]
     fn a_window_is_the_common_flag_of_a_list() {
         let days = || crate::flags::any_days("1");
         assert_eq!(found(&resource().days(days())), "");
@@ -1470,6 +1487,7 @@ mod tests {
         let no_list = unlisted(Identity::name("/name")).days(days());
         assert!(found(&no_list).contains("its window needs a `list` call"));
         assert_eq!(found(&resource().start_and_end()), "");
+        assert_eq!(found(&resource().needs_start_and_end()), "");
         let no_list = unlisted(Identity::name("/name")).start_and_end();
         assert!(found(&no_list).contains("its times need a `list` call"));
         let own = resource().filters([Arg::new("start").long("start")]);

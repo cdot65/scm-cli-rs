@@ -179,6 +179,9 @@ pub enum IdForm {
     Uuid,
     /// 24 hexadecimal digits, as MongoDB makes them.
     Hex24,
+    /// The 29 characters of Prisma Access Browser: a zero, two capital letters for the kind, and 26 capital letters
+    /// and digits.
+    Pulid,
     /// Nothing tells an ID from a name.
     Any,
 }
@@ -194,6 +197,15 @@ impl IdForm {
                     })
             }
             Self::Hex24 => text.len() == 24 && text.bytes().all(|byte| byte.is_ascii_hexdigit()),
+            Self::Pulid => {
+                let text = text.as_bytes();
+                text.len() == 29
+                    && text[0] == b'0'
+                    && text[1..3].iter().all(u8::is_ascii_uppercase)
+                    && text[3..]
+                        .iter()
+                        .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit())
+            }
             Self::Any => true,
         }
     }
@@ -201,7 +213,7 @@ impl IdForm {
     pub(crate) fn is_same(self, one: &str, other: &str) -> bool {
         match self {
             Self::Uuid | Self::Hex24 => one.eq_ignore_ascii_case(other),
-            Self::Any => one == other,
+            Self::Pulid | Self::Any => one == other,
         }
     }
 }
@@ -821,6 +833,24 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn an_id_of_the_browser_is_told_from_a_name() {
+        let id = "0AP0123456789ABCDEFGHJKMNPQR9";
+        assert!(IdForm::Pulid.fits(id));
+        assert!(!IdForm::Pulid.is_same(id, &id.to_ascii_lowercase()));
+        for name in [
+            "",
+            "0AP0123456789ABCDEFGHJKMNPQR",
+            "1AP0123456789ABCDEFGHJKMNPQR9",
+            "0A10123456789ABCDEFGHJKMNPQR9",
+            "0ap0123456789abcdefghjkmnpqr9",
+            "0AP0123456789ABCDEFGHJKMNPQ-9",
+            "0APé123456789ABCDEFGHJKMNPQR",
+        ] {
+            assert!(!IdForm::Pulid.fits(name), "{name}");
+        }
+    }
 
     #[test]
     fn an_id_of_24_hex_digits_is_told_from_a_name() {

@@ -2315,6 +2315,9 @@ impl<'a> Call<'a> {
                 Ok(Some(item))
             }
             Err(failure) if failure.status() == Some(404) => Ok(None),
+            Err(failure) if failure.status() == Some(400) && self.spec.bad_request_is_missing => {
+                Ok(None)
+            }
             Err(failure) => Err(failure),
         }
     }

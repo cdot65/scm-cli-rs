@@ -75,7 +75,8 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
                 spec.has_start_and_end
                     .then(|| [flags::start(), flags::end()])
                     .into_iter()
-                    .flatten(),
+                    .flatten()
+                    .map(|time| time.required(spec.needs_start_and_end)),
             )
             .args(name_pointer(spec).then(flags::name))
             .arg(flags::search());
@@ -395,9 +396,8 @@ fn pages(spec: &Spec, command: Command, paging: Paging) -> Command {
             };
             let flags = spec.filters.iter().filter(|flag| !own(flag));
             let flags = flags.chain(&spec.days).map(|flag| flag.get_id().clone());
-            let times = spec
-                .has_start_and_end
-                .then(|| ["start", "end"].map(Id::from));
+            let times = spec.has_start_and_end && !spec.needs_start_and_end;
+            let times = times.then(|| ["start", "end"].map(Id::from));
             let others: Vec<Id> = flags.chain(times.into_iter().flatten()).collect();
             command.arg(flags::cursor().conflicts_with_all(others))
         }

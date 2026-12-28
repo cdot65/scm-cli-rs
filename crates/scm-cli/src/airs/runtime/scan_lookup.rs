@@ -398,6 +398,7 @@ fn ids(matches: &ArgMatches, kind: &Kind) -> Result<Vec<String>, Error> {
             let form = match kind.form {
                 IdForm::Uuid => "which is a UUID",
                 IdForm::Hex24 => "which has 24 hexadecimal digits",
+                IdForm::Pulid => "which has 29 capital letters and digits",
                 IdForm::Any => "without a comma",
             };
             return Err(Error::Usage(format!(
