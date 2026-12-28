@@ -24,8 +24,7 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 1. Look for another `scm` on your computer: `command -v scm`. prisma-airs-cli and the Python `pan-scm-cli` install a
    command with that name too. Keep only one, or put this one in a folder of its own.
 2. Download the archive for your computer and `SHA256SUMS` from the
-   [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases). If it is empty, no release is out yet:
-   [build it](#build-it).
+   [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases). Or [build it](#build-it).
 3. Check the archive, unpack it, and copy `scm` into a folder of your `PATH`. [Install scm](../../docs-site/docs/install.md)
    has the commands for Linux and macOS, and how to upgrade and remove it.
 4. `scm --version` answers `0.1.0`. Another answer is another program.
@@ -39,7 +38,7 @@ cargo build --release
 target/release/scm --version
 ```
 
-The answer is `0.1.0`. `--version` takes no other argument. The program is one file, so you can copy it into a folder of
+The answer is the version in `Cargo.toml`, which is higher than that of the newest release. `--version` takes no other argument. The program is one file, so you can copy it into a folder of
 your `PATH`:
 
 ```sh

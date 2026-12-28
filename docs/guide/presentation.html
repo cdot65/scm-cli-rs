@@ -439,7 +439,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
       <thead><tr><th>What</th><th>What for</th><th>Try it</th></tr></thead>
       <tbody>
         <tr><th>The repository <a href="https://git.cdot.io/cdot.io/scm-cli-rs">scm-cli-rs</a></th><td>The sources and all documents</td><td><a href="#setup"><code>git clone</code></a></td></tr>
-        <tr><th>An archive from the <a href="https://git.cdot.io/cdot.io/scm-cli-rs/releases">releases page</a></th><td>The program. None there? Then <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
+        <tr><th>An archive from the <a href="https://git.cdot.io/cdot.io/scm-cli-rs/releases">releases page</a></th><td>The program. Or <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
         <tr><th>The TSG ID of a tenant</th><td>Says which tenant. One tenant is one tenant service group (TSG)</td><td>Needed for <code>tenant add</code></td></tr>
         <tr><th>A client ID and a client secret</th><td>The two halves of the service account. It can do nothing before an access policy gives it a role</td><td><code>scm doctor</code></td></tr>
         <tr><th>The web interface of the tenant</th><td>Look at the changes before a push. scm cannot show them</td><td>You see the folders</td></tr>
@@ -780,7 +780,7 @@ cd scm-cli-rs</pre></div></li>
       <li><p><strong>Build it,</strong> and ask it for its version.</p>
         <div class="cmd"><pre>cargo build --release
 target/release/scm --version
-<i>0.1.0</i></pre></div></li>
+<i>0.1.1</i></pre></div></li>
       <li><p><strong>Copy it into a folder of your <code>PATH</code>.</strong> The program is this one file.</p>
         <div class="cmd"><pre>install -m 755 target/release/scm ~/.local/bin/scm</pre></div></li>
       <li><p><strong>Ask for help at any level.</strong> This needs no tenant.</p>

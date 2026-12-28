@@ -64,7 +64,7 @@ grammar for all products.
 several of them. Most commands come from short descriptions, so they behave alike. The library `scm-sdk` sends every
 request. The tests start the real program against a made-up server.
 
-**State on 2026-12-28:** version 0.1.0. The first preview is [private](08-sdk-and-releases.md#releases), as archives for a
+**State on 2026-12-28:** version 0.1.0 is released. This first preview is [private](08-sdk-and-releases.md#releases), as archives for a
 few people. Nothing is on npm or Homebrew. [What is open](09-mistakes-and-open-points.md#what-is-open) needs a
 decision or a tenant that nobody has.
 

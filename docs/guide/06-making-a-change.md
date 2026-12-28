@@ -36,8 +36,8 @@ target/debug/scm --version
 ```
 
 `rustup override` makes 1.99.0 the version for this folder and all below it. The repository has no file that does so.
-The last command prints `0.1.0`. That number has not changed since the start. It is that of
-[the first preview](08-sdk-and-releases.md#releases).
+The last command prints the version in `Cargo.toml`. After each [release](08-sdk-and-releases.md#releases) it is raised, so
+it is higher than that of the newest one.
 
 It helps to have [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs) checked out next to it, to read. The SDK is the
 Rust library that sends every request.

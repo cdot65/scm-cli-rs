@@ -22,7 +22,7 @@ This program answers with the bare number `0.1.0`. A number such as `9.10.0`, or
 
 ## Install
 
-The archives are on the [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases). You need an account on that server with access to this repository. If the page is empty, no release is out yet: [build `scm`](#build) instead.
+The archives are on the [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases). You need an account on that server with access to this repository. You can also [build `scm`](#build).
 
 | Your computer | `uname -sm` prints | Archive |
 |---|---|---|

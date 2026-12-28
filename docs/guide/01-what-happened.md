@@ -126,7 +126,7 @@ newer: they count `incidents`, `subscription`, `dlp` and `browser` too, which ca
 | Old commands that get an answer | 1,239 | [524 of AIRS and the browser](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
 | Pages of the docs site | 50 | 19 of them are the command reference, which a program writes |
 | Size of a release build | 69.9 MB | Linux with glibc on x86-64, built with `opt-level = "s"` and without symbols |
-| Version | 0.1.0 | `scm --version`. It is also that of [the first preview](08-sdk-and-releases.md#releases) |
+| Version | 0.1.0 | That of [the first preview](08-sdk-and-releases.md#releases), released on 2026-12-28 |
 
 "Works" means that the command is in the program and has tests against a server on the same machine. Whether it was
 tried with a real tenant is another question. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)

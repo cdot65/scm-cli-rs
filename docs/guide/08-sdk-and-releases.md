@@ -128,9 +128,9 @@ So far, a new version came in the same change as the behaviour that needed it. T
 
 ## Releases
 
-**The first preview is version 0.1.0, with the tag `v0.1.0`. It is private:** archives on the
-[releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases) in Forgejo, for a few people with an account. Look there
-whether it is out: this page does not say. [Install scm](../../docs-site/docs/install.md) is for those who use it.
+**The first preview is version 0.1.0, with the tag `v0.1.0`. It is out since 2026-12-28 and private:** archives on the
+[releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases) in Forgejo, for a few people with an account.
+[Install scm](../../docs-site/docs/install.md) is for those who use it.
 
 | What | How it is |
 |---|---|

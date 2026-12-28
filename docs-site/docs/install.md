@@ -5,7 +5,7 @@ description: How to download, check, install, upgrade and remove scm.
 
 # Install scm
 
-`scm` is an early preview for a few people. It comes as an archive, on the [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases) of the repository. You need an account on that server with access to the repository. If the page is empty, no release is out yet. Then [build it yourself](index.md#try-the-build).
+`scm` is an early preview for a few people. It comes as an archive, on the [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases) of the repository. You need an account on that server with access to the repository. You can also [build it yourself](index.md#try-the-build).
 
 There is no package for npm, Homebrew or crates.io. A package with a similar name is not this program.
 

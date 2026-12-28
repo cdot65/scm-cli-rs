@@ -192,7 +192,7 @@ codesign --display --verbose=4 scm      # Authority is Developer ID Application,
 ## After a release
 
 1. Raise the version in `Cargo.toml` to the next one, such as `0.1.1`, run `cargo check`, and merge that as the next pull request. Otherwise a build from source calls itself like the release, and nobody can tell the two apart.
-2. After the first release, correct the pages that say there is none: `git grep -n -i 'no release'`.
+2. Put the new version into the pages that name the last one: `git grep -n -F <old version> -- README.md docs docs-site skills`.
 3. Keep `target/release-archives/<version>` until the download is tested. `cargo clean` deletes it.
 
 ## The same archives again
