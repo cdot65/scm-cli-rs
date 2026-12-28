@@ -19,7 +19,13 @@ pub(super) fn total(
     documented: &Optional<FiniteNumber>,
     others: &Extensions<JsonValue>,
 ) -> Result<More, Failure> {
-    let documented = documented.as_ref().into_option();
+    total_of(documented.as_ref().into_option(), others)
+}
+
+fn total_of(
+    documented: Option<&FiniteNumber>,
+    others: &Extensions<JsonValue>,
+) -> Result<More, Failure> {
     let total = documented.and_then(FiniteNumber::as_u64);
     let total = total.or_else(|| others.get("total_elements")?.as_value().as_u64());
     total.map(More::Total).ok_or_else(|| {

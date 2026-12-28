@@ -1,16 +1,27 @@
 //! `scm dlp`: Enterprise DLP. The plan is `docs/dlp-and-browser/dlp.md`, and `live.md` next to it has what a real
 //! tenant answered.
 
+mod content;
 mod data_patterns;
+mod data_profiles;
 mod dictionaries;
+mod document_types;
+mod edm_datasets;
+mod endpoint_policies;
+mod filtering_profiles;
+mod incidents;
+mod ocr;
 mod page;
+mod peripherals;
+mod raw;
+mod reports;
 
 use std::path::Path;
 
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::resource::{Area, read_input};
+use crate::resource::{Area, Failure, read_input};
 
 /// What a user cannot change, in one text for both reasons.
 const ONE_OF_OTHERS: &str = "one of Palo Alto Networks or of a parent tenant";
@@ -18,6 +29,9 @@ const SEVERAL_OF_OTHERS: &str = "ones of Palo Alto Networks or of a parent tenan
 
 /// The most bytes in one answer: a dictionary can have more keywords than the SDK reads by itself.
 const LARGEST_ANSWER: usize = 32 << 20;
+
+/// The most bytes that the SDK sends, without some for what a form has around its parts.
+const LARGEST_UPLOAD: usize = (8 << 20) - 4096;
 
 /// What `list` starts from.
 const OWN_FIRST: &str =
@@ -27,6 +41,24 @@ pub(crate) fn area() -> Area {
     Area::new("dlp", "Enterprise DLP")
         .resource(data_patterns::data_patterns())
         .resource(dictionaries::dictionaries())
+        .resource(data_profiles::data_profiles())
+        .resource(document_types::document_types())
+        .resource(edm_datasets::edm_datasets())
+        .resource(filtering_profiles::filtering_profiles())
+        .resource(endpoint_policies::endpoint_policies())
+        .resource(peripherals::peripherals())
+        .resource(ocr::ocr())
+        .resource(incidents::incidents())
+        .resource(reports::reports())
+}
+
+/// The error of a `RawRequest`, which does not say for which service it was. `operation` is the name that the SDK has
+/// for the same request. "Not found" stays as it is, for whoever looks for an item.
+fn failed(error: scm_sdk::Error, operation: &'static str) -> Failure {
+    if error.status() == Some(404) {
+        return error.into();
+    }
+    Error::of_dlp(error, operation).into()
 }
 
 /// The lines of a text file that have something in them.

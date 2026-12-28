@@ -26,21 +26,29 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime dlp dictionaries list`, `get`, `create`, `delete` | `scm dlp dictionaries` with the same verb, with [other flags](#enterprise-dlp) |
 | `airs runtime dlp dictionaries replace` | `scm dlp dictionaries replace`, with [other flags](#enterprise-dlp) |
 | `airs runtime dlp dictionaries patch` | `scm dlp dictionaries update`, with [other flags](#enterprise-dlp) |
-| `airs runtime dlp backup` | `scm dlp data-patterns export` and `scm dlp dictionaries export`, with [other flags](#enterprise-dlp). That of data profiles is still to come |
-| `airs runtime dlp restore` | `scm dlp dictionaries import --file` and then `scm dlp data-patterns import --file`, with [other flags](#enterprise-dlp). That of data profiles is still to come. No `import` reads a backup of prisma-airs-cli |
+| `airs runtime dlp backup` | `scm dlp data-patterns export`, `scm dlp dictionaries export` and `scm dlp data-profiles export`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp restore` | `scm dlp dictionaries import --file`, `scm dlp data-patterns import --file` and then `scm dlp data-profiles import --file`, with [other flags](#enterprise-dlp). No `import` reads a backup of prisma-airs-cli |
 | `airs runtime dlp profiles delete` | Dropped: the service cannot delete a data profile |
-| `airs runtime dlp profiles`, the other commands | `scm dlp data-profiles`, which is still to come |
-| `airs runtime dlp filtering-profiles` | `scm dlp filtering-profiles`, which is still to come |
-| `airs runtime dlp document-types patch`, `replace` | Dropped: the service does not show the name of the first file, which a change needs. A new document type can take its place |
-| `airs runtime dlp document-types`, the other commands | `scm dlp document-types`, which is still to come |
-| `airs runtime dlp edm-datasets` | `scm dlp edm-datasets`, which is still to come |
-| `airs runtime dlp endpoint-policies` | `scm dlp endpoint-policies`, which is still to come |
-| `airs runtime dlp ocr` | `scm dlp ocr`, which is still to come |
-| `airs runtime dlp peripherals` | `scm dlp peripherals`, which is still to come |
-| `airs runtime dlp reports` | `scm dlp reports`, which is still to come |
+| `airs runtime dlp profiles list`, `get`, `create` | `scm dlp data-profiles` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp profiles patch` | `scm dlp data-profiles update`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp profiles replace` | `scm dlp data-profiles replace`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp filtering-profiles list`, `get` | `scm dlp filtering-profiles` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp filtering-profiles replace` | `scm dlp filtering-profiles update` with flags, or `scm dlp filtering-profiles replace --file`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp document-types patch`, `replace` | Dropped: a change needs the name of the first file, which the service does not always show. A new document type can take its place |
+| `airs runtime dlp document-types`, the other commands | `scm dlp document-types` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp edm-datasets` | `scm dlp edm-datasets` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp endpoint-policies patch` | `scm dlp endpoint-policies update`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp endpoint-policies`, the other commands | `scm dlp endpoint-policies` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp ocr` | `scm dlp ocr` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp peripherals` | `scm dlp peripherals` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp reports get` | `scm dlp reports get`, and `scm dlp reports content` for what was matched |
 | `airs runtime dlp legacy-incidents list-assignees`, `get-assignee`, `save-assignee` | Dropped: the vendor has deprecated these requests, and assignees now come from access policies |
 | `airs runtime dlp legacy-incidents delete-notes` | Dropped: the service does not say how to remove notes |
-| `airs runtime dlp incidents`, `airs runtime dlp legacy-incidents`, the other commands | `scm dlp incidents`, which is still to come |
+| `airs runtime dlp incidents query`, `results`, `export` | `scm dlp incidents list`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp incidents get` | `scm dlp incidents get`, and `scm dlp incidents content` for what was matched |
+| `airs runtime dlp incidents update` | `scm dlp incidents update`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp legacy-incidents list`, `get` | `scm dlp incidents list`, `get`. An incident may have another ID there |
+| `airs runtime dlp legacy-incidents set-assignee`, `set-notes`, `set-resolution-status` | `scm dlp incidents update`, with [other flags](#enterprise-dlp) |
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
 | `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import`, with [other flags](#runtime-security) |
 | `airs runtime profiles cleanup` | `scm airs runtime profiles prune`, with [other flags](#runtime-security) |
@@ -758,7 +766,7 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 
 ### Enterprise DLP
 
-These are the flags of `airs runtime dlp patterns` and `dictionaries`. The groups that are still to come are not here.
+These are the flags of `airs runtime dlp`.
 
 | prisma-airs-cli | [scm](dlp.md) |
 |---|---|
@@ -769,7 +777,7 @@ These are the flags of `airs runtime dlp patterns` and `dictionaries`. The group
 | `list --sort <field>` | None: the list is sorted by the name |
 | `list --max <n>`, `--size <n>` | `list --limit <n>` |
 | `list --page <n>`, `--offset <n>` | None: `--limit` and `--all` show the rest |
-| `replace --force` | None: `replace` does not ask |
+| `replace --force` for `patterns`, `dictionaries`, `profiles` and `peripherals` | None: `replace` does not ask there. It does for `filtering-profiles` and `endpoint-policies` |
 | `patterns create` or `replace` with `--regex <regex>` | `data-patterns create --regexes-file <path>`, a file with one regular expression in each line. Each gets the weight 1 |
 | `patterns create` or `replace` with `--weighted-regex` or `--tag` | `--file <path>` |
 | `patterns create` or `replace` with `--confidence-levels <list>` | `--confidence-level <level>`, once for each |
@@ -781,7 +789,17 @@ These are the flags of `airs runtime dlp patterns` and `dictionaries`. The group
 | `backup --output-file <path> --file-format json` | `export --to-file <path> --output json` |
 | `backup` with `--resources`, `--max-pages` or `--skip-unsupported` | None: each resource has a file of its own, and `export` says what it leaves out |
 | `restore` with `--force`, `--expect-tsg`, `--allow-other-tenant` or `--on-conflict` | None: `import` does not ask, takes a file from any tenant and always changes what is there. Look at `--dry-run` first |
-| `restore` with `--name-prefix`, `--pattern-map`, `--skip-unresolved` or `--max-pages` | None: change the names in the file. The others are for data profiles, which are still to come |
+| `restore` with `--name-prefix`, `--pattern-map`, `--skip-unresolved` or `--max-pages` | None: change the names in the file, and in one of data profiles the IDs and versions of the patterns |
+| `profiles create` or `replace` with `--name`, `--description` or `--granular` | `--file <path>`, with the whole profile |
+| `profiles create` or `replace` with `--pattern-id`, `--combinator` or `--confidence` | `--file <path>`, with `detection_rules` |
+| `profiles create` or `replace` with `--profile-type` | None: the service sets it |
+| `filtering-profiles replace` with the flag of a field | `filtering-profiles update` with the same flag. `--file-based`, `--non-file-based` and `--end-user-coaching` now take `true` or `false` |
+| `filtering-profiles replace --granular` | `filtering-profiles replace --file <path>` |
+| `document-types create --file <path>`, a document | `--sample-file <path>`. `--file` now takes a definition |
+| `document-types create` with `--positive <path>` and `--negative <path>` | `--positive-file <path>` and `--negative-file <path>` |
+| `peripherals list --peripheral-type <types>` | `--type <type>`, once for each |
+| `ocr` with `--target-service <name>` | The name of the service as the item, as in `ocr get ngfw` |
+| `ocr update` with `--body`, `--body-file` or `--config` | `--enablement <value>` |
 
 ### AI Red Teaming
 

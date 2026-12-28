@@ -31,6 +31,7 @@ use crate::prompt::confirm;
 use crate::redact::{self, HIDDEN, PRIVATE};
 use crate::runtime;
 use crate::secret::Secret;
+use crate::shell;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
 use crate::terminal;
@@ -650,7 +651,8 @@ impl<'a> Call<'a> {
                 items.len()
             );
             if let Some(cursor) = listed.cursor {
-                message.push_str(&format!("; the next ones start at `--cursor {cursor}`"));
+                let flag = shell::flag("--cursor", &cursor);
+                message.push_str(&format!("; the next ones start at `{flag}`"));
             }
             self.output.status(&message);
         }

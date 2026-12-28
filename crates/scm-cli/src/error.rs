@@ -207,6 +207,16 @@ impl Error {
         Self::of_request(&error, STRATA)
     }
 
+    /// The same for Enterprise DLP, with what the SDK calls the same request.
+    pub(crate) fn of_dlp(error: scm_sdk::Error, operation: &str) -> Self {
+        let mut message = explain_for(&error, operation);
+        let only_read = only_reads(operation) || error.operation().is_some_and(only_reads);
+        if error.remote_outcome() == RemoteOutcome::Unknown && !only_read {
+            message.push_str(MAY_HAVE_ACTED);
+        }
+        Self::Operational(message)
+    }
+
     /// `operation` says what the request was for, and can be only the start of a name in the SDK.
     fn of_request(error: &scm_sdk::Error, operation: &str) -> Self {
         let mut message = explain_for(error, operation);
@@ -237,6 +247,7 @@ fn only_reads(operation: &str) -> bool {
         "airs.gateway.integrations.catalog",
         "airs.scan.reports",
         "airs.scan.results",
+        "dlp.incidents.query",
         "prisma_access.insights.query",
         "prisma_access.ztna.connectors.pcaps.download",
         "prisma_access.ztna.connectors.tsf.download",
@@ -309,6 +320,13 @@ const WITH_A_REGION: [&str; 2] = ["dlp.dictionaries.create", "dlp.dictionaries.r
 const WRONG_REGION: &str = "; one known cause is `region_name`, which has to be a name as the web interface shows it, \
                             such as `United States`: `us` and `GLOBAL` failed";
 
+pub(crate) const CREATE_PROFILE: &str = "dlp.data_profiles.create";
+pub(crate) const REPLACE_PROFILE: &str = "dlp.data_profiles.replace";
+const TAKEN_NAME: &str = "; a data profile that was deleted in the web interface keeps its name, so take another one if \
+                          `list` does not show it";
+const FAILED_CHANGE: &str = "; the service was seen to fail like this with a change that it does not support, and `get` \
+                             shows whether the data profile is still what it was";
+
 /// The services that refuse a tenant without their license like one with wrong credentials, by how the SDK names their
 /// requests.
 const LICENSED: [(&str, &str); 1] = [(ZTNA, "ZTNA Connector")];
@@ -336,6 +354,8 @@ fn meaning(error: &scm_sdk::Error, operation: &str) -> Option<String> {
     if error.kind() == ErrorKind::Http && operation.starts_with(DLP) {
         return match error.status()? {
             403 => Some(NO_DLP.into()),
+            409 if operation == CREATE_PROFILE => Some(TAKEN_NAME.into()),
+            500 if operation == REPLACE_PROFILE => Some(FAILED_CHANGE.into()),
             400 | 415 if WITH_A_REGION.contains(&operation) => Some(WRONG_REGION.into()),
             _ => None,
         };

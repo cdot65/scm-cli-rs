@@ -509,14 +509,18 @@ fn a_refused_change_of_the_description_does_not_name_the_region() {
 /// The service keeps the old name and still answers with success.
 #[test]
 fn another_name_is_refused_before_anything_is_sent() {
-    for more in ["", " --dry-run"] {
-        let world = World::new(1);
-        world.expect(get(7), 200, whole(7));
-        let words = format!("dictionaries update --name other{more}");
-        let error = failure(&world.run(&words, &[&id(7)]), 1);
-        assert!(error.contains("does not take another name"), "{error}");
-        world.done();
-    }
+    let world = World::new(1);
+    let mut definition = whole(7);
+    definition["name"] = "other".into();
+    let file = world.file("dictionary.json", &definition.to_string());
+    world.expect(get(7), 200, whole(7));
+    let error = failure(
+        &world.run("dictionaries replace --file", &[&file, &id(7)]),
+        1,
+    );
+    assert!(error.contains("name"), "{error}");
+    failure(&world.run("dictionaries update --name other", &[&id(7)]), 2);
+    world.done();
 }
 
 /// Without a word on it, the service puts false in the place of true.

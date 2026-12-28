@@ -3,7 +3,7 @@
 # `runtime --workspace` was taken before every command there, but refused by those that act on the whole tenant or scan.
 # `supplychain --workspace` was taken before and after every command of its `groups`, `overrides` and `skills`.
 # `mcp`, and `history`, `jobs`, `receipts`, `schedules` and `sync` of `runtime`, are left out too, because their
-# answer does not depend on the flags. The same is true for the groups of `runtime dlp` that are still to come. No command
+# answer does not depend on the flags. No command
 # had a short flag of its own.
 gateway admin-guardrails create: --actions --checks --file --name --organisation --set --set-string --target --workspace
 gateway admin-guardrails delete: --force
@@ -202,11 +202,46 @@ runtime dlp dictionaries get: --include-keywords --keywords
 runtime dlp dictionaries list: --all --include-keywords --include-predefined --keywords --limit --max --offset --page --size --sort
 runtime dlp dictionaries patch: --body-file --clear --config --set
 runtime dlp dictionaries replace: --category --classification --description --file --force --include-keywords --metadata-file --name --region
+runtime dlp document-types create: --body --body-file --config --file --negative --positive
+runtime dlp document-types delete: --force
+runtime dlp document-types list: --all --limit --max --offset --page --size --sort
+runtime dlp edm-datasets delete: --force
+runtime dlp edm-datasets list: --all --limit --max --offset --page --size --sort
+runtime dlp endpoint-policies create: --body --body-file --config
+runtime dlp endpoint-policies delete: --force
+runtime dlp endpoint-policies list: --all --enabled --limit --max --offset --page --size --sort
+runtime dlp endpoint-policies patch: --body --body-file --clear --config --set
+runtime dlp endpoint-policies replace: --body --body-file --config --force
+runtime dlp filtering-profiles list: --all --limit --max --offset --page --size --sort
+runtime dlp filtering-profiles replace: --body --body-file --config --data-profile-id --description --direction --end-user-coaching --euc-template-id --file-based --file-type --force --granular --log-severity --non-file-based --scan-type
+runtime dlp ocr get: --target-service
+runtime dlp ocr update: --body --body-file --config --enablement --target-service
+runtime dlp incidents export: --body --body-file --config --filter --max-rows --time-range --token
+runtime dlp incidents get: --include-snippets
+runtime dlp incidents query: --body --body-file --config --filter --include-data-profiles --max-rows --page-size --sort-by --sort-order --time-range
+runtime dlp incidents results: --include-data-profiles --offset --page-size --token
+runtime dlp incidents update: --body --body-file --config --force
+runtime dlp legacy-incidents delete-notes: --force --region
+runtime dlp legacy-incidents get: --region
+runtime dlp legacy-incidents list: --ascending --channel --end-time --file-shas --page-number --page-size --region --report-id --sort-by --start-time --user-id
+runtime dlp legacy-incidents save-assignee: --body --body-file --config
+runtime dlp legacy-incidents set-assignee: --assignee --region
+runtime dlp legacy-incidents set-notes: --notes --region
+runtime dlp legacy-incidents set-resolution-status: --region --status
 runtime dlp patterns create: --body --body-file --confidence-levels --config --delimiter --description --name --proximity-distance --proximity-keyword --regex --tag --technique --type --weighted-regex
 runtime dlp patterns delete: --force
 runtime dlp patterns list: --all --include-predefined --limit --max --offset --page --size --sort
 runtime dlp patterns patch: --body-file --clear --config --set
 runtime dlp patterns replace: --body --body-file --confidence-levels --config --delimiter --description --force --name --proximity-distance --proximity-keyword --regex --tag --technique --type --weighted-regex
+runtime dlp profiles create: --body --body-file --combinator --confidence --config --description --granular --name --pattern-id --profile-type
+runtime dlp profiles list: --all --include-predefined --limit --max --offset --page --size --sort
+runtime dlp profiles patch: --body-file --clear --config --set
+runtime dlp profiles replace: --body --body-file --combinator --confidence --config --description --force --granular --name --pattern-id --profile-type
+runtime dlp peripherals create: --body --body-file --config
+runtime dlp peripherals delete: --force
+runtime dlp peripherals list: --all --limit --max --offset --page --peripheral-type --size --sort --with-groups
+runtime dlp peripherals replace: --body --body-file --config --force
+runtime dlp reports get: --fetch-snippets
 runtime dlp restore: --allow-other-tenant --dry-run --expect-tsg --force --max-pages --name-prefix --on-conflict --pattern-map --skip-unresolved
 runtime exception-patterns create: --config --description --label --match-type --pattern --performed-by --workspace
 runtime profiles backup: --all --file-format --max-pages --output-file --workspace

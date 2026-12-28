@@ -20,7 +20,7 @@ const TABLES: &[(&str, usize, &str)] = &[
         include_str!("old_commands/model-security.txt"),
     ),
     ("redteam", 125, include_str!("old_commands/redteam.txt")),
-    ("runtime", 204, include_str!("old_commands/runtime.txt")),
+    ("runtime", 207, include_str!("old_commands/runtime.txt")),
     ("scopes", 25, include_str!("old_commands/scopes.txt")),
     (
         "supplychain",

@@ -2,7 +2,16 @@
 //! `crates/scm-cli-probe/tests/resource`.
 
 mod data_patterns;
+mod data_profiles;
 mod dictionaries;
+mod document_types;
+mod edm_datasets;
+mod endpoint_policies;
+mod filtering_profiles;
+mod incidents;
+mod ocr;
+mod peripherals;
+mod reports;
 
 use std::fs;
 

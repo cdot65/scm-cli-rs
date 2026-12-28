@@ -27,7 +27,7 @@ const STRATA_DEPLOY: &[&str] = &["workflows", "strata-deploy"];
 const ONLY_WITHOUT_CONTAINER: &str =
     "is only for items that name no container, unless `--retarget` is there too";
 
-/// What a command in [`MOVED`] did besides, and no command does now.
+/// What a command in [`MOVED`] did besides, and no command does now, or what became of all its flags.
 const ALSO_DROPPED: &[(&[&str], &str)] = &[
     (
         STRATA_DEPLOY,
@@ -42,11 +42,53 @@ const ALSO_DROPPED: &[(&[&str], &str)] = &[
         RESUME,
         "a batch that prisma-airs-cli started cannot go on in scm",
     ),
-    (DLP_BACKUP, "that of data profiles is still to come"),
+    (
+        FILTERING_REPLACE,
+        "`update` has the flags of the fields and keeps the rest, and `replace` takes only a file with the whole profile",
+    ),
+    (
+        INCIDENTS_QUERY,
+        "it waits for the search and reads every page; `--days`, or `--start` and `--end`, say how far back, and \
+         `--status`, `--severity`, `--channel` and `--data-profile-id` take the place of a filter text",
+    ),
+    (
+        INCIDENTS_RESULTS,
+        "it reads every page of a search itself; `--limit` and `--all` say how much, and `--cursor` goes on with one",
+    ),
+    (
+        INCIDENTS_EXPORT,
+        "with `--all --output json` it has every incident, and scm makes no address for a download",
+    ),
+    (
+        INCIDENTS_GET,
+        "what was matched has a command of its own, `content`, which shows it only when asked",
+    ),
+    (
+        INCIDENTS_UPDATE,
+        "it changes one incident, with a flag for each field, and does not ask",
+    ),
+    (LEGACY_LIST, ONLY_CURRENT),
+    (LEGACY_LS, ONLY_CURRENT),
+    (LEGACY_GET, ONLY_CURRENT),
+    (
+        LEGACY_ASSIGNEE,
+        "`--assignee-id` says who, and the ID of an incident may be another one than there",
+    ),
+    (
+        LEGACY_NOTES,
+        "the flag for the notes is the same, and the ID of an incident may be another one than there",
+    ),
+    (
+        LEGACY_STATUS,
+        "`--resolution-status` has it, and the ID of an incident may be another one than there",
+    ),
+    (
+        REPORTS_GET,
+        "what was matched has a command of its own, `content`, which shows it only when asked",
+    ),
     (
         DLP_RESTORE,
-        "that of data profiles is still to come, and no `import` reads a backup of prisma-airs-cli, so export again \
-         with scm",
+        "no `import` reads a backup of prisma-airs-cli, so export again with scm",
     ),
 ];
 
@@ -488,6 +530,96 @@ const FLAGS_OF_MOVED_EVERYWHERE: &[(&[&str], &str, &str)] = &[
     (DLP_DICTIONARIES, "--include-keywords", KEYWORDS_IN_JSON),
     (PATTERNS_REPLACE, "--force", REPLACE_DOES_NOT_ASK),
     (DICTIONARIES_REPLACE, "--force", REPLACE_DOES_NOT_ASK),
+    (DLP_PROFILES, "--body", IN_FILE),
+    (DLP_PROFILES, "--body-file", IN_FILE),
+    (DLP_PROFILES, "--config", IN_FILE),
+    (DLP_PROFILES, "--set", ITS_FLAG),
+    (DLP_PROFILES, "--clear", WITHOUT_FIELD),
+    (DLP_PROFILES, "--include-predefined", ALWAYS_SHOWN),
+    (DLP_PROFILES, "--pattern-id", IN_RULES),
+    (DLP_PROFILES, "--combinator", IN_RULES),
+    (DLP_PROFILES, "--confidence", IN_RULES),
+    (
+        DLP_PROFILES,
+        "--profile-type",
+        "is gone, because the service sets it: a new data profile is `advanced`",
+    ),
+    (DLP_PROFILES, "--sort", SORTED),
+    (DLP_PROFILES, "--max", MOST),
+    (DLP_PROFILES, "--size", MOST),
+    (DLP_PROFILES, "--page", WHOLE_LIST),
+    (DLP_PROFILES, "--offset", WHOLE_LIST),
+    (DOCUMENT_TYPES, "--body", IN_FILE),
+    (DOCUMENT_TYPES, "--body-file", IN_FILE),
+    (DOCUMENT_TYPES, "--config", IN_FILE),
+    (
+        DOCUMENT_TYPES,
+        "--file",
+        "with the document is now `--sample-file`, and `--file` takes a definition",
+    ),
+    (DOCUMENT_TYPES, "--positive", "is now `--positive-file`"),
+    (DOCUMENT_TYPES, "--negative", "is now `--negative-file`"),
+    (DOCUMENT_TYPES, "--sort", SORTED),
+    (DOCUMENT_TYPES, "--max", MOST),
+    (DOCUMENT_TYPES, "--size", MOST),
+    (DOCUMENT_TYPES, "--page", WHOLE_LIST),
+    (DOCUMENT_TYPES, "--offset", WHOLE_LIST),
+    (EDM_DATASETS, "--sort", SORTED),
+    (EDM_DATASETS, "--max", MOST),
+    (EDM_DATASETS, "--size", MOST),
+    (EDM_DATASETS, "--page", WHOLE_LIST),
+    (EDM_DATASETS, "--offset", WHOLE_LIST),
+    (PROFILES_CREATE, "--name", IN_FILE),
+    (PROFILES_CREATE, "--description", IN_FILE),
+    (PROFILES_CREATE, "--granular", IN_FILE),
+    (DATA_PROFILES_REPLACE, "--name", IN_FILE),
+    (DATA_PROFILES_REPLACE, "--description", IN_FILE),
+    (DATA_PROFILES_REPLACE, "--granular", IN_FILE),
+    (DATA_PROFILES_REPLACE, "--force", REPLACE_DOES_NOT_ASK),
+    (DLP_FILTERING, "--body", IN_FILE),
+    (DLP_FILTERING, "--body-file", IN_FILE),
+    (DLP_FILTERING, "--config", IN_FILE),
+    (DLP_FILTERING, "--sort", SORTED),
+    (DLP_FILTERING, "--max", MOST),
+    (DLP_FILTERING, "--size", MOST),
+    (DLP_FILTERING, "--page", WHOLE_LIST),
+    (DLP_FILTERING, "--offset", WHOLE_LIST),
+    (DLP_POLICIES, "--body", IN_FILE),
+    (DLP_POLICIES, "--body-file", IN_FILE),
+    (DLP_POLICIES, "--config", IN_FILE),
+    (DLP_POLICIES, "--set", ITS_FLAG),
+    (DLP_POLICIES, "--clear", WITHOUT_FIELD),
+    (DLP_POLICIES, "--sort", SORTED),
+    (DLP_POLICIES, "--max", MOST),
+    (DLP_POLICIES, "--size", MOST),
+    (DLP_POLICIES, "--page", WHOLE_LIST),
+    (DLP_POLICIES, "--offset", WHOLE_LIST),
+    (DLP_PERIPHERALS, "--body", IN_FILE),
+    (DLP_PERIPHERALS, "--body-file", IN_FILE),
+    (DLP_PERIPHERALS, "--config", IN_FILE),
+    (DLP_PERIPHERALS, "--sort", SORTED),
+    (DLP_PERIPHERALS, "--max", MOST),
+    (DLP_PERIPHERALS, "--size", MOST),
+    (DLP_PERIPHERALS, "--page", WHOLE_LIST),
+    (DLP_PERIPHERALS, "--offset", WHOLE_LIST),
+    (DLP_FILTERING, "--granular", IN_FILE),
+    (FILTERING_REPLACE, "--file-based", TRUE_OR_FALSE),
+    (FILTERING_REPLACE, "--non-file-based", TRUE_OR_FALSE),
+    (FILTERING_REPLACE, "--end-user-coaching", TRUE_OR_FALSE),
+    (
+        DLP_PERIPHERALS,
+        "--peripheral-type",
+        "is now `--type`, once for each",
+    ),
+    (DLP_PERIPHERALS_REPLACE, "--force", REPLACE_DOES_NOT_ASK),
+    (
+        DLP_OCR,
+        "--target-service",
+        "is now the item, as in `ocr get ngfw`",
+    ),
+    (DLP_OCR, "--body", "is now `--enablement`"),
+    (DLP_OCR, "--body-file", "is now `--enablement`"),
+    (DLP_OCR, "--config", "is now `--enablement`"),
     (DLP_BACKUP, "--output-file", TO_FILE),
     (DLP_BACKUP, "--file-format", "is now `--output json`"),
     (
@@ -526,8 +658,8 @@ const FLAGS_OF_MOVED_EVERYWHERE: &[(&[&str], &str, &str)] = &[
         "--on-conflict",
         "is gone, because `import` always changes what is there",
     ),
-    (DLP_RESTORE, "--pattern-map", ONLY_PROFILES),
-    (DLP_RESTORE, "--skip-unresolved", ONLY_PROFILES),
+    (DLP_RESTORE, "--pattern-map", NO_MAPPING),
+    (DLP_RESTORE, "--skip-unresolved", NO_MAPPING),
     (DLP_RESTORE, "--max-pages", NO_BOUND),
     (ARTIFACTS, "--max", MOST),
     (ARTIFACTS, "--sort-field", NO_SORT),
@@ -639,8 +771,34 @@ const DLP_DICTIONARIES: &[&str] = &["runtime", "dlp", "dictionaries"];
 const PATTERNS_REPLACE: &[&str] = &["runtime", "dlp", "patterns", "replace"];
 const DICTIONARIES_REPLACE: &[&str] = &["runtime", "dlp", "dictionaries", "replace"];
 const REPLACE_DOES_NOT_ASK: &str = "is gone, because `replace` does not ask";
+const DLP_FILTERING: &[&str] = &["runtime", "dlp", "filtering-profiles"];
+const FILTERING_REPLACE: &[&str] = &["runtime", "dlp", "filtering-profiles", "replace"];
+const TRUE_OR_FALSE: &str = "now takes `true` or `false`";
+const DLP_POLICIES: &[&str] = &["runtime", "dlp", "endpoint-policies"];
+const DLP_PERIPHERALS: &[&str] = &["runtime", "dlp", "peripherals"];
+const DLP_PERIPHERALS_REPLACE: &[&str] = &["runtime", "dlp", "peripherals", "replace"];
+const DLP_OCR: &[&str] = &["runtime", "dlp", "ocr"];
 const DLP_BACKUP: &[&str] = &["runtime", "dlp", "backup"];
 const DLP_RESTORE: &[&str] = &["runtime", "dlp", "restore"];
+const INCIDENTS_QUERY: &[&str] = &["runtime", "dlp", "incidents", "query"];
+const INCIDENTS_RESULTS: &[&str] = &["runtime", "dlp", "incidents", "results"];
+const INCIDENTS_EXPORT: &[&str] = &["runtime", "dlp", "incidents", "export"];
+const INCIDENTS_GET: &[&str] = &["runtime", "dlp", "incidents", "get"];
+const INCIDENTS_UPDATE: &[&str] = &["runtime", "dlp", "incidents", "update"];
+const LEGACY_LIST: &[&str] = &["runtime", "dlp", "legacy-incidents", "list"];
+const LEGACY_LS: &[&str] = &["runtime", "dlp", "legacy-incidents", "ls"];
+const LEGACY_GET: &[&str] = &["runtime", "dlp", "legacy-incidents", "get"];
+const LEGACY_ASSIGNEE: &[&str] = &["runtime", "dlp", "legacy-incidents", "set-assignee"];
+const LEGACY_NOTES: &[&str] = &["runtime", "dlp", "legacy-incidents", "set-notes"];
+const LEGACY_STATUS: &[&str] = &[
+    "runtime",
+    "dlp",
+    "legacy-incidents",
+    "set-resolution-status",
+];
+const REPORTS_GET: &[&str] = &["runtime", "dlp", "reports", "get"];
+const ONLY_CURRENT: &str = "the vendor has deprecated the older API, so an incident may have another ID than there; \
+                            the flags of `list` are other ones, and it needs no region";
 const ITS_FLAG: &str = "is now the flag of the field, or `replace --file`";
 const WITHOUT_FIELD: &str = "is now `replace --file` with a definition that lacks the field";
 const ALWAYS_SHOWN: &str =
@@ -649,7 +807,14 @@ const SORTED: &str = "is gone, because `list` is always sorted by the name";
 const WHOLE_LIST: &str = "is gone: `--limit` and `--all` show the rest";
 const KEYWORDS_IN_JSON: &str =
     "is gone, because `get --output json` always has them and `list` never does";
-const ONLY_PROFILES: &str = "is gone, because only data profiles need it, which are still to come";
+const NO_MAPPING: &str =
+    "is gone: put the IDs and versions of the other tenant into the file of the data profiles";
+const DLP_PROFILES: &[&str] = &["runtime", "dlp", "profiles"];
+const PROFILES_CREATE: &[&str] = &["runtime", "dlp", "profiles", "create"];
+const DATA_PROFILES_REPLACE: &[&str] = &["runtime", "dlp", "profiles", "replace"];
+const IN_RULES: &str = "is now a part of `detection_rules` in `--file`";
+const DOCUMENT_TYPES: &[&str] = &["runtime", "dlp", "document-types"];
+const EDM_DATASETS: &[&str] = &["runtime", "dlp", "edm-datasets"];
 const PLUGIN_CREATE: &[&str] = &["gateway", "plugins", "create"];
 
 const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
@@ -703,42 +868,78 @@ const MOVED: &[Moved] = &[
     },
     Moved {
         old: DLP_BACKUP,
-        new: &["dlp data-patterns export", "dlp dictionaries export"],
+        new: &[
+            "dlp dictionaries export",
+            "dlp data-patterns export",
+            "dlp data-profiles export",
+        ],
     },
     Moved {
         old: DLP_RESTORE,
         new: &[
             "dlp dictionaries import --file",
             "dlp data-patterns import --file",
+            "dlp data-profiles import --file",
         ],
     },
     Moved {
-        old: &["runtime", "dlp", "profiles"],
+        old: DLP_PROFILES,
         new: &["dlp data-profiles"],
     },
     Moved {
-        old: &["runtime", "dlp", "filtering-profiles"],
+        old: PROFILES_CREATE,
+        new: &["dlp data-profiles create"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "profiles", "patch"],
+        new: &["dlp data-profiles update"],
+    },
+    Moved {
+        old: DATA_PROFILES_REPLACE,
+        new: &["dlp data-profiles replace"],
+    },
+    Moved {
+        old: DLP_FILTERING,
         new: &["dlp filtering-profiles"],
     },
     Moved {
-        old: &["runtime", "dlp", "document-types"],
+        old: FILTERING_REPLACE,
+        new: &[
+            "dlp filtering-profiles update",
+            "dlp filtering-profiles replace",
+        ],
+    },
+    Moved {
+        old: DOCUMENT_TYPES,
         new: &["dlp document-types"],
     },
     Moved {
-        old: &["runtime", "dlp", "edm-datasets"],
+        old: EDM_DATASETS,
         new: &["dlp edm-datasets"],
     },
     Moved {
-        old: &["runtime", "dlp", "endpoint-policies"],
+        old: DLP_POLICIES,
         new: &["dlp endpoint-policies"],
     },
     Moved {
-        old: &["runtime", "dlp", "ocr"],
+        old: &["runtime", "dlp", "endpoint-policies", "patch"],
+        new: &["dlp endpoint-policies update"],
+    },
+    Moved {
+        old: DLP_OCR,
         new: &["dlp ocr"],
     },
     Moved {
-        old: &["runtime", "dlp", "peripherals"],
+        old: &["runtime", "dlp", "ocr", "get"],
+        new: &["dlp ocr get", "dlp ocr list"],
+    },
+    Moved {
+        old: DLP_PERIPHERALS,
         new: &["dlp peripherals"],
+    },
+    Moved {
+        old: DLP_PERIPHERALS_REPLACE,
+        new: &["dlp peripherals replace"],
     },
     Moved {
         old: &["runtime", "dlp", "reports"],
@@ -751,6 +952,54 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["runtime", "dlp", "legacy-incidents"],
         new: &["dlp incidents"],
+    },
+    Moved {
+        old: INCIDENTS_QUERY,
+        new: &["dlp incidents list"],
+    },
+    Moved {
+        old: INCIDENTS_RESULTS,
+        new: &["dlp incidents list"],
+    },
+    Moved {
+        old: INCIDENTS_EXPORT,
+        new: &["dlp incidents list"],
+    },
+    Moved {
+        old: INCIDENTS_GET,
+        new: &["dlp incidents get"],
+    },
+    Moved {
+        old: INCIDENTS_UPDATE,
+        new: &["dlp incidents update"],
+    },
+    Moved {
+        old: LEGACY_LIST,
+        new: &["dlp incidents list"],
+    },
+    Moved {
+        old: LEGACY_LS,
+        new: &["dlp incidents list"],
+    },
+    Moved {
+        old: LEGACY_GET,
+        new: &["dlp incidents get"],
+    },
+    Moved {
+        old: LEGACY_ASSIGNEE,
+        new: &["dlp incidents update"],
+    },
+    Moved {
+        old: LEGACY_NOTES,
+        new: &["dlp incidents update"],
+    },
+    Moved {
+        old: LEGACY_STATUS,
+        new: &["dlp incidents update"],
+    },
+    Moved {
+        old: REPORTS_GET,
+        new: &["dlp reports get"],
     },
     Moved {
         old: PROFILES_BACKUP,
@@ -3052,7 +3301,7 @@ const MANAGED: &str =
 const MANAGED_FOR_EVER: &str =
     "Strata Cloud Manager manages the workspaces, and nothing can delete one";
 
-const NO_FILE_NAME: &str = "the service does not show the name of the first file, which a change of a document type needs; \
+const NO_FILE_NAME: &str = "a change of a document type needs the name of the first file, which the service does not always show; \
                             a new document type can take its place";
 
 const NO_ASSIGNEES: &str =
@@ -3540,17 +3789,7 @@ mod tests {
     }
 
     /// What the plan of DLP names and no version has yet. One that lands has to leave this list.
-    const PLANNED: &[&str] = &[
-        "dlp data-profiles",
-        "dlp filtering-profiles",
-        "dlp document-types",
-        "dlp edm-datasets",
-        "dlp endpoint-policies",
-        "dlp ocr",
-        "dlp peripherals",
-        "dlp reports",
-        "dlp incidents",
-    ];
+    const PLANNED: &[&str] = &[];
 
     #[test]
     fn what_is_planned_is_not_there_yet() {

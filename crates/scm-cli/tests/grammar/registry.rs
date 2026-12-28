@@ -147,10 +147,10 @@ pub const REGISTERED: Registry = Registry {
         ("revert", Item::Required),
         // Of custom topics: scans prompts and counts how often one topic is right.
         ("eval", Item::Required),
-        // One scan of a session, the content of one that needs no session, and the number of all sessions
-        // over time.
+        // One scan of a session, the content of one that needs no session, or that of an incident or a report of
+        // Enterprise DLP, and the number of all sessions over time.
         ("transaction", Item::Required),
-        ("content", Item::No),
+        ("content", Item::Optional),
         ("chart", Item::No),
         // Takes an ID or a fingerprint with a flag and shows what the service has for it. For a skill, the
         // service starts a scan with that.

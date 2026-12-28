@@ -1,6 +1,6 @@
 //! Makes the commands of a resource from its description.
 
-use clap::{Arg, ArgGroup, Command};
+use clap::{Arg, ArgGroup, Command, Id};
 
 use super::api::{Offers, Paging};
 use super::describe::{ContainerKind, Field, Need, WorkspaceForm, spell, spell_all};
@@ -79,7 +79,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             )
             .args(name_pointer(spec).then(flags::name))
             .arg(flags::search());
-        commands.push(pages(list, paging));
+        commands.push(pages(spec, list, paging));
     }
     if (offers.get || offers.list.is_some()) && !spec.no_get {
         commands.push(on_item("get", format!("Show {the} {one}")));
@@ -196,7 +196,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
     for list in &spec.item_lists {
         let command = scope(spec, list.command.clone(), Need::Optional)
             .args([flags::item(), flags::search()]);
-        commands.push(pages(command, list.paging));
+        commands.push(pages(spec, command, list.paging));
     }
     if can_import(spec, offers) && !spec.no_export {
         let (export, import) = if is_singleton {
@@ -383,11 +383,24 @@ fn finding_limit(spec: &Spec, field: &Field) -> Option<String> {
 }
 
 /// Adds the flags that say how much of a list to show.
-fn pages(command: Command, paging: Paging) -> Command {
+fn pages(spec: &Spec, command: Command, paging: Paging) -> Command {
     let command = command.args([flags::limit(), flags::all().conflicts_with("limit")]);
     match paging {
         Paging::Offset { .. } => command.arg(flags::offset()),
-        Paging::Cursor { .. } => command.arg(flags::cursor()),
+        Paging::Cursor { .. } => {
+            // They would change nothing: the cursor belongs to the list that it came from.
+            let own = |flag: &&Arg| {
+                let mut own = spec.own_filters.iter();
+                own.any(|(name, _)| flag.get_id() == *name)
+            };
+            let flags = spec.filters.iter().filter(|flag| !own(flag));
+            let flags = flags.chain(&spec.days).map(|flag| flag.get_id().clone());
+            let times = spec
+                .has_start_and_end
+                .then(|| ["start", "end"].map(Id::from));
+            let others: Vec<Id> = flags.chain(times.into_iter().flatten()).collect();
+            command.arg(flags::cursor().conflicts_with_all(others))
+        }
         Paging::Whole | Paging::Number { .. } => command,
     }
 }

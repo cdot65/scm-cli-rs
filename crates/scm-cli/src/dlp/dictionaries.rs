@@ -10,8 +10,8 @@ use scm_sdk::dlp::{DictionariesClient, DictionaryListParams, DictionaryUpload, D
 use serde_json::{Map, Value};
 
 use super::{
-    LARGEST_ANSWER, ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, complete, is_of_others, page,
-    read_lines, without_nulls,
+    LARGEST_ANSWER, LARGEST_UPLOAD, ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, complete,
+    is_of_others, page, read_lines, without_nulls,
 };
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
@@ -20,7 +20,7 @@ use crate::resource::{Failure, Field, FirstPage, IdForm, Identity, Names, Resour
 use crate::tenant::Service;
 
 const ONE: &str = "dictionary";
-const CATEGORIES: &[&str] = &[
+pub(super) const CATEGORIES: &[&str] = &[
     "Academic",
     "Confidential",
     "Employment",
@@ -39,9 +39,6 @@ const NEW_FILE_NAME: &str = "keywords.txt";
 /// [`LARGEST_ANSWER`].
 const MOST_KEYWORDS: usize = 399_000;
 
-/// The most bytes that the SDK sends, without some for what the form has around its two parts.
-const LARGEST_UPLOAD: usize = (8 << 20) - 4096;
-
 /// What an upload has beside the keywords.
 const METADATA: &[&str] = &[
     "name",
@@ -58,7 +55,7 @@ pub(super) fn dictionaries() -> Resource<DictionariesClient> {
             one: ONE,
             about: "Dictionaries of keywords",
         },
-        Identity::id(IdForm::Hex24, "/id").named("/name"),
+        Identity::id(IdForm::Hex24, "/id").named("/name").name_is_fixed(),
         Service::Dlp,
         |client| Ok(DlpClient::new(client)?.dictionaries()),
     )
@@ -102,7 +99,7 @@ pub(super) fn dictionaries() -> Resource<DictionariesClient> {
     .get_help("Only `--output json` has the keywords. The other formats have their number.")
     .get_note(|item| Some(format!("{}, so this is not the whole list", missing(item)?)))
     .create_note("The service takes a second dictionary with the same name. Then only an ID tells the two apart.")
-    .change_help("The service keeps the name of a dictionary, so `scm` refuses another one.")
+    .change_help("The service never gives a dictionary another name.")
     .own_filter(
         "type",
         Arg::new("type")
@@ -165,7 +162,9 @@ pub(super) fn dictionaries() -> Resource<DictionariesClient> {
             .map_err(|_| scm_sdk::Error::new(ErrorKind::Validation))?;
         dictionaries.patch(&found.id, &body, Some(&defaults)).await.map(Some)
     })
-    .replace(async |dictionaries, found, body: Map<String, Value>| {
+    .replace(async |dictionaries, found, mut body: Map<String, Value>| {
+        // The service needs the name, although it cannot change.
+        body.insert("name".into(), found.item["name"].clone());
         let upload = upload(body, text_file_name(&found.item))?;
         dictionaries.replace(&found.id, &upload, Some(&without_response_defaults()?)).await
     })
@@ -247,13 +246,6 @@ fn sorted(keywords: &Value) -> Option<Vec<String>> {
 /// name of a file, which the PATCH needs, is an upload of everything.
 fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
     if let Some(current) = current {
-        let name = body.get("name").filter(|name| !name.is_null());
-        if name.is_some_and(|name| *name != current["name"]) {
-            return Err(Error::Operational(
-                "nothing changed: the service does not take another name for a dictionary; `create` makes a new one"
-                    .into(),
-            ));
-        }
         let file_name = current.pointer(FILE_NAME).and_then(Value::as_str);
         let file_name = file_name.filter(|name| !name.trim().is_empty());
         if let (None, Some(file_name)) = (body.get("keywords"), file_name) {
@@ -277,6 +269,8 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
     if let Some(metadata) = metadata.as_object_mut() {
         metadata.remove("keywords");
         metadata.insert("original_file_name".into(), NEW_FILE_NAME.into());
+        // The body of a replacement gets it later.
+        metadata.entry("name").or_insert_with(|| "x".into());
     }
     refuse_wrong(DictionaryRequest::SCHEMA, ONE, &metadata)?;
     let keywords = body["keywords"].as_array().into_iter().flatten();

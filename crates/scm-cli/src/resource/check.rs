@@ -411,8 +411,16 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         "a look at all items needs a `list` call, and items that live in no container".into(),
     );
     check(
-        spec.asks.is_none() || ((offers.update || offers.replace) && spec.identity.is_none()),
-        "only an `update` or a `replace` call of a singleton can ask before a change".into(),
+        spec.asks.is_none() || offers.update || offers.replace,
+        "only an `update` or a `replace` call can ask before a change".into(),
+    );
+    // One question cannot say what a file does to each of its items.
+    check(
+        spec.asks.is_none()
+            || spec.identity.is_none()
+            || spec.no_export
+            || !command::can_import(spec, offers),
+        "an `import` of several items cannot ask before a change".into(),
     );
     for (secret, shown) in &spec.fingerprints {
         let field = |pointer: &str| spec.fields.iter().find(|field| field.pointer == pointer);
@@ -1920,14 +1928,18 @@ mod tests {
     }
 
     #[test]
-    fn only_a_singleton_that_can_change_asks_before_a_change() {
-        let asks = |resource: Resource<Client>| {
-            let always = found(&resource.asks_before_change("bites", "run"));
-            assert!(always.contains("can ask before a change"), "{always}");
-        };
-        asks(resource());
-        asks(resource().update(async |_, _, body: Value| Ok(body)));
-        asks(resource().replace(async |_, _, body: Value| Ok(body)));
+    fn only_a_change_of_one_item_asks_before_it() {
+        let asks = |resource: Resource<Client>| found(&resource.asks_before_change("bites", "run"));
+        assert!(asks(resource()).contains("call can ask before a change"));
+        let changes = || resource().update(async |_, _, body: Value| Ok(body));
+        assert_eq!(asks(changes()), "");
+        assert_eq!(
+            asks(resource().replace(async |_, _, body: Value| Ok(body))),
+            ""
+        );
+        let imports = || changes().create(async |_, body: Value| Ok(body));
+        assert!(asks(imports()).contains("an `import` of several items cannot ask"));
+        assert!(!asks(imports().without_export()).contains("cannot ask"));
         let names = crate::resource::Names {
             name: "door",
             one: "door",

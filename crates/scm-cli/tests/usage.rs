@@ -371,10 +371,7 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
 #[test]
 fn an_old_wording_names_its_new_form() {
     let cases: &[(&[&str], &[&str])] = &[
-        (
-            &["runtime", "dlp", "incidents"],
-            &["`scm dlp incidents`, which is still to come"],
-        ),
+        (&["runtime", "dlp", "incidents"], &["`scm dlp incidents`"]),
         (
             &["runtime", "dashboard", "applications", "--interval", "7"],
             &["`scm airs runtime applications list`"],

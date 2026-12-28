@@ -74,7 +74,7 @@ use parent::Parent;
 use reference::Reference;
 use secrets::Rule;
 
-pub use api::{Failure, FirstPage, Found, Key, More, Query, Rulebase};
+pub use api::{CursorPage, Failure, FirstPage, Found, Key, More, Query, Rulebase};
 pub(crate) use bundle::{Import, Importer, columns as import_columns};
 #[cfg(test)]
 pub(crate) use check::checked_by;
@@ -646,12 +646,28 @@ impl<C: 'static> Resource<C> {
     }
 
     /// Each page says how to get the next one, if there is one. This also gives `list` the flag
-    /// `--cursor`.
+    /// `--cursor`. A cursor belongs to the list that it came from, so the flags of [`filters`](Self::filters),
+    /// [`days`](Self::days) and [`start_and_end`](Self::start_and_end) cannot be typed with it.
     #[must_use]
     pub fn list_by_cursor<T: Serialize + DeserializeOwned>(
-        mut self,
+        self,
         most: u32,
         call: impl AsyncFn(C, Query, Option<String>) -> SdkResult<(Vec<T>, Option<String>)> + 'static,
+    ) -> Self {
+        self.list_by_cursor_checked(most, async move |client, query, cursor| {
+            let (items, next) = call(client, query, cursor).await?;
+            Ok::<_, Failure>((items, next, None))
+        })
+    }
+
+    /// The same as [`list_by_cursor`](Self::list_by_cursor) for a call that says itself what is wrong with a page.
+    /// Its answer also has how many items there are in all, if the API says so: a list that was read from its start
+    /// and ends with fewer different ones is then an error.
+    #[must_use]
+    pub fn list_by_cursor_checked<T: Serialize + DeserializeOwned, E: Into<Failure> + 'static>(
+        mut self,
+        most: u32,
+        call: impl AsyncFn(C, Query, Option<String>) -> Result<CursorPage<T>, E> + 'static,
     ) -> Self {
         let paging = Paging::Cursor { size: most };
         self.calls.learn::<T>(Shape::Answer);
@@ -1925,9 +1941,10 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
-    /// `update`, `replace` and `import` ask before a change, and get `--force`. Other changes do not ask, so this is
-    /// only for a singleton with which a wrong value can lock people out. The question has `danger`, the end of a sentence such
-    /// as `Change the door, which can lock everybody out`, and what [`difference_note`](Self::difference_note) says.
+    /// `update`, `replace` and the `import` of a singleton ask before a change, and get `--force`. Other changes do
+    /// not ask, so this is only for what a wrong value can do to many people at once, such as lock them out. A
+    /// resource with several items has no `import` then, because one question cannot say what a file does to each of
+    /// them: leave it out with [`without_export`](Self::without_export). The question has `danger`, the end of a sentence such as `Change the door, which can lock everybody out`, and what [`difference_note`](Self::difference_note) says.
     /// `advice` says what to do if nobody knows what became of the change. It ends the error then.
     #[must_use]
     pub fn asks_before_change(mut self, danger: &'static str, advice: &'static str) -> Self {

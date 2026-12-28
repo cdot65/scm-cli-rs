@@ -1,6 +1,6 @@
 # Every runtime command of prisma-airs-cli with its flags, without the word `runtime`. The form is that of gateway.txt.
 # Everything in `history`, `jobs`, `schedules`, `receipts` and `sync` has one answer, whatever its flags are, so
-# those are left out. So are the flags of the groups of `dlp` that are still to come.
+# those are left out.
 
 api-keys list --limit 5 --offset 5 --workspace bay
 api-keys list --all
@@ -145,7 +145,7 @@ schedules set | the commands of the MCP service
 schedules disable | the commands of the MCP service
 sync | the commands of the MCP service
 
-dlp backup --output-file X --resources X --max-pages X --skip-unsupported --file-format X | dlp data-patterns export` or ` ; data profiles is still to come ; is now `--to-file` ; `--resources` is gone ; `--max-pages` is gone ; `--skip-unsupported` is gone ; is now `--output json` | scm dlp data-patterns export
+dlp backup --output-file X --resources X --max-pages X --skip-unsupported --file-format X | dlp data-profiles export` ; is now `--to-file` ; `--resources` is gone ; `--max-pages` is gone ; `--skip-unsupported` is gone ; is now `--output json` | scm dlp data-profiles export
 dlp dictionaries create --file X --name X --category X --region X --description X --classification X --metadata-file X --include-keywords | dlp dictionaries` ; `--file` with the keywords is now `--keywords-file` ; `--region` is now `--region-name` ; `--classification` is gone ; `--metadata-file` is now `--file` ; `--include-keywords` is gone | scm dlp dictionaries create --name X --category Legal --region-name X --keywords-file -
 dlp dictionaries delete ID --force | dlp dictionaries` | scm dlp dictionaries delete ID
 dlp dictionaries rm ID | dlp dictionaries` | scm dlp dictionaries rm ID
@@ -154,48 +154,51 @@ dlp dictionaries list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sor
 dlp dictionaries ls | dlp dictionaries` | scm dlp dictionaries ls
 dlp dictionaries patch ID --body-file X --config X --set X --clear X | dlp dictionaries update` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--set` is now the flag of the field ; `--clear` is now `replace --file` | scm dlp dictionaries update ID --description X
 dlp dictionaries replace ID --file X --name X --category X --region X --description X --classification X --metadata-file X --include-keywords --force | dlp dictionaries replace` ; `--file` with the keywords is now `--keywords-file` ; `--region` is now `--region-name` ; `--classification` is gone ; `--metadata-file` is now `--file` ; `--include-keywords` is gone ; `--force` is gone | scm dlp dictionaries replace ID --file -
-dlp document-types create | dlp document-types`, which is still to come
-dlp document-types delete | dlp document-types`, which is still to come
-dlp document-types rm | dlp document-types`, which is still to come
-dlp document-types get | dlp document-types`, which is still to come
-dlp document-types list | dlp document-types`, which is still to come
-dlp document-types ls | dlp document-types`, which is still to come
+dlp document-types create --body X --body-file X --config X --file X --positive X --negative X | dlp document-types` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--file` with the document is now `--sample-file` ; `--positive` is now `--positive-file` ; `--negative` is now `--negative-file` | scm dlp document-types create --file -
+dlp document-types delete ID --force | dlp document-types` | scm dlp document-types delete ID
+dlp document-types rm ID | dlp document-types` | scm dlp document-types rm ID
+dlp document-types get ID | dlp document-types` | scm dlp document-types get ID
+dlp document-types list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X | dlp document-types` ; `--offset` is gone ; `--max` is now `--limit` ; `--size` is now `--limit` ; `--page` is gone ; `--sort` is gone | scm dlp document-types list
+dlp document-types ls | dlp document-types` | scm dlp document-types ls
 dlp document-types patch | `runtime dlp document-types patch` was dropped ; the name of the first file
 dlp document-types replace | `runtime dlp document-types replace` was dropped ; the name of the first file
-dlp edm-datasets delete | dlp edm-datasets`, which is still to come
-dlp edm-datasets rm | dlp edm-datasets`, which is still to come
-dlp edm-datasets get | dlp edm-datasets`, which is still to come
-dlp edm-datasets list | dlp edm-datasets`, which is still to come
-dlp edm-datasets ls | dlp edm-datasets`, which is still to come
-dlp endpoint-policies create | dlp endpoint-policies`, which is still to come
-dlp endpoint-policies delete | dlp endpoint-policies`, which is still to come
-dlp endpoint-policies rm | dlp endpoint-policies`, which is still to come
-dlp endpoint-policies get | dlp endpoint-policies`, which is still to come
-dlp endpoint-policies list | dlp endpoint-policies`, which is still to come
-dlp endpoint-policies ls | dlp endpoint-policies`, which is still to come
-dlp endpoint-policies patch | dlp endpoint-policies`, which is still to come
-dlp endpoint-policies replace | dlp endpoint-policies`, which is still to come
-dlp filtering-profiles get | dlp filtering-profiles`, which is still to come
-dlp filtering-profiles list | dlp filtering-profiles`, which is still to come
-dlp filtering-profiles ls | dlp filtering-profiles`, which is still to come
-dlp filtering-profiles replace | dlp filtering-profiles`, which is still to come
-dlp incidents export | dlp incidents`, which is still to come
-dlp incidents get | dlp incidents`, which is still to come
-dlp incidents query | dlp incidents`, which is still to come
-dlp incidents results | dlp incidents`, which is still to come
-dlp incidents update | dlp incidents`, which is still to come
+dlp edm-datasets delete ID --force | dlp edm-datasets` | scm dlp edm-datasets delete ID
+dlp edm-datasets rm ID | dlp edm-datasets` | scm dlp edm-datasets rm ID
+dlp edm-datasets get ID | dlp edm-datasets` | scm dlp edm-datasets get ID
+dlp edm-datasets list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X | dlp edm-datasets` ; `--offset` is gone ; `--max` is now `--limit` ; `--size` is now `--limit` ; `--page` is gone ; `--sort` is gone | scm dlp edm-datasets list
+dlp edm-datasets ls | dlp edm-datasets` | scm dlp edm-datasets ls
+dlp endpoint-policies create --body X --body-file X --config X | dlp endpoint-policies` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` | scm dlp endpoint-policies create --file -
+dlp endpoint-policies delete ID --force | dlp endpoint-policies` | scm dlp endpoint-policies delete ID
+dlp endpoint-policies rm ID | dlp endpoint-policies` | scm dlp endpoint-policies rm ID
+dlp endpoint-policies get ID | dlp endpoint-policies` | scm dlp endpoint-policies get ID
+dlp endpoint-policies list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X --enabled true | dlp endpoint-policies` ; `--offset` is gone ; `--max` is now `--limit` ; `--size` is now `--limit` ; `--page` is gone ; `--sort` is gone | scm dlp endpoint-policies list --enabled true
+dlp endpoint-policies ls | dlp endpoint-policies` | scm dlp endpoint-policies ls
+dlp endpoint-policies patch ID --body X --body-file X --config X --set X --clear X | dlp endpoint-policies update` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--set` is now the flag of the field ; `--clear` is now `replace --file` | scm dlp endpoint-policies update ID --severity low
+dlp endpoint-policies replace ID --body X --body-file X --config X --force | dlp endpoint-policies` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` | scm dlp endpoint-policies replace ID --file -
+dlp filtering-profiles get ID | dlp filtering-profiles` | scm dlp filtering-profiles get ID
+dlp filtering-profiles list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X | dlp filtering-profiles` ; `--offset` is gone ; `--max` is now `--limit` ; `--size` is now `--limit` ; `--page` is gone ; `--sort` is gone | scm dlp filtering-profiles list
+dlp filtering-profiles ls | dlp filtering-profiles` | scm dlp filtering-profiles ls
+dlp filtering-profiles replace ID --body X --body-file X --config X --granular --force | dlp filtering-profiles replace` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--granular` is now `--file` | scm dlp filtering-profiles replace ID --file -
+dlp filtering-profiles replace ID --data-profile-id 5 --description X --direction BOTH --end-user-coaching --euc-template-id X --file-based --non-file-based --file-type X --log-severity LOW --scan-type include --force | dlp filtering-profiles update` ; `update` has the flags of the fields ; `--end-user-coaching` now takes `true` or `false` ; `--file-based` now takes ; `--non-file-based` now takes | scm dlp filtering-profiles update ID --data-profile-id 5 --description X --direction BOTH --end-user-coaching true --euc-template-id X --file-based true --non-file-based true --file-type X --log-severity LOW --scan-type include --force
+dlp incidents export --body X --body-file X --config X --time-range X --token X --filter X --max-rows 5 | dlp incidents list` ; `--all --output json` | scm dlp incidents list --all --output json
+dlp incidents get 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --include-snippets | dlp incidents get` ; `content` | scm dlp incidents content 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01
+dlp incidents query --body X --body-file X --config X --time-range X --filter X --sort-by X --sort-order X --page-size 5 --max-rows 5 --include-data-profiles | dlp incidents list` ; `--days` ; `--data-profile-id` | scm dlp incidents list --days 30 --status New
+dlp incidents results --token X --offset 5 --page-size 5 --include-data-profiles | dlp incidents list` ; `--limit` ; `--cursor` | scm dlp incidents list --limit 5
+dlp incidents update --body X --body-file X --config X --force | dlp incidents update` ; one incident | scm dlp incidents update 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --priority 1
 dlp legacy-incidents delete-notes | `runtime dlp legacy-incidents delete-notes` was dropped ; how to remove notes
-dlp legacy-incidents get | dlp incidents`, which is still to come
+dlp legacy-incidents delete-notes --region X --force | `runtime dlp legacy-incidents delete-notes` was dropped ; how to remove notes
+dlp legacy-incidents get 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --region X | dlp incidents get` ; another ID | scm dlp incidents get 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01
 dlp legacy-incidents get-assignee | `runtime dlp legacy-incidents get-assignee` was dropped ; the vendor has deprecated
-dlp legacy-incidents list | dlp incidents`, which is still to come
-dlp legacy-incidents ls | dlp incidents`, which is still to come
+dlp legacy-incidents list --ascending true --channel ngfw --start-time X --end-time X --file-shas X --page-number 0 --page-size 5 --region X --report-id X --sort-by X --user-id X | dlp incidents list` ; deprecated | scm dlp incidents list --channel NGFW
+dlp legacy-incidents ls | dlp incidents list` ; deprecated | scm dlp incidents ls
 dlp legacy-incidents list-assignees | `runtime dlp legacy-incidents list-assignees` was dropped ; the vendor has deprecated
 dlp legacy-incidents save-assignee | `runtime dlp legacy-incidents save-assignee` was dropped ; the vendor has deprecated
-dlp legacy-incidents set-assignee | dlp incidents`, which is still to come
-dlp legacy-incidents set-notes | dlp incidents`, which is still to come
-dlp legacy-incidents set-resolution-status | dlp incidents`, which is still to come
-dlp ocr get | dlp ocr`, which is still to come
-dlp ocr update | dlp ocr`, which is still to come
+dlp legacy-incidents save-assignee --body X --body-file X --config X | `runtime dlp legacy-incidents save-assignee` was dropped ; the vendor has deprecated
+dlp legacy-incidents set-assignee 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --assignee X --region X | dlp incidents update` ; `--assignee-id` | scm dlp incidents update 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --assignee-id X
+dlp legacy-incidents set-notes 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --notes X --region X | dlp incidents update` ; flag for the notes | scm dlp incidents update 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --notes X
+dlp legacy-incidents set-resolution-status 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --status X --region X | dlp incidents update` ; `--resolution-status` | scm dlp incidents update 7b1e0f52-3c44-4a0e-9d5e-2f6f0c1a9b01 --resolution-status closed
+dlp ocr get --target-service X | dlp ocr get` or ` ; dlp ocr list` ; `--target-service` is now the item | scm dlp ocr get ngfw
+dlp ocr update --body X --body-file X --config X --target-service X --enablement ENABLED | dlp ocr` ; `--body` is now `--enablement` ; `--target-service` is now the item | scm dlp ocr update ngfw --enablement ENABLED
 dlp patterns create --body X --body-file X --config X --name X --description X --type X --technique X --regex X --weighted-regex X --confidence-levels X --delimiter X --proximity-distance X --proximity-keyword X --tag X | dlp data-patterns` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--regex` is now `--regexes-file` ; `--weighted-regex` is now `--file` ; is now `--confidence-level` ; `--tag` is now `--file` | scm dlp data-patterns create --name X
 dlp patterns delete ID --force | dlp data-patterns` | scm dlp data-patterns delete ID
 dlp patterns rm ID | dlp data-patterns` | scm dlp data-patterns rm ID
@@ -204,20 +207,20 @@ dlp patterns list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X 
 dlp patterns ls | dlp data-patterns` | scm dlp data-patterns ls
 dlp patterns patch ID --body-file X --config X --set X --clear X | dlp data-patterns update` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--set` is now the flag of the field ; `--clear` is now `replace --file` | scm dlp data-patterns update ID --description X
 dlp patterns replace ID --body X --body-file X --config X --name X --description X --type X --technique X --regex X --weighted-regex X --confidence-levels X --delimiter X --proximity-distance X --proximity-keyword X --tag X --force | dlp data-patterns replace` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--regex` is now `--regexes-file` ; `--weighted-regex` is now `--file` ; is now `--confidence-level` ; `--tag` is now `--file` ; `--force` is gone | scm dlp data-patterns replace ID --file -
-dlp peripherals create | dlp peripherals`, which is still to come
-dlp peripherals delete | dlp peripherals`, which is still to come
-dlp peripherals rm | dlp peripherals`, which is still to come
-dlp peripherals get | dlp peripherals`, which is still to come
-dlp peripherals list | dlp peripherals`, which is still to come
-dlp peripherals ls | dlp peripherals`, which is still to come
-dlp peripherals replace | dlp peripherals`, which is still to come
-dlp profiles create | dlp data-profiles`, which is still to come
+dlp peripherals create --body X --body-file X --config X | dlp peripherals` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` | scm dlp peripherals create --file -
+dlp peripherals delete ID --force | dlp peripherals` | scm dlp peripherals delete ID
+dlp peripherals rm ID | dlp peripherals` | scm dlp peripherals rm ID
+dlp peripherals get ID | dlp peripherals` | scm dlp peripherals get ID
+dlp peripherals list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X --peripheral-type usb --with-groups true | dlp peripherals` ; `--offset` is gone ; `--max` is now `--limit` ; `--size` is now `--limit` ; `--page` is gone ; `--sort` is gone ; is now `--type` | scm dlp peripherals list --type usb --with-groups
+dlp peripherals ls | dlp peripherals` | scm dlp peripherals ls
+dlp peripherals replace ID --body X --body-file X --config X --force | dlp peripherals replace` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--force` is gone | scm dlp peripherals replace ID --file -
+dlp profiles create --body X --body-file X --config X --name X --description X --profile-type X --granular --pattern-id X --combinator X --confidence X | dlp data-profiles create` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--name` is now `--file` ; `--description` is now `--file` ; `--granular` is now `--file` ; `--pattern-id` is now a part of `detection_rules` ; `--combinator` is now a part ; `--confidence` is now a part ; `--profile-type` is gone | scm dlp data-profiles create --file -
 dlp profiles delete | `runtime dlp profiles delete` was dropped ; the service cannot delete a data profile
 dlp profiles rm | `runtime dlp profiles rm` was dropped ; the service cannot delete a data profile
-dlp profiles get | dlp data-profiles`, which is still to come
-dlp profiles list | dlp data-profiles`, which is still to come
-dlp profiles ls | dlp data-profiles`, which is still to come
-dlp profiles patch | dlp data-profiles`, which is still to come
-dlp profiles replace | dlp data-profiles`, which is still to come
-dlp reports get | dlp reports`, which is still to come
-dlp restore FILE --dry-run --force --expect-tsg X --allow-other-tenant --name-prefix X --on-conflict X --pattern-map X --skip-unresolved --max-pages X | dlp dictionaries import --file` or ` ; data profiles is still to come ; `--expect-tsg` is gone ; `--allow-other-tenant` is gone ; `--name-prefix` is gone ; `--on-conflict` is gone ; `--pattern-map` is gone ; `--skip-unresolved` is gone ; `--max-pages` is gone | scm dlp dictionaries import --file -
+dlp profiles get ID | dlp data-profiles` | scm dlp data-profiles get ID
+dlp profiles list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X --include-predefined | dlp data-profiles` ; `--offset` is gone ; `--max` is now `--limit` ; `--size` is now `--limit` ; `--page` is gone ; `--sort` is gone ; `--type custom` leaves them out | scm dlp data-profiles list
+dlp profiles ls | dlp data-profiles` | scm dlp data-profiles ls
+dlp profiles patch ID --body-file X --config X --set X --clear X | dlp data-profiles update` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--set` is now the flag of the field ; `--clear` is now `replace --file` | scm dlp data-profiles update ID --description X
+dlp profiles replace ID --body X --body-file X --config X --name X --description X --profile-type X --granular --pattern-id X --combinator X --confidence X --force | dlp data-profiles replace` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--name` is now `--file` ; `--description` is now `--file` ; `--granular` is now `--file` ; `--pattern-id` is now a part of `detection_rules` ; `--combinator` is now a part ; `--confidence` is now a part ; `--profile-type` is gone ; `--force` is gone | scm dlp data-profiles replace ID --file -
+dlp reports get 77 --fetch-snippets | dlp reports get` ; `content` | scm dlp reports content 77
+dlp restore FILE --dry-run --force --expect-tsg X --allow-other-tenant --name-prefix X --on-conflict X --pattern-map X --skip-unresolved --max-pages X | dlp dictionaries import --file` ; dlp data-profiles import --file` ; no `import` reads a backup ; `--expect-tsg` is gone ; `--allow-other-tenant` is gone ; `--name-prefix` is gone ; `--on-conflict` is gone ; `--pattern-map` is gone ; `--skip-unresolved` is gone ; `--max-pages` is gone | scm dlp dictionaries import --file -

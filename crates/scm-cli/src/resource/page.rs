@@ -146,6 +146,8 @@ pub(super) async fn read_while(
         Paging::Whole | Paging::Cursor { .. } => Position::Cursor(want.cursor.clone()),
     };
     let start = offset;
+    // Nobody knows how much of the list is before a cursor that was typed.
+    let is_from_start = want.cursor.is_none();
     let mut seen = HashSet::new();
     // The names on the pages before, of items without an ID.
     let mut names = HashSet::new();
@@ -180,7 +182,9 @@ pub(super) async fn read_while(
         if matches!(page.next, Next::More(More::Passed)) && !is_capped {
             return Err(broken("sent more items than it announced"));
         }
-        if let Next::More(More::Total(total) | More::AtLeast(Some(total))) = page.next {
+        if let Next::More(More::Total(total) | More::AtLeast(Some(total)))
+        | Next::Cursor(_, Some(total)) = page.next
+        {
             if total < least_total {
                 return Err(Error::Operational(
                     "the list became shorter while it was read, so an item may be missing; try again"
@@ -249,8 +253,13 @@ pub(super) async fn read_while(
         offset = offset.saturating_add(received);
 
         position = match (page.next, position) {
-            (Next::Cursor(None), _) => return Ok(listed),
-            (Next::Cursor(Some(next)), _) => {
+            (Next::Cursor(None, _), _) => {
+                if is_from_start && different < least_total && !has_enough {
+                    return Err(fewer(different, least_total));
+                }
+                return Ok(listed);
+            }
+            (Next::Cursor(Some(next), _), _) => {
                 if !cursors.insert(next.clone()) {
                     return Err(broken("sent the same cursor twice"));
                 }
@@ -278,11 +287,7 @@ pub(super) async fn read_while(
                     return Ok(listed);
                 }
                 if ends && !has_enough {
-                    return Err(Error::Operational(format!(
-                        "the service sent fewer different items than it announced{}, so an item may \
-                         be missing; try again",
-                        so_far(start.saturating_add(different), least_total)
-                    )));
+                    return Err(fewer(start.saturating_add(different), least_total));
                 }
                 match (paging, last, more) {
                     (
@@ -362,6 +367,13 @@ fn so_far(different: u64, total: u64) -> String {
         0 => String::new(),
         _ => format!(" ({different} of {total})"),
     }
+}
+
+fn fewer(different: u64, total: u64) -> Error {
+    Error::Operational(format!(
+        "the service sent fewer different items than it announced{}, so an item may be missing; try again",
+        so_far(different, total)
+    ))
 }
 
 fn broken(what: &str) -> Error {

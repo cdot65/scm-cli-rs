@@ -153,8 +153,12 @@ pub(super) enum Position {
 
 pub(super) enum Next {
     More(More),
-    Cursor(Option<String>),
+    /// The second is how many items there are in all, if the API says so.
+    Cursor(Option<String>, Option<u64>),
 }
+
+/// The items of a page, the next cursor, and how many items there are in all, if the API says so.
+pub type CursorPage<T> = (Vec<T>, Option<String>, Option<u64>);
 
 pub(super) struct Page {
     pub(super) items: Vec<Value>,
@@ -188,9 +192,18 @@ impl Failure {
     /// For a `RawRequest` to Strata, whose error does not say for which service it was. One that `import` or a look
     /// for an item has to tell from the others stays as it is.
     pub(crate) fn of_strata(error: scm_sdk::Error) -> Self {
+        Self::explained(error, Error::of_strata)
+    }
+
+    /// The same for Enterprise DLP, with the name that the SDK has for the request.
+    pub(crate) fn of_dlp(error: scm_sdk::Error, operation: &str) -> Self {
+        Self::explained(error, |error| Error::of_dlp(error, operation))
+    }
+
+    fn explained(error: scm_sdk::Error, explain: impl FnOnce(scm_sdk::Error) -> Error) -> Self {
         match Self::Sdk(error) {
             failure if failure.is_general() || failure.status() == Some(404) => failure,
-            Self::Sdk(error) => Error::of_strata(error).into(),
+            Self::Sdk(error) => explain(error).into(),
             failure => failure,
         }
     }
@@ -665,8 +678,8 @@ where
     })
 }
 
-pub(super) fn cursor_call<C: 'static, T: Serialize>(
-    call: impl AsyncFn(C, Query, Option<String>) -> SdkResult<(Vec<T>, Option<String>)> + 'static,
+pub(super) fn cursor_call<C: 'static, T: Serialize, E: Into<Failure> + 'static>(
+    call: impl AsyncFn(C, Query, Option<String>) -> Result<CursorPage<T>, E> + 'static,
 ) -> ListCall<C> {
     let call = Rc::new(call);
     Box::new(move |client, query, position| {
@@ -676,10 +689,11 @@ pub(super) fn cursor_call<C: 'static, T: Serialize>(
             Position::Offset(_) => None,
         };
         Box::pin(async move {
-            let (items, next) = call(client, query, cursor).await?;
+            let answer = call(client, query, cursor).await;
+            let (items, next, total) = answer.map_err(Into::into)?;
             Ok(Page {
                 items: to_values(items)?,
-                next: Next::Cursor(next.filter(|cursor| !cursor.is_empty())),
+                next: Next::Cursor(next.filter(|cursor| !cursor.is_empty()), total),
             })
         })
     })
