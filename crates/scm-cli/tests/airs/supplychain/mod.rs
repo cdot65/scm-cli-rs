@@ -95,6 +95,42 @@ fn help_says_what_is_for_models_and_what_for_skills() {
     world.done();
 }
 
+/// The page on the site names the commands for skills in its table, and beside `--workspace` the others that have it.
+#[test]
+fn the_page_says_which_commands_have_the_flag_for_a_workspace() {
+    let page = super::old_commands::read("docs-site/docs/supplychain.md");
+    let codes = |start: &str| -> Vec<&str> {
+        let text = page.split(start).nth(1);
+        let text = text.unwrap_or_else(|| panic!("the page does not say {start}"));
+        let text = text.split(['\n', '.']).next().unwrap_or_default();
+        text.split('`').skip(1).step_by(2).collect()
+    };
+    let mut on_page = codes("| AI model security, for skills |");
+    on_page.extend(codes("Only the commands for skills"));
+    on_page.retain(|code| *code != "--workspace");
+    on_page.sort_unstable();
+
+    let world = world(0);
+    let area = run(&world, "--help");
+    let area = area.stdout_text();
+    let commands = area.split("Commands:\n").nth(1).unwrap_or_default();
+    let commands = commands.lines().take_while(|line| !line.is_empty());
+    let mut with_flag: Vec<&str> = commands
+        .filter_map(|line| line.split_whitespace().next())
+        .filter(|command| {
+            let verb = match *command {
+                "scan" | "install" | "pypi-auth" => "",
+                "agentguard-stats" => " get",
+                _ => " list",
+            };
+            help(&world, &format!("{command}{verb}")).contains("--workspace <")
+        })
+        .collect();
+    with_flag.sort_unstable();
+    assert_eq!(on_page, with_flag);
+    world.done();
+}
+
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);

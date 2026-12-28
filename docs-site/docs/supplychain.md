@@ -13,8 +13,9 @@ This page is about skills, and about the groups with the rules for both. The pag
 
 | Product | Commands |
 |---|---|
-| AI model security, for skills | `scan`, `skills`, `skill-scans`, `skill-scan-evaluations`, `skill-scan-violations`, `groups`, `group-members`, `rule-instances`, `overrides` |
-| AI model security, for models | [`models`, `rules`, `install`, `pypi-auth`, and what starts with `model-`](model-security.md) |
+| AI model security, for skills | `scan`, `skills`, `skill-scans`, `skill-scan-evaluations`, `skill-scan-violations`, `overrides` |
+| AI model security, for models | [`models`, `install`, `pypi-auth`, and what starts with `model-`](model-security.md) |
+| AI model security, for both | [`rules`](model-security.md#rules), `groups`, `group-members`, `rule-instances` |
 | [AgentGuard](#agentguard) | `agentguard-scans`, `agentguard-vulnerabilities`, `agentguard-rules`, `agentguard-stats` |
 
 The rules for skills that a group uses are in [`scm airs supplychain rules list --artifact-type SKILL`](model-security.md#rules).
@@ -169,7 +170,7 @@ scm airs supplychain skills list --workspace harbour-desk
 scm airs supplychain scan tide-table.zip --workspace harbour-desk
 ```
 
-Skills, scans, groups and overrides belong to a [workspace](workspaces.md). `--workspace` takes its name, its slug or its UUID, and every command of AI model security on this page has it. Without it, they act in the default workspace. The commands of AgentGuard have no workspaces and refuse the flag.
+Skills, scans, groups and overrides belong to a [workspace](workspaces.md). `--workspace` takes its name, its slug or its UUID. Only the commands for skills, `groups`, `group-members` and `rule-instances` have it. Without it, they act in the default workspace. The commands for models, `rules` and the commands of AgentGuard refuse the flag.
 
 `scm` looks the workspace up first, because the service answers a wrong one with an empty list. That needs a role that can see the workspaces.
 

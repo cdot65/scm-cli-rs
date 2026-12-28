@@ -410,7 +410,7 @@ fn has_flag(text: &str, flag: &str) -> bool {
 }
 
 /// A file of the repository.
-fn read(path: &str) -> String {
+pub(super) fn read(path: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .join(path);
