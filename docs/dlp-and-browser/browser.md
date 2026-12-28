@@ -1,6 +1,6 @@
 # Area: `scm browser` (Prisma Access Browser)
 
-This is the plan. Part 1 of it is built (issue 1 in section 16, #331): the 40 commands that only read. DESIGN says what they do, and it wins where the two differ. Written on 2026-12-28 against the worktree `dlp` of scm-cli-rs and scm-sdk 0.13.1.
+This is the plan, and all of it is built (#331 to #334). DESIGN says what the commands do, and [live.md](live.md) what a real tenant answered. Both win where they differ from this. Written on 2026-12-28 against the worktree `dlp` of scm-cli-rs and scm-sdk 0.13.1.
 
 Short names for sources:
 

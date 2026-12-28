@@ -80,7 +80,6 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 
 | What | Why | What to do instead |
 |---|---|---|
-| Change something in `browser` | Only `list` and `get` are built | The web interface |
 | Install as a package | There is no release, no package and no tag yet | Build it: `cargo build --release` |
 | Undo a push | The service has no way for it | Look first: `commit --dry-run` |
 | Show what exactly a push will change | `scm` cannot get that | The web interface. The dry run shows the folders, whose changes, and the running jobs |
@@ -129,7 +128,7 @@ error: a command is required
 | `sase insights` | `query`, and `alerts` but `get`. The tenant had no alerts | `alerts get` |
 | `incidents` | `list` with each filter and `get`, with 59 incidents (2026-12-27) | A list of more than one page |
 | `dlp` | Every command but those in the next column, with test items (2026-12-28) | `get`, `update` and `content` of an incident, and `get` and `content` of a report: the tenant has none. `get` and `delete` of an EDM dataset |
-| `browser` | None. The answers of one tenant to requests made by hand were looked at first | All of it |
+| `browser` | Every command but those in the next column, with test items (2026-12-28) | `get` and the actions of a device, and of a user request; `get`, `update` and `delete` of cloud storage; `get` of an IdP application sync. The tenant has none of these |
 | `firewalls operations` | `interfaces`, `rules`, `dns-proxy`, `logging-service-status`, and `local-config` | The questions about routing gave no data, because the firewall has advanced routing. Several firewalls at once |
 | `doctor`, `iam`, the migration of tenants | `doctor`, `iam roles list` and the migration | [PROMPT.md](../airs/PROMPT.md) names no other command of `iam` |
 | `subscription` | `instances list`, with 17 instances (2026-12-27) | `licenses list` was empty, so a real license |
@@ -170,7 +169,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #235 | Automatic tag actions | Waits for the SDK |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
-Of release step 4, `incidents`, `subscription` and `dlp` are built, and of `browser` only what reads. The first preview release is not begun.
+Release step 4 is built. The first preview release is not begun.
 [Page 8](08-sdk-and-releases.md) says what a release needs.
 
 ### Encrypted secrets (#309)

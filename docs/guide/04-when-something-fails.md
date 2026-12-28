@@ -356,7 +356,7 @@ Migration guide: https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-sit
 | `runtime dlp profiles` | `scm dlp data-profiles` |
 | The other groups of `runtime dlp` | `scm dlp` with the same name, such as `scm dlp ocr` |
 | `browser config pending-changes` | `scm browser pending-changes list` |
-| The other groups of `browser` | `scm browser`. If the error says "still to come", there is nothing to type yet |
+| The other groups of `browser` | `scm browser` with the same name, for most. The error names the new form |
 | `scm show …`, `scm set …` | Commands no longer start with a verb |
 
 - **A few old flags still work but mean something else.** No error can tell you. They are listed in

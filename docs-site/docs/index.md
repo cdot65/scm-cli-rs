@@ -43,7 +43,7 @@ These commands work:
 | [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 | [`scm incidents`](incidents.md) | Incidents of all products, only to look at |
 | [`scm dlp`](dlp.md) | Enterprise DLP: data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports |
-| [`scm browser`](browser.md) | Prisma Access Browser: users, devices, applications, policies, requests and pending changes, so far only to look at |
+| [`scm browser`](browser.md) | Prisma Access Browser: users, devices, applications, policies, requests, files, and the draft with `publish` and `discard` |
 
 Nothing else works yet, and no packages are available.
 

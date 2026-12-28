@@ -31,6 +31,21 @@ The SDK's types read and wrote all these answers without a loss.
 - `user-requests?request.user_id=` wants the external ID of the user (a UUID). The ID of `users` is HTTP 400.
 - A filter with `cursor` works, and the next page has other items. The tenant has 59 categories. Types that have applications: `catalog` and `localdesktopcatalog`.
 
+### Changes (2026-12-28, with test items of its own)
+
+- **Tags, user groups, applications, application groups, device groups:** create, change, export, import and delete work, all in the draft. A second tag with the same name: HTTP 409. An application that a group has cannot be deleted (HTTP 400), a tag can.
+- **Applications:** `manifest.example` becomes `*://manifest.example/*`, a space `%20`, and `www.` goes. `protocol` of a non-web one is `ssh` or `rdp`, not `TCP`. `domainSuffix` is refused if the tenant has no short host names. `executables` is `{"data": [{"originalFileName": "…"}]}`. A request with `rdsGatewayHostname: null` and any `bypassRdsGatewayForLocalAddresses` is refused; with the first alone, both go. The classification and the tags of a catalog application can be changed and put back, and then it is no pending change.
+- **Device groups:** the service adds `negate: false` to each attribute, and `devices`. PUT turns off what it does not name.
+- **Rules and sections** of all four policies: create, change, move and delete work. A new rule or section goes to the top. `controls`, null for one of them, `scope` with a group and back to all, and `applications` with IDs and URLs work. If the last control goes, `dataControls` is not shown any more. A section goes without its rules.
+- **`customization` rules refuse `customHttpHeader` and `userAgent`** (HTTP 400, "this control has migrated to Access & Data Controls"), although the default rule shows both.
+- **Assets:** all six kinds were taken. The ID of a picture ends with `.png`. Nothing can delete them.
+- **`publish`** with `draftUpdateTime` works. **`partial-publish` wants `{"entities": [{"entityId": "…"}]}`**, and refuses the documented `entityIds`. `discard` works.
+- `lastUpdatedBy` of a pending change is the client ID of the service account.
+- **Plugins** are no part of the draft. One for an application that is only in the draft: HTTP 400.
+- **Users:** `suspend` shows as `suspended` at once, and `resume` as `active`. After a group was deleted and published, `users` still showed it for a while.
+- **Cloud storage:** wrong credentials are HTTP 422, for Microsoft and Google, and nothing is saved.
+- `export-terraform` has only `import` blocks, no bodies.
+
 ## DLP: changes (2026-12-28, with test items of its own)
 
 - **PATCH of a data pattern** answers with success, but changes only the name and the description. `matching_rules` and `detection_config` stay as they were, without a word. The PUT changes all of it and counts `version` up.

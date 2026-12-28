@@ -508,8 +508,7 @@ Status: ok</i></pre></div></li>
       </dl></div>
     </div>
     <p class="lead"><strong>firewalls and sase share 378 commands</strong>: objects, security, identity, jobs, commit, and parts of setup and network. The folder decides what they touch, not the domain. <code>scm sase commit --folder Texas</code> also pushes to the firewalls below Texas.</p>
-    <p><code>browser</code> can only read so far.</p>
-    <p class="more"><a href="#commands">All that works</a>: 1270 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
+    <p class="more"><a href="#commands">All that works</a>: 1352 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
   </div>
 </section>
 
@@ -769,7 +768,6 @@ scm firewalls objects addresses create --help</pre></div></li>
       <ul class="list">
         <li><code>install</code> fails if the folder is not there. Then run <code>mkdir -p ~/.local/bin</code> first.</li>
         <li>There is no shell completion and no <code>help</code> command. Use <code>--help</code>.</li>
-        <li><code>browser</code> can only read so far.</li>
         <li>You want to change the program too? Then follow <a href="#setup">Set up a computer</a>.</li>
       </ul>
     </div>
@@ -1238,7 +1236,7 @@ fi</pre></div>
         <tr><th>airs</th><td><a href="#c-runtime">runtime</a>, <a href="#c-gateway">gateway</a>, <a href="#c-redteam">redteam</a>, <a href="#c-supply">supplychain</a> with <a href="#c-models">models</a>, <a href="#c-workspaces">workspaces</a></td><td>358</td></tr>
         <tr><th>iam, incidents, subscription</th><td><a href="#commands-own">who may do what; what is wrong; licenses</a></td><td>44</td></tr>
         <tr><th>dlp</th><td><a href="#commands-dlp">what may not leak, where that counts, and what was found</a></td><td>57</td></tr>
-        <tr><th>browser</th><td><a href="#commands-browser">who uses it, on what, and what they may open</a></td><td>40</td></tr>
+        <tr><th>browser</th><td><a href="#commands-browser">who uses it, on what, and what they may open</a></td><td>122</td></tr>
         <tr><th>tenant, doctor, workflows</th><td><a href="#commands-own">scm on this machine, and tasks of several steps</a></td><td>12</td></tr>
       </tbody>
     </table></div>
@@ -1496,27 +1494,28 @@ fi</pre></div>
 
 
 <section class="slide works" id="commands-browser" data-part="Command reference" data-on="browser">
-  <header><h2>browser: look at Prisma Access Browser</h2></header>
+  <header><h2>browser: Prisma Access Browser</h2></header>
   <div class="body cols">
     <div data-lists="scm browser">
       <h3>See who uses it, and what for</h3>
       <dl class="notes">
         <div><dt>People and computers</dt><dd><code data-c>users</code>, <code data-c>user-groups</code>, <code data-c>devices</code>, <code data-c>device-groups</code></dd></div>
-        <div><dt>What they open</dt><dd><code data-c>applications</code>, <code data-c>application-groups</code>, <code data-c>application-tags</code>, <code data-c>application-categories</code></dd></div>
+        <div><dt>What they open</dt><dd><code data-c>applications</code>, <code data-c>application-groups</code>, <code data-c>application-tags</code>, <code data-c>application-categories</code>, <code data-c>application-plugins</code></dd></div>
         <div><dt>What they asked for</dt><dd><code data-c>user-requests</code></dd></div>
         <div><dt>What was recorded</dt><dd><code data-c>screenshots</code>, <code data-c>recordings</code></dd></div>
         <div><dt>Other services</dt><dd><code data-c>cloud-storage</code>, <code data-c>idp-application-sync</code></dd></div>
       </dl>
     </div>
     <div data-lists="scm browser">
-      <h3>See what they may do</h3>
+      <h3>Say what they may do</h3>
       <dl class="notes">
         <div><dt>Rules and their sections</dt><dd><code data-c>policy</code>, for access and data, customization, security and sign-in</dd></div>
-        <div><dt>Not published yet</dt><dd><code data-c>pending-changes</code></dd></div>
+        <div><dt>Files for a rule</dt><dd><code data-c>assets</code></dd></div>
+        <div><dt>The draft</dt><dd><code data-c>pending-changes</code>, <code data-c>publish</code>, <code data-c>discard</code>, <code data-c>export-terraform</code></dd></div>
       </dl>
       <h3>Begin with your own applications</h3>
       <div class="cmd"><pre>scm browser applications list --type custom</pre></div>
-      <p>It can only read so far, and nobody has tried it with a real tenant yet.</p>
+      <p>A change is only in the draft. <code>publish</code> gives all of the draft to everybody.</p>
       <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#all-of-scm-browser">Page 10: every verb</a></p>
     </div>
   </div>
@@ -2464,7 +2463,6 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
     </dl>
     <dl class="notes wide">
       <div><dt>Keep most secrets during a change</dt><dd>You have to give the secret again, even for a new description. <a href="#open">Issue 309</a></dd></div>
-      <div><dt>Change the browser</dt><dd><code>scm browser</code> can only read so far.</dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
       <div><dt>Change everything that it can list</dt><dd>DNS proxies, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
       <div><dt>Come as a package</dt><dd>There is no release yet. <a href="#install">Build it</a>. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
@@ -2688,7 +2686,7 @@ fi</pre></div>
           <tr><th>Sun&nbsp;27</th><td>Faster tests, and CI moves to the workstation</td></tr>
         </tbody>
       </table>
-      <p>AI agents wrote most of the code, and the owner decided. Not begun: changes in <code>browser</code>, and a first release.</p>
+      <p>AI agents wrote most of the code, and the owner decided. Not begun: a first release.</p>
     </div>
     <div>
       <h3>The ten pages behind these slides</h3>

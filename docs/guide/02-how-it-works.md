@@ -325,11 +325,11 @@ A command is `scm <domain> <area> <resource> <verb>`, such as `scm firewalls obj
 | `tenant`, `doctor`, `workflows` | `scm` itself and tasks of several steps | Work |
 | `subscription` | Licenses, and the instances that use them | Works, only to look at |
 | `dlp` | Enterprise DLP | Works |
-| `browser` | Prisma Access Browser | Only to look at, so far |
+| `browser` | Prisma Access Browser | Works |
 
-There are 1648 commands to type that work, counted by walking through `--help` on 2026-12-28: 592 under `sase`, 545
-under `firewalls`, 358 under `airs`, 40 under `iam`, 57 under `dlp`, 40 under `browser`, 2 each under `incidents` and `subscription`, and 12 others. `sase` and `firewalls` have 378 of them in common, so
-1270 are different ones.
+There are 1730 commands to type that work, counted by walking through `--help` on 2026-12-28: 592 under `sase`, 545
+under `firewalls`, 358 under `airs`, 40 under `iam`, 57 under `dlp`, 122 under `browser`, 2 each under `incidents` and `subscription`, and 12 others. `sase` and `firewalls` have 378 of them in common, so
+1352 are different ones.
 
 **Why these domains.** A product domain is something that a customer can buy by itself. People who work only with
 firewalls should find everything in `firewalls`. But firewalls and Prisma Access share much of their configuration:

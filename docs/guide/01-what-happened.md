@@ -79,7 +79,7 @@ The [release plan](../DESIGN.md#9-release-plan) has four steps. Three are built,
 | 1. The foundation | 12-21 | One output for people (`pretty`, `table`) and one for programs (`json`). Secrets hidden everywhere. A test that walks the command tree and fails on any command that breaks the grammar. `tenant`, `doctor`, `iam` | `d8a1ed49`, `25ba40b5`, `6ca4bb85`, `39a85d34` |
 | 2. `airs` | 12-22 to 12-24 | `workspaces`, `runtime`, `redteam`, `model-security`, `supplychain`, `gateway`, and the workflows `workspace-bootstrap` and `gateway-provider-onboard` | `514d9535`, `f569c52d`, `ca6e376e`, `d64b1d73` |
 | 3. Shared configuration, `firewalls`, `sase` | 12-24 to 12-26 | `objects`, `identity`, `security`, `network`, `setup`, `commit`, `jobs`. For firewalls also `operations`. For Prisma Access also `deployment`, `mobile-agent`, `ztna`, `insights` and `adem`. And `workflows deploy` | `127193d5`, `61e7764c`, `6ff1535e`, `e3fd63c6` |
-| 4. `browser`, `dlp`, `subscription`, `incidents` | **Begun** | `incidents`, `subscription` and `dlp` work. `browser` can only read so far | #323, #324, #327 to #331 |
+| 4. `browser`, `dlp`, `subscription`, `incidents` | 12-28 | `incidents`, `subscription`, `dlp` and `browser` | #323, #324, #327 to #334 |
 
 ### How an issue was built
 
@@ -120,8 +120,8 @@ newer: they count `incidents`, `subscription`, `dlp` and `browser` too, which ca
 | Crates (Rust packages) in the workspace | 5 | `crates/` |
 | Rust files and lines | 560 and 205,225 | All `.rs` files in git, with tests, comments and empty lines |
 | Tests declared | 3,494 | Lines with `#[test]`. Not a count of tests that ran |
-| Commands that work | 1,648 | Leaves of the tree by `--help`, without short names and placeholders |
-| Different commands | 1,270 | The same, with the 378 shared ones counted once |
+| Commands that work | 1,730 | Leaves of the tree by `--help`, without short names and placeholders |
+| Different commands | 1,352 | The same, with the 378 shared ones counted once |
 | Placeholders | 0 | Every domain has commands |
 | Old commands that get an answer | 1,239 | [524 of AIRS and the browser](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
 | Pages of the docs site | 49 | 19 of them are the command reference, which a program writes |
@@ -151,8 +151,8 @@ answers it.
 | `sase` | 592 | `objects` 135, `security` 100, `mobile-agent` 83, `ztna` 68, `network` 57 |
 | `firewalls` | 545 | `network` 211, `objects` 135, `security` 100, `identity` 48, `setup` 36 |
 | `airs` | 358 | `gateway` 175, `redteam` 69, `supplychain` 59, `runtime` 48 |
+| `browser` | 122 | `policy` 48 |
 | `dlp` | 57 | |
-| `browser` | 40 | `policy` 16 |
 | `iam` | 40 | |
 | `tenant` | 7 | |
 | `workflows` | 4 | |

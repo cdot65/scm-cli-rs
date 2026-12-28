@@ -1,11 +1,11 @@
 ---
 title: Prisma Access Browser
-description: How to look at the users, devices, applications, policies and pending changes of Prisma Access Browser with scm browser.
+description: How to look at Prisma Access Browser with scm browser, change it, publish the draft, and act on users, devices and requests.
 ---
 
 # Prisma Access Browser
 
-`scm browser` shows how Prisma Access Browser is set up and who uses it. `scm seb` is the short name.
+`scm browser` shows how Prisma Access Browser is set up and who uses it, and changes groups, applications and tags. `scm seb` is the short name.
 
 - **Users** and **devices** are those that signed in with the browser. **User groups** and **device groups** put them together.
 - **Applications** are what people open in it, with **groups**, **tags** and **categories**.
@@ -15,11 +15,9 @@ description: How to look at the users, devices, applications, policies and pendi
 
 It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/browser.md).
 
-:::note[Only reading]
+:::note[What was tried]
 
-So far there are only `list` and `get`. Nothing here can change, publish or discard anything yet.
-
-Every command and every filter was tried with a real tenant on 2026-12-28. It had users, applications, application groups and rules, and none of the rest. So what `scm` says about devices, groups of users and devices, tags, user requests, screenshots, recordings, cloud storage, IdP application sync, sections and pending changes comes from the documents of the vendor.
+Every command was tried with a real tenant on 2026-12-28, with test items that are gone again. The tenant had no device, no user request, no screenshot, no recording, no cloud storage and no IdP application sync. So these were only tried with an ID that is not there, and what `scm` says about them comes from the documents of the vendor.
 
 :::
 
@@ -42,6 +40,26 @@ scm browser pending-changes list --type securityRule --changed-by me
 
 `pending-changes list` shows what is in the draft and not published, also what others changed. A tenant that has no draft gets an error that says so.
 
+## Publish the draft
+
+```sh
+scm browser publish --dry-run
+scm browser publish --description "Applications of the finance team"
+```
+
+**This publishes the whole draft, also what others changed and may not have finished.** All users of the browser get it, and nothing can take it back. `scm` shows the changes and asks. If somebody changes the draft while the question is open, the service publishes nothing. It counts in whole seconds, so a change in the same second goes unnoticed.
+
+- **To look first and publish later,** give `--draft-update-time` the time that `--dry-run` shows. If the draft changed since, nothing is published.
+- **To publish only some changes,** name each with `--change` and its `entityId` from `pending-changes list --output json`. The others stay in the draft. The service refuses it if another change has to go along, such as a new group that a rule names.
+- In a script, `--force` leaves out the question. The changes are then still shown.
+- If the answer is lost, look at `pending-changes list` before you try again.
+
+## Discard the draft
+
+`scm browser discard` throws away **every** change in the draft, also the work of others, and nothing can bring it back. What is published stays. Changes of external dynamic lists stay in the draft. Only an administrator of the whole tenant can do it. To undo only your own change, change or delete the item again.
+
+`scm` reads the changes once more after the question, and stops if they are others. The service has no such guard, so a change in the moment after that is lost.
+
 ## Users and devices
 
 ```sh
@@ -56,6 +74,38 @@ scm browser user-groups get "Finance"
 - `user-groups get` also has the members: `userIds` are their IDs, and `names` says who each one is.
 - **This is data about people.** Take care who gets the output. The serial number, the MAC addresses and the IP address of a device are only in JSON.
 
+### Suspend, sign in again, archive
+
+```sh
+scm browser users suspend anna@example.com --dry-run
+scm browser users suspend anna@example.com
+scm browser users resume anna@example.com
+scm browser devices force-reauth tug-7
+scm browser devices archive tug-7
+scm browser devices unarchive tug-7
+scm browser devices delete tug-7
+```
+
+- **These act at once,** on one user or device, and not in the draft.
+- `suspend`, `force-reauth`, `archive` and `delete` ask first. `--force` does not ask, and `--dry-run` only says what would happen.
+- The question about a user has the ID and not the email address. `users get` shows who it is.
+- A suspended user can still use the browser extension and mobile devices.
+- The service only says that it took an action on a user. `users get` shows the status.
+- A deleted device is gone for good. `scm` refuses a suspended one, so use `devices resume` first.
+
+### Change groups of users and devices
+
+```sh
+scm browser user-groups create --name "Finance" --user anna@example.com
+scm browser user-groups update "Finance" --add-user ben@example.com --remove-user anna@example.com
+scm browser device-groups update "Laptops" --name "Company laptops"
+scm browser device-groups replace "Company laptops" --file laptops.json
+```
+
+- `--user` takes the email address or the ID. `--user` with `update` replaces all members, and `--add-user` and `--remove-user` change single ones.
+- A user group with the provider `sso` comes from the directory, and `scm` does not change it.
+- What a device must be like is in `attributes`, which only a file can have. **`replace` turns off every attribute that the file leaves out.** `import` leaves it as it is. Nobody can change the platform of a group.
+
 ## Applications
 
 ```sh
@@ -67,6 +117,53 @@ scm browser application-tags list --all
 - **The list has the catalog of Palo Alto Networks too,** which was more than 70,000 applications in one tenant. `--type custom`, `private`, `non-web` or `localdesktopcustom` shows your own ones of that type.
 - `get` and `--name` ask the service for the name, so they do not read the whole list. The name has to be whole, with the same capital letters.
 - `--all` and `--search` without `--type` read all of it, which takes about 80 requests.
+
+### Plugins
+
+A plugin tells the browser how to recognize a sign-in to an application. An application has at most one, and its commands take the ID of the application:
+
+```sh
+scm browser application-plugins list
+scm browser application-plugins get 0AP00000000000000000000000001 --output json
+scm browser application-plugins create --file plugin.yaml
+scm browser application-plugins replace 0AP00000000000000000000000001 --file plugin.yaml
+```
+
+```yaml
+applicationId: 0AP00000000000000000000000001
+plugin:
+  events:
+    - eventType: loginFail
+      requestUrl: https://example.com/login
+      method: POST
+      statusCode: 401
+```
+
+- `replace` forgets what the file leaves out.
+- The value of a header in `events` can be a token, so `scm` shows `[redacted]`. Put the value into the file again.
+- **A plugin is no part of the draft:** it holds at once. The service refuses one for an application that is not published yet.
+
+### Change applications
+
+```sh
+scm browser applications create --type custom --name "Manifest" --url manifest.example.com
+scm browser applications update "Manifest" --add-url docs.example.com --add-tag cargo
+scm browser applications update "GitHub" --classification Sanctioned
+scm browser application-groups update "Office tools" --add-application "GitHub"
+```
+
+| Type | What a new one needs |
+|---|---|
+| `custom` | `--url` |
+| `private` | `--url`, `--primary-url` and `--route-to-prisma` |
+| `non-web` | `--address`, `--protocol` and `--port` |
+| `localdesktopcustom` | `executables` in a file |
+
+- **The service brings a URL into a form of its own.** `manifest.example.com` of a custom application becomes `*://manifest.example.com/*`. `--remove-url` takes it as `get` shows it. To replace a URL by one that differs only in such a form, or in `www.`, use `--add-url` first and `--remove-url` in a second command.
+- **Strict URLs:** in a file, a URL can also be `{"url": "...", "strict_mode": true}`. The service then refuses it if it would have to change it. It never shows `strict_mode`, so `get` and `export` cannot say it.
+- **Of an application of the catalog,** only the classification and the tags can be changed. It cannot be deleted.
+- **`export` has only your own applications** and not the catalog. `import` takes only those too.
+- A tag that an application still has cannot be deleted.
 
 ## Policies
 
@@ -107,10 +204,94 @@ scm browser screenshots list --user anna@example.com \
 - They say when and on which device something was recorded. `scm` cannot download a picture or a recording.
 - A recording can be missing for up to an hour after its start.
 
+### Answer a request
+
+```sh
+scm browser user-requests approve 0RQ00000000000000000000000001 --duration 4h --comment "Until noon"
+scm browser user-requests decline 0RQ00000000000000000000000001 --comment "Not from this device"
+scm browser user-requests revoke 0RQ00000000000000000000000001
+```
+
+- `--duration` is `Once`, `10m`, `1h`, `4h`, `9h`, `12h`, `24h`, `3d`, `7d`, `14d`, `30d`, `60d` or `90d`.
+- An approval holds for all applications of the rule that stopped the user, not only for the page.
+- `decline` and `revoke` ask first. `scm` then reads the request again, and fails if it is not what you asked for.
+- If you approve a request again and the service shows no change, `approve` fails, because the old approval may still hold.
+
 ## Connections to other services
 
 `scm browser cloud-storage list` shows where the browser can save files, and `scm browser idp-application-sync list` the identity providers from which it takes applications. The service tries each connection for these commands, so they can take a while. Neither shows credentials.
 
+```sh
+scm browser cloud-storage create --name "Team drive" --type microsoft \
+  --microsoft-tenant-id <id> --microsoft-client-id <id> --client-secret-stdin
+scm browser cloud-storage update "Team drive" --client-secret-file secret.txt
+scm browser cloud-storage delete "Team drive"
+```
+
+- `--type google` needs `--google-email` and `--service-account-key-stdin` or `--service-account-key-file`.
+- `create --file` refuses a field that `scm` does not know.
+- The service tries the credentials before it saves them. If the provider refuses them, nothing changes.
+- `update` is for new credentials, and needs the secret or the key every time. The name and the type cannot change.
+- A storage that a rule still uses cannot be deleted.
+
+## Terraform
+
+```sh
+scm browser export-terraform --to-file import.tf
+scm browser export-terraform --resource-type pb_security_rule --without-baseline-rules
+```
+
+This writes one `import` block for each item of the draft, with its ID and nothing else. **It is no backup.** `terraform plan -generate-config-out=generated.tf` then asks the service for the rest. If the whole text is too large for the service, ask for one type at a time.
+
 ## From prisma-airs-cli
 
-[The migration page](migration.md#prisma-access-browser) has the new form of each command and flag. The error for an old command has it too, and says if the new one is still to come.
+[The migration page](migration.md#prisma-access-browser) has the new form of each command and flag. The error for an old command has it too.
+
+## Changing a policy
+
+Every change goes to the draft. `scm` reads the rule again after it, and fails if something that you asked for is not there.
+
+A new rule goes to the **top**, before every other one. So create it with the mode `disabled`, put it in its place, and turn it on then:
+
+```sh
+scm browser policy security-rules get "Kiosks" --output json > rule.json
+# change the name and the mode in rule.json
+scm browser policy security-rules create --file rule.json
+scm browser policy security-rules move "Harbour kiosks" --after "Kiosks"
+scm browser policy security-rules update "Harbour kiosks" --mode active
+```
+
+`get` hides the value of a custom HTTP header, so put that in again. A sign-in rule needs no file:
+
+```sh
+scm browser policy sign-in-rules create --name "No guests" --mode disabled --action block
+```
+
+To change what a rule says, give `update` a file with only what changes. A list takes the place of the whole list, null takes a control away, and the rest stays:
+
+```json
+{"controls": {"cast": {"action": "block"}, "browserHistory": null}}
+```
+
+```sh
+scm browser policy security-rules update "Harbour kiosks" --file change.json --dry-run
+```
+
+- **A setting that does not go with a new value,** such as `userPrompt` of `access` with the action `allow`, needs null in the same file: `{"access": {"action": "allow", "userPrompt": null}}`. In `tracking`, null alone is refused.
+- **`{"dlp": {"profileId": null}}`** takes the DLP profile away. With another profile, the service sets `detectionConfidence` anew, unless the file has it.
+- **Controls from a control set** cannot be changed with `scm`, because other rules can share them. `get --output json` shows such a set as `controlSet`.
+- **`move`** needs `--top`, `--bottom`, `--before` or `--after`. With `--top` and `--bottom` a rule leaves its section, unless `--section-id` names one. `sections list` shows the IDs. With `--before` and `--after` it goes into the section of the other rule.
+- **A rule for `customization` cannot have `customHttpHeader` or `userAgent`,** although the default rule shows them. The service moved them to the rules for access and data. So take both out of a file that `get` printed.
+- **The default rule** stays the last one. It cannot be deleted or moved, and keeps its name, description, mode and scope.
+- **`delete` of a section** leaves its rules, which are then in no section.
+- There is no `export` and no `import` of rules, because a file has neither their order nor their sections.
+
+## Pictures and other files for a rule
+
+Some controls of `policy customization-rules` need a file, such as a logo. `assets create` sends it and shows its ID, which goes into the rule. **Keep the ID:** the service cannot show or delete the file.
+
+```sh
+scm browser assets create --kind company-logo --file logo.png
+```
+
+The kinds are `background-image`, `browser-icon`, `company-logo`, `eula`, `pac-file` and `web-app-icon`. [Help](commands/browser.md) says for each which files it can be and where the ID goes.
