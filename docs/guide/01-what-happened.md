@@ -72,7 +72,7 @@ is six hours later. Within a day the commits are not always in the order of thei
 
 ### Step by step
 
-The [release plan](../DESIGN.md#9-release-plan) has four steps. Three are built, and the fourth is begun.
+The [release plan](../DESIGN.md#9-release-plan) has four steps, and all are built.
 
 | Step | Built | What it brought | Commits to look at |
 |---|---|---|---|

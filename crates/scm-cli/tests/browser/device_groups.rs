@@ -168,3 +168,42 @@ fn what_the_service_adds_to_a_group_is_no_failure() {
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
     world.done();
 }
+
+/// What the file says to be off must not come back as on.
+#[test]
+fn an_attribute_that_the_service_negates_is_a_failure() {
+    for (negate, code) in [(false, 0), (true, 1)] {
+        let world = World::new(1);
+        let lock = |negate: bool| json!({"screenLock": {"enabled": true, "negate": negate}});
+        let given =
+            json!({"name": "wharf", "platform": "Desktop Browser", "attributes": lock(false)});
+        world.expect(
+            Expect::post(PATH).any_body(),
+            201,
+            json!({"id": id("DG", 1)}),
+        );
+        let mut now = group();
+        now["attributes"] = lock(negate);
+        world.expect(Expect::get(format!("{PATH}/{}", id("DG", 1))), 200, now);
+        let file = file(&world, &given);
+        let run = world.run("device-groups create --file", &[&file]);
+        assert_eq!(run.code(), Some(code), "{}", run.stderr_text());
+        world.done();
+    }
+}
+
+#[test]
+fn a_group_with_everything_off_can_come_back_without_attributes() {
+    let world = World::new(1);
+    let path = format!("{PATH}/{}", id("DG", 1));
+    world.expect(Expect::get(&path), 200, group());
+    world.expect(Expect::put(&path).any_body(), 200, json!({}));
+    let mut now = group();
+    now["attributes"] = Value::Null;
+    world.expect(Expect::get(&path), 200, now);
+    let given = json!({"name": "wharf", "attributes": {"screenLock": {"enabled": false}}});
+    let file = file(&world, &given);
+    let run = world.run("device-groups replace", &[&id("DG", 1), "--file", &file]);
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}

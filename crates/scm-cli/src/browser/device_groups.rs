@@ -105,17 +105,45 @@ fn whole(mut body: Value, group: &Value) -> Value {
 
 /// An attribute that is turned off says the same as one that is not there, and so does a setting of one, such as `negate`.
 fn settle_after(_: &mut Value, asked: &mut Value, now: &mut Value) {
-    for group in [asked, now] {
-        let attributes = group.get_mut("attributes").and_then(Value::as_object_mut);
-        if let Some(attributes) = attributes {
-            attributes.retain(|_, attribute| !attribute.is_null() && attribute["enabled"] != false);
-            let settings = attributes.values_mut().filter_map(Value::as_object_mut);
-            for settings in settings {
-                settings.retain(|_, setting| !setting.is_null() && *setting != false);
-            }
-            if attributes.is_empty() {
-                group["attributes"] = Value::Null;
-            }
+    let is_off = |attribute: &Value| attribute.is_null() || attribute["enabled"] == false;
+    let Some(asked) = asked.get_mut("attributes") else {
+        return;
+    };
+    let now = &mut now["attributes"];
+    if now.is_null() {
+        *now = serde_json::json!({});
+    }
+    leave_out_what_is_off(asked, now, is_off);
+    let names: Vec<String> = asked
+        .as_object()
+        .into_iter()
+        .flat_map(|attributes| attributes.keys().cloned())
+        .collect();
+    for name in names {
+        if let (Some(asked), Some(now)) = (asked.get_mut(&name), now.get_mut(&name)) {
+            leave_out_what_is_off(asked, now, |setting| setting.is_null() || *setting == false);
+        }
+    }
+    for attributes in [asked, now] {
+        if attributes
+            .as_object()
+            .is_some_and(serde_json::Map::is_empty)
+        {
+            *attributes = Value::Null;
+        }
+    }
+}
+
+/// Takes out what is off on one side and off or not there on the other, so that only a real difference stays.
+fn leave_out_what_is_off(asked: &mut Value, now: &mut Value, is_off: impl Fn(&Value) -> bool) {
+    let (Some(asked), Some(now)) = (asked.as_object_mut(), now.as_object_mut()) else {
+        return;
+    };
+    let names: Vec<String> = asked.keys().chain(now.keys()).cloned().collect();
+    for name in names {
+        if asked.get(&name).is_none_or(&is_off) && now.get(&name).is_none_or(&is_off) {
+            asked.remove(&name);
+            now.remove(&name);
         }
     }
 }

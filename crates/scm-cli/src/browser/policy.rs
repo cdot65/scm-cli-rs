@@ -191,7 +191,8 @@ fn rules(plane: &Plane) -> Resource<PrismaBrowserClient> {
         .create_note(
             "A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and \
              put it in its place with `move` first. The file can be what `get --output json` printed of another rule, \
-             but for the value of a custom HTTP header, which is hidden there.",
+             but for the value of a custom HTTP header, which is hidden there. For `customization-rules`, take \
+             `customHttpHeader` and `userAgent` out of it: the service refuses both there.",
         )
         .update_note(
             "In a file, a list takes the place of the whole list, null takes a control away, and what the file does \

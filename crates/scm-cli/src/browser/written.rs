@@ -71,7 +71,7 @@ fn add_names(item: &mut Value, names: Vec<(String, Value)>) {
 /// What every change of the configuration says at its end.
 pub(super) const IN_DRAFT: &str = "This is in the draft of the browser configuration. Users get it with `scm browser publish`, which publishes the whole draft.";
 
-/// For the help of what can change the configuration, until it was tried.
+/// For the help of what changes the configuration.
 macro_rules! in_draft {
     ($more:literal) => {
         concat!(

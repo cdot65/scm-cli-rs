@@ -902,7 +902,7 @@ These are the flags of `airs browser`, which is now [`scm browser`](browser.md).
 | `user-groups create --user-id` | `--user` |
 | `policy … rules patch --file` | The same: `--file` of `update` |
 | `policy … sections update --file` and `sections patch --file` | `--name`; `move` for the place |
-| `--file` of another command that changes something | `--file` of `replace` or `import`, where the resource has them |
+| `--file` of another command that changes something | `--file` of `import`, or of `replace` for `device-groups` |
 | `--description` of `device-groups`, `application-tags` and `sections` | None: the service has none there |
 | `--set`, `--set-string` and `--clear` | The flag of the field, or a file |
 | `assets … --content-type` | None |

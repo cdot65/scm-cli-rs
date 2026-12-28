@@ -40,7 +40,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`scm browser` shows and changes the configuration as it is in the draft of the tenant, which can be more than what is published to the users. The whole tenant shares one draft, and `publish` makes it live. Actions on users, devices and requests are no part of it: they happen at once.
+`scm browser` shows and changes the configuration as it is in the draft of the tenant, which can be more than what is published to the users. The whole tenant shares one draft, and `publish` makes it live. Actions on users, devices and requests, and changes of application plugins and cloud storage, are no part of it: they happen at once.
 ```
 
 ## `scm browser users`
@@ -1484,7 +1484,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there.
+A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there. For `customization-rules`, take `customHttpHeader` and `userAgent` out of it: the service refuses both there.
 ```
 
 ## `scm browser policy access-and-data-rules update`
@@ -1796,7 +1796,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there.
+A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there. For `customization-rules`, take `customHttpHeader` and `userAgent` out of it: the service refuses both there.
 ```
 
 ## `scm browser policy customization-rules update`
@@ -2108,7 +2108,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there.
+A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there. For `customization-rules`, take `customHttpHeader` and `userAgent` out of it: the service refuses both there.
 ```
 
 ## `scm browser policy security-rules update`
@@ -2425,7 +2425,7 @@ Options:
       --action <VALUE>      What happens when somebody signs in [possible values: allow, block, prompt]
   -h, --help                Print help
 
-A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there.
+A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there. For `customization-rules`, take `customHttpHeader` and `userAgent` out of it: the service refuses both there.
 ```
 
 ## `scm browser policy sign-in-rules update`

@@ -1,4 +1,4 @@
-# What one real tenant answered on 2026-12-28 (read only)
+# What one real tenant answered on 2026-12-28
 
 These facts win over the documents. No values of the tenant are here on purpose.
 
@@ -33,11 +33,11 @@ The SDK's types read and wrote all these answers without a loss.
 
 ### Changes (2026-12-28, with test items of its own)
 
-- **Tags, user groups, applications, application groups, device groups:** create, change, export, import and delete work, all in the draft. A second tag with the same name: HTTP 409. An application that a group has cannot be deleted (HTTP 400), a tag can.
+- **Tags, user groups, applications, application groups, device groups:** create, change, export, import and delete work, all in the draft. A second tag with the same name: HTTP 409. An application that a group has cannot be deleted (HTTP 400), nor a tag that an application has (HTTP 409).
 - **Applications:** `manifest.example` becomes `*://manifest.example/*`, a space `%20`, and `www.` goes. `protocol` of a non-web one is `ssh` or `rdp`, not `TCP`. `domainSuffix` is refused if the tenant has no short host names. `executables` is `{"data": [{"originalFileName": "…"}]}`. A request with `rdsGatewayHostname: null` and any `bypassRdsGatewayForLocalAddresses` is refused; with the first alone, both go. The classification and the tags of a catalog application can be changed and put back, and then it is no pending change.
 - **Device groups:** the service adds `negate: false` to each attribute, and `devices`. PUT turns off what it does not name.
 - **Rules and sections** of all four policies: create, change, move and delete work. A new rule or section goes to the top. `controls`, null for one of them, `scope` with a group and back to all, and `applications` with IDs and URLs work. If the last control goes, `dataControls` is not shown any more. A section goes without its rules.
-- **`customization` rules refuse `customHttpHeader` and `userAgent`** (HTTP 400, "this control has migrated to Access & Data Controls"), although the default rule shows both.
+- **`customization` rules refuse `customHttpHeader` and `userAgent`** (HTTP 400, "this control has migrated to Access & Data Controls"), although the default rule shows both. That rule can be changed as it is, with both at `{"mode": "default"}`.
 - **Assets:** all six kinds were taken. The ID of a picture ends with `.png`. Nothing can delete them.
 - **`publish`** with `draftUpdateTime` works. **`partial-publish` wants `{"entities": [{"entityId": "…"}]}`**, and refuses the documented `entityIds`. `discard` works.
 - `lastUpdatedBy` of a pending change is the client ID of the service account.

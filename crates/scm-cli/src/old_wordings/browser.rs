@@ -1,5 +1,4 @@
-//! The old commands of `browser`, which had 123 of them. What is still to come is seen in the command tree, so nothing
-//! has to be changed here when a command lands.
+//! The old commands of `browser`, which had 123 of them.
 
 use clap::Command;
 
@@ -96,7 +95,7 @@ const ENTRIES: &[Entry] = &[
     entry("user-groups list", "user-groups list", &[]),
     entry("user-groups get", "user-groups get", &[]),
     entry("user-groups create", "user-groups create", &[("--user-id", "is now `--user`")]),
-    entry("user-groups update", "user-groups update", &[("--file", "is now `--file` of `replace` or `import`, where the resource has them")]),
+    entry("user-groups update", "user-groups update", &[("--file", "is now `--file` of `import`")]),
     entry("user-groups delete", "user-groups delete", &[]),
     entry("user-groups members", "user-groups get", &[]),
     entry("devices list", "devices list", &[("--hostname", "is now `--name`, which wants the whole name; `--search` finds a part")]),
@@ -116,7 +115,7 @@ const ENTRIES: &[Entry] = &[
     entry("applications list", "applications list", &[("--name", "now wants the whole name; `--search` finds a part"), ("--by-type", "is now `--type`"), ("--tag-id", "is gone, because no list has a filter for it"), ("--tag-name", "is gone, because no list has a filter for it"), ("--include-catalog-attributes", "is gone")]),
     entry("applications get", "applications get", &[("--type", "is gone, because the ID is enough")]),
     entry("applications create", "applications create", &[]),
-    entry("applications patch", "applications update", &[("--type", "is gone, because the ID is enough"), ("--file", "is now `--file` of `replace` or `import`, where the resource has them")]),
+    entry("applications patch", "applications update", &[("--type", "is gone, because the ID is enough"), ("--file", "is now `--file` of `import`")]),
     entry("applications delete", "applications delete", &[("--type", "is gone, because the ID is enough")]),
     entry("applications bulk-create", "applications import", &[("--type", "is now the field `type` of each item in the file")]),
     entry("applications bulk-delete", "applications delete", &[]),
@@ -129,12 +128,12 @@ const ENTRIES: &[Entry] = &[
     entry("application-groups list", "application-groups list", &[("--name", "now wants the whole name; `--search` finds a part")]),
     entry("application-groups get", "application-groups get", &[]),
     entry("application-groups create", "application-groups create", &[]),
-    entry("application-groups patch", "application-groups update", &[("--file", "is now `--file` of `replace` or `import`, where the resource has them")]),
+    entry("application-groups patch", "application-groups update", &[("--file", "is now `--file` of `import`")]),
     entry("application-groups delete", "application-groups delete", &[]),
     entry("application-tags list", "application-tags list", &[("--name", "now wants the whole name; `--search` finds a part")]),
     entry("application-tags get", "application-tags get", &[]),
     entry("application-tags create", "application-tags create", &[("--description", "is gone, because the service has none here")]),
-    entry("application-tags update", "application-tags update", &[("--description", "is gone, because the service has none here"), ("--file", "is now `--file` of `replace` or `import`, where the resource has them")]),
+    entry("application-tags update", "application-tags update", &[("--description", "is gone, because the service has none here"), ("--file", "is now `--file` of `import`")]),
     entry("application-tags delete", "application-tags delete", &[]),
     entry("application-tags bulk-update", "applications update", &[]),
     entry("assets upload-background-image", "assets create --kind background-image", &[]),
