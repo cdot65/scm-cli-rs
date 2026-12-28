@@ -877,7 +877,7 @@ These are the flags of `airs browser`. [So far](browser.md), only `list` and `ge
 | `users list` with `--include-deleted` or `--group-id` | `--with-deleted`, `--user-group-id` |
 | `devices list --hostname` | `--name` |
 | `--name` of any other list, which found a part of a name | `--name` wants the whole name, and `--search` finds a part |
-| `--limit` and `--cursor` of a list, which gave one page and nothing about the next | The same. A message now says which `--cursor` goes on, and `--all` reads everything |
+| `--limit` and `--cursor` of a list, which gave one page and nothing about the next | The same. A message now says which `--cursor` goes on. Give the filters again with it. And `--all` reads everything |
 | `applications list --by-type` | `--type` |
 | `applications list` with `--tag-id`, `--tag-name` or `--include-catalog-attributes` | None: a list in JSON has the tags of each application |
 | `applications get`, `patch` and `delete` with `--type` | None: the ID is enough |
@@ -897,7 +897,9 @@ These are the flags of `airs browser`. [So far](browser.md), only `list` and `ge
 | `policy … sections delete --delete-rules` | None: the rules stay |
 | `--id` of `suspend`, `resume`, `force-reauth`, `archive`, `restore`, `delete` and `bulk-delete` | The item after the command, one at a time |
 | `user-groups create --user-id` | `--user` |
-| `--file` of a command that changes something | `--file` of `replace` or `import`, where the resource has them |
+| `policy … rules patch --file` | The same: `--file` of `update` |
+| `policy … sections update --file` and `sections patch --file` | `--name`; `move` for the place |
+| `--file` of another command that changes something | `--file` of `replace` or `import`, where the resource has them |
 | `--description` of `device-groups`, `application-tags` and `sections` | None: the service has none there |
 | `--set`, `--set-string` and `--clear` | The flag of the field, or a file |
 | `assets … --content-type` | None |

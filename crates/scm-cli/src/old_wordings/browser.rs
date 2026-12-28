@@ -168,12 +168,12 @@ const ENTRIES: &[Entry] = &[
     entry("policy <plane> positions patch", "policy <plane>-rules move|policy <plane>-sections move", &[("--file", "is gone; `--top`, `--bottom`, `--before` or `--after` says where to")]),
     entry("policy <plane> rules create", "policy <plane>-rules create", &[]),
     entry("policy <plane> rules get", "policy <plane>-rules get", &[]),
-    entry("policy <plane> rules patch", "policy <plane>-rules update", &[("--file", "is now `--file` of `replace` or `import`, where the resource has them")]),
+    entry("policy <plane> rules patch", "policy <plane>-rules update", &[]),
     entry("policy <plane> rules delete", "policy <plane>-rules delete", &[]),
     entry("policy <plane> sections create", "policy <plane>-sections create", &[("--description", "is gone, because the service has none here")]),
     entry("policy <plane> sections get", "policy <plane>-sections get", &[]),
-    entry("policy <plane> sections update", "policy <plane>-sections update", &[("--description", "is gone, because the service has none here"), ("--file", "is now `--file` of `replace` or `import`, where the resource has them")]),
-    entry("policy <plane> sections patch", "policy <plane>-sections update|policy <plane>-sections move", &[("--description", "is gone, because the service has none here"), ("--file", "is now `--file` of `replace` or `import`, where the resource has them")]),
+    entry("policy <plane> sections update", "policy <plane>-sections update", &[("--description", "is gone, because the service has none here"), ("--file", "is gone; use `--name`")]),
+    entry("policy <plane> sections patch", "policy <plane>-sections update|policy <plane>-sections move", &[("--description", "is gone, because the service has none here"), ("--file", "is gone; use `--name`, and `move` for the place")]),
     entry("policy <plane> sections delete", "policy <plane>-sections delete", &[]),
 ];
 
@@ -285,13 +285,16 @@ mod tests {
                     known.any(|known| known.get_long() == flag.strip_prefix("--"))
                 };
                 let named = entry.flags.iter().filter_map(|(_, now)| {
+                    // The file belongs to another command than the one that is named.
+                    if now.starts_with("is now `--file` of `") {
+                        return None;
+                    }
                     let new = now.strip_prefix("is now `")?.split('`').next()?;
                     new.starts_with("--").then_some(new)
                 });
                 let in_form = form.split(' ').filter(|word| word.starts_with("--"));
                 for flag in named.chain(in_form) {
-                    let is_there = flag == "--file" || has(flag);
-                    assert!(is_there, "`{form}` has no {flag}");
+                    assert!(has(flag), "`{form}` has no {flag}");
                 }
             }
         }
