@@ -75,27 +75,28 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam devices` | `scm airs redteam devices` with the same verb and [`--instance-id`](#ai-red-teaming) |
 | `airs redteam registry-credentials` | `scm airs redteam registry-credentials create --secret-output <new-file>` |
 | `airs redteam eula status` / `content` / `accept` | `scm airs redteam eula get` / `content` / `accept`, with [other flags](#ai-red-teaming) |
-| `airs model-security groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
-| `airs model-security rule-instances list`, `get`, `update` | The same, with [`--group` and other flags](#ai-model-security) |
-| `airs model-security rules list`, `get` | The same, with [other flags](#ai-model-security) |
-| `airs model-security scans list`, `get`, `create` | The same, with [other flags](#ai-model-security) |
-| `airs model-security scans evaluations`, `violations`, `files` | `scm airs model-security scan-evaluations`, `scan-violations`, `scan-files` with `list --scan-id <ID>`, with [other flags](#ai-model-security) |
-| `airs model-security scans evaluation`, `violation` | `scm airs model-security scan-evaluations get <ID>`, `scan-violations get <ID>` |
-| `airs model-security labels add`, `set`, `delete` | `scm airs model-security scans label`, `replace-labels`, `unlabel`, with [other flags](#ai-model-security) |
-| `airs model-security labels keys` | `scm airs model-security scan-label-keys list`, with [other flags](#ai-model-security) |
-| `airs model-security labels values <key>` | `scm airs model-security scan-label-values list --label-key <key>`, with [other flags](#ai-model-security) |
+| `airs model-security groups list`, `get`, `create`, `update`, `delete` | `scm airs supplychain model-groups` with the same verb, with [other flags](#ai-model-security) |
+| `airs model-security rule-instances list`, `get`, `update` | `scm airs supplychain model-rule-instances` with the same verb and `--model-group <group>`, with [other flags](#ai-model-security) |
+| `airs model-security rules list`, `get` | `scm airs supplychain rules list`, `get`, with [other flags](#ai-model-security) |
+| `airs model-security scans list`, `get`, `create` | `scm airs supplychain model-scans` with the same verb, with [other flags](#ai-model-security) |
+| `airs model-security scans evaluations`, `violations`, `files` | `scm airs supplychain model-scan-evaluations`, `model-scan-violations`, `model-scan-files` with `list --model-scan-id <ID>`, with [other flags](#ai-model-security) |
+| `airs model-security scans evaluation`, `violation` | `scm airs supplychain model-scan-evaluations get <ID>`, `model-scan-violations get <ID>` |
+| `airs model-security labels add`, `set`, `delete` | `scm airs supplychain model-scans label`, `replace-labels`, `unlabel`, with [other flags](#ai-model-security) |
+| `airs model-security labels keys` | `scm airs supplychain model-scan-label-keys list`, with [other flags](#ai-model-security) |
+| `airs model-security labels values <key>` | `scm airs supplychain model-scan-label-values list --label-key <key>`, with [other flags](#ai-model-security) |
 | `airs model-security supply-chain-groups list`, `get`, `create`, `update`, `delete` | `scm airs supplychain groups` with the same verb, with [other flags](#skills-and-supply-chain-groups) |
 | `airs model-security supply-chain-groups rule-instances list`, `get`, `update` | `scm airs supplychain rule-instances` with `--group <group>`, with [other flags](#skills-and-supply-chain-groups) |
-| `airs model-security models list`, `get` | The same, with [other flags](#ai-model-security) |
-| `airs model-security models versions`, `version` | `scm airs model-security model-versions list --model <name-or-ID>`, `model-versions get <ID>`, with [other flags](#ai-model-security) |
-| `airs model-security models files` | `scm airs model-security model-version-files list --model-version-id <ID>`, with [other flags](#ai-model-security) |
+| `airs model-security models list`, `get` | `scm airs supplychain models list`, `get`, with [other flags](#ai-model-security) |
+| `airs model-security models versions`, `version` | `scm airs supplychain model-versions list --model <name-or-ID>`, `model-versions get <ID>`, with [other flags](#ai-model-security) |
+| `airs model-security models files` | `scm airs supplychain model-version-files list --model-version-id <ID>`, with [other flags](#ai-model-security) |
 | `airs model-security artifacts list`, `get` | `scm airs supplychain skills list`, `get`, with [other flags](#skills-and-supply-chain-groups) |
 | `airs model-security artifact-overrides list`, `get`, `create`, `delete` | `scm airs supplychain overrides` with the same verb, with [other flags](#skills-and-supply-chain-groups) |
 | `airs model-security artifact-scans list`, `get`, `create`, `lookup`, `upload-url` | `scm airs supplychain skill-scans` with the same verb, with [other flags](#skills-and-supply-chain-groups) |
 | `airs model-security artifact-scans evaluations`, `violations` | `scm airs supplychain skill-scan-evaluations`, `skill-scan-violations` with `list --skill-scan-id <ID>`, with [other flags](#skills-and-supply-chain-groups) |
-| `airs model-security pypi-auth` | The same, with [another flag](#ai-model-security) |
-| `airs model-security install` | The same, [without `--fetch-uv`](#ai-model-security) |
-| `airs supplychain scans list`, `rules list` | `scm airs supplychain agentguard-scans list`, `agentguard-rules list`, with other flags: `--limit <n>` was the size of a page, 10 by default, and is now the number of items in all, 100 by default. `--all` has [no limit](supplychain.md#see-the-scans), and `--limit <n>` replaces `--max <n>` |
+| `airs model-security pypi-auth` | `scm airs supplychain pypi-auth`, with [another flag](#ai-model-security) |
+| `airs model-security install` | `scm airs supplychain install`, [without `--fetch-uv`](#ai-model-security) |
+| `airs supplychain rules list`, about the rules of AgentGuard | The same command is now about the rules of AI model security. Those of AgentGuard are in `scm airs supplychain agentguard-rules list`, with other flags, as for the scans in the next row. `--max` and `--offset` are an error that says so |
+| `airs supplychain scans list` | `scm airs supplychain agentguard-scans list`, with other flags: `--limit <n>` was the size of a page, 10 by default, and is now the number of items in all, 100 by default. `--all` has [no limit](supplychain.md#see-the-scans), and `--limit <n>` replaces `--max <n>` |
 | `airs supplychain scans vulnerabilities <ID>` | `scm airs supplychain agentguard-vulnerabilities list --scan-id <ID>`, also with `--include-content` |
 | `airs supplychain stats` | `scm airs supplychain agentguard-stats get`, without `--time-period`: the service has only one window |
 | `airs supplychain report` | Dropped: `scm` makes no HTML report of the whole environment. `scm airs supplychain agentguard-stats get` and `agentguard-scans list` have the data |
@@ -188,6 +189,7 @@ Look for these in your scripts. They are not always an error:
 | `airs runtime topics create --name <name>`, which also changed a topic that was there | [Always asks for a new topic](#runtime-security) |
 | `airs runtime profiles delete --force`, which also took the profile out of the policies that used it | Only leaves out the question |
 | `airs model-security rules list`, only the rules for models | Also those for skills |
+| `airs supplychain rules list`, the rules of AgentGuard | The rules of AI model security. `agentguard-rules` has the others |
 | `airs supplychain skills list` and `get`, which were about scans of skills | About the skills themselves. `skill-scans` has the scans |
 
 ### What scm leaves out
@@ -790,15 +792,17 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 
 ### AI model security
 
+These commands were in `airs model-security`, and are now in `scm airs supplychain`. Those about scans and security groups have `model-` before their name, because the area has scans of skills and supply chain groups too. The table leaves out the first words.
+
 | prisma-airs-cli | [scm](model-security.md) |
 |---|---|
-| `groups list --source-types <a>,<b> --enabled-rules <a>,<b>` | `groups list`, with `--source-type` and `--enabled-rule` once for each value |
-| `groups create --config <path>` | `groups create --file <path>` |
-| `groups` and `rules` with an ID | The same, also by name |
-| `groups delete` | The same. It says that the deletion was requested, because the group can still be read by its ID |
-| `rule-instances list <group>`, `get <group> <id>` | `rule-instances list --group <group>`, `get <id> --group <group>`. The group can also be given by its name |
-| `rule-instances list --security-rule-uuid <id>` | `rule-instances list --rule-id <id>` |
-| `rule-instances update <group> <id> --config <path>` | `rule-instances update <id> --group <group> --file <path>`. Lists that the file does not name stay as they are |
+| `groups list --source-types <a>,<b> --enabled-rules <a>,<b>` | `model-groups list`, with `--source-type` and `--enabled-rule` once for each value |
+| `groups create --config <path>` | `model-groups create --file <path>` |
+| `groups` and `rules` with an ID | `model-groups` and `rules`, also by name |
+| `groups delete` | `model-groups delete`. It says that the deletion was requested, because the group can still be read by its ID |
+| `rule-instances list <group>`, `get <group> <id>` | `model-rule-instances list --model-group <group>`, `get <id> --model-group <group>`. The group can also be given by its name |
+| `rule-instances list --security-rule-uuid <id>` | `model-rule-instances list --rule-id <id>` |
+| `rule-instances update <group> <id> --config <path>` | `model-rule-instances update <id> --model-group <group> --file <path>`. Lists that the file does not name stay as they are |
 | `rules list`, which showed the rules for models | `rules list` also shows those for skills. `--artifact-type MODEL` leaves them out |
 | `pypi-auth`, with or without `--url-file <path>` | `pypi-auth --secret-output <path>`. The address is only in that file |
 | `install --fetch-uv` | None. `scm` does not download `uv`, so install it yourself |
@@ -807,19 +811,19 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `rules list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
 | `--search <text>`, which the service applied | `--search <text>`, which `scm` applies to the columns of the table |
 | `--sort-field`, `--sort-dir`, `--sort-order` | None |
-| `scans create --config <path>` | `scans create --file <path>`, or a flag for each field |
-| `labels add` and `labels set` with `--labels <json>` | `scans label` and `scans replace-labels` with `--label <key>=<value>`, repeated for each label |
-| `labels delete --keys <keys>` | `scans unlabel --key <key>`, repeated for each key. It fails if none of them is there |
-| `scans list` with `--eval-outcome`, `--model-uuid`, `--model-version` or `--supply-chain-group` | `scans list` with `--outcome`, `--model-id`, `--model-version-id` or `--supply-chain-group-id`, and [more filters](model-security.md#find-scans). One with several values is repeated |
-| `scans list --scan-origin <origin>` | None. `scans list --all --output json` has `scan_origin` for each scan, to filter yourself |
-| `scans files --result <result>` | None. `scan-files list --all --output json` has `result` for each file |
+| `scans create --config <path>` | `model-scans create --file <path>`, or a flag for each field |
+| `labels add` and `labels set` with `--labels <json>` | `model-scans label` and `model-scans replace-labels` with `--label <key>=<value>`, repeated for each label |
+| `labels delete --keys <keys>` | `model-scans unlabel --key <key>`, repeated for each key. It fails if none of them is there |
+| `scans list` with `--eval-outcome`, `--model-uuid`, `--model-version` or `--supply-chain-group` | `model-scans list` with `--outcome`, `--model-id`, `--model-version-id` or `--supply-chain-group-id`, and [more filters](model-security.md#find-scans). One with several values is repeated |
+| `scans list --scan-origin <origin>` | None. `model-scans list --all --output json` has `scan_origin` for each scan, to filter yourself |
+| `scans files --result <result>` | None. `model-scan-files list --all --output json` has `result` for each file |
 | `models` with an ID | The same, also by name |
 | `models list --search-query <text>` | `models get <name>`, or `--search <text>` for a part of a name |
 | `scans` with a user name, a password or a signed query in the model URI | Hidden in all output. `create` takes such a URI only in a file |
 
 ### Skills and supply chain groups
 
-prisma-airs-cli had these commands in `model-security`, and from 9.9.0 on in `supplychain` too. Now they are only in `supplychain`.
+prisma-airs-cli had these commands in `model-security`, and from 9.9.0 on in `supplychain` too. Now they are only in `supplychain`, and so is everything else of `model-security`.
 
 | prisma-airs-cli | [scm](supplychain.md) |
 |---|---|

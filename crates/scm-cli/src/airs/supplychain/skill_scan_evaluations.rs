@@ -5,10 +5,10 @@ use scm_sdk::airs::model_security::{
     ArtifactScanEvaluationListOptions, ModelSecurityArtifactScansClient,
 };
 
+use super::model_scan_evaluations::RESULTS;
 use super::skill_scans::skill_scans;
 use super::{HOST, PAGE, WORKSPACE, connect, id_of_filter, known};
 use crate::airs::goes_on;
-use crate::airs::model_security::scan_evaluations::RESULTS;
 use crate::connection::without_response_defaults;
 use crate::resource::{Field, IdForm, Identity, Names, Need, Resource};
 

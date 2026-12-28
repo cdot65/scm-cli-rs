@@ -1,4 +1,4 @@
-//! `scm airs model-security model-versions` and `model-version-files`: what belongs to a model, and to a version
+//! `scm airs supplychain model-versions` and `model-version-files`: what belongs to a model, and to a version
 //! of it.
 
 use super::models::{expect_models, model};

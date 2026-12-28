@@ -390,7 +390,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
   <div class="lead"><span>For new teammates. With scm you manage firewalls, Prisma Access and Prisma AIRS through Strata Cloud Manager, from the command line.</span></div>
   <p class="go"><a href="#what-for">Start</a><a href="#commands">Command reference</a><a href="#pattern">Something failed</a></p>
   <ul class="roll" aria-label="Some words of the command tree">
-    <li>tenant</li><li>doctor</li><li>iam</li><li>airs</li><li>gateway</li><li>runtime</li><li>redteam</li><li>model-security</li><li>supplychain</li>
+    <li>tenant</li><li>doctor</li><li>iam</li><li>airs</li><li>gateway</li><li>runtime</li><li>redteam</li><li>supplychain</li>
     <li>firewalls</li><li>sase</li><li>objects</li><li>identity</li><li>security</li><li>network</li><li>setup</li><li>deployment</li><li>mobile-agent</li>
     <li>operations</li><li>commit</li><li>jobs</li><li>insights</li><li>adem</li><li>workflows</li>
   </ul>
@@ -498,7 +498,7 @@ Status: ok</i></pre></div></li>
       <div><h3>airs</h3><dl>
         <div><dt>runtime, redteam</dt><dd>scans of prompts, attacks as a test</dd></div>
         <div><dt>gateway</dt><dd>the AI Gateway</dd></div>
-        <div><dt>model-security, supplychain</dt><dd>models and AI skills</dd></div>
+        <div><dt>supplychain</dt><dd>scans of AI models and AI skills</dd></div>
       </dl></div>
       <div><h3>The others</h3><dl>
         <div><dt>iam</dt><dd>who may do what in a tenant</dd></div>
@@ -1234,7 +1234,7 @@ fi</pre></div>
         <tr><th>firewalls and sase</th><td><a href="#c-objects">objects</a>, <a href="#c-security">security</a>, <a href="#c-identity">identity</a>, <a href="#c-network">network</a>, <a href="#c-setup">setup</a>, <a href="#c-push">commit, jobs</a></td><td>378</td></tr>
         <tr><th>Only firewalls</th><td><a href="#c-interfaces">interfaces, NAT and PBF rules</a>, <a href="#c-routing">routing</a>, <a href="#c-live">devices, operations</a></td><td>167</td></tr>
         <tr><th>Only sase</th><td><a href="#c-deployment">deployment</a>, <a href="#c-mobile">mobile-agent</a>, <a href="#c-ztna">ztna</a>, <a href="#c-reports">insights, adem</a></td><td>214</td></tr>
-        <tr><th>airs</th><td><a href="#c-runtime">runtime</a>, <a href="#c-gateway">gateway</a>, <a href="#c-redteam">redteam</a>, <a href="#c-models">model-security</a>, <a href="#c-supply">supplychain</a>, <a href="#c-workspaces">workspaces</a></td><td>358</td></tr>
+        <tr><th>airs</th><td><a href="#c-runtime">runtime</a>, <a href="#c-gateway">gateway</a>, <a href="#c-redteam">redteam</a>, <a href="#c-supply">supplychain</a> with <a href="#c-models">models</a>, <a href="#c-workspaces">workspaces</a></td><td>358</td></tr>
         <tr><th>iam</th><td><a href="#commands-own">roles, users, service accounts, access policies, scopes</a></td><td>40</td></tr>
         <tr><th>tenant, doctor, workflows</th><td><a href="#commands-own">scm on this machine, and tasks of several steps</a></td><td>12</td></tr>
         <tr><th>Not available yet</th><td><code>dlp</code>, <code>browser</code>, <code>subscription</code>, <code>incidents</code></td><td>0</td></tr>
@@ -1430,18 +1430,17 @@ fi</pre></div>
         <div class="cmd"><pre>scm airs redteam targets list</pre></div>
         <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-redteam">Page 10: every verb</a></p>
       </section>
-      <section class="entry" id="c-models" data-short="model-security" data-lists="scm airs model-security"><h3>scm airs model-security</h3>
-        <p>Scans of AI models.</p>
+      <section class="entry" id="c-models" data-short="models" data-lists="scm airs supplychain"><h3>scm airs supplychain: models</h3>
+        <p>Scans of AI models. The part for skills is the next entry.</p>
         <dl class="notes">
-          <div><dt>Scans</dt><dd><code data-c>scans</code>, <code data-c>scan-evaluations</code>, <code data-c>scan-violations</code>, <code data-c>scan-files</code>, <code data-c>scan-label-keys</code>, <code data-c>scan-label-values</code></dd></div>
-          <div><dt>What is checked</dt><dd><code data-c>groups</code>, <code data-c>rules</code>, <code data-c>rule-instances</code></dd></div>
-          <div><dt>Models</dt><dd><code data-c>models</code>, <code data-c>model-versions</code>, <code data-c>model-version-files</code></dd></div>
-          <div><dt>The vendor's Python package</dt><dd><code data-c>install</code>, <code data-c>pypi-auth</code></dd></div>
+          <div><dt>Scans</dt><dd><code data-c>model-scans</code>, <code data-c>model-scan-evaluations</code>, <code data-c>model-scan-violations</code>, <code data-c>model-scan-files</code>, <code data-c>model-scan-label-keys</code>, <code data-c>model-scan-label-values</code></dd></div>
+          <div><dt>What is checked</dt><dd><code data-c>model-groups</code>, <code data-c>model-rule-instances</code>. And <code data-c>rules</code>, also for skills</dd></div>
+          <div><dt>Models</dt><dd><code data-c>models</code>, <code data-c>model-versions</code>, <code data-c>model-version-files</code>. And <code data-c>install</code> and <code data-c>pypi-auth</code>, for the vendor's Python package</dd></div>
         </dl>
-        <div class="cmd"><pre>scm airs model-security scans list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-model-security">Page 10: every verb</a></p>
+        <div class="cmd"><pre>scm airs supplychain model-scans list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-supplychain">Page 10: every verb</a></p>
       </section>
-      <section class="entry" id="c-supply" data-short="supplychain" data-lists="scm airs supplychain"><h3>scm airs supplychain</h3>
+      <section class="entry" id="c-supply" data-short="supplychain" data-lists="scm airs supplychain"><h3>scm airs supplychain: skills</h3>
         <p>Scans of AI skills.</p>
         <dl class="notes">
           <div><dt>Skills</dt><dd><code data-c>skills</code>, <code data-c>skill-scans</code>, <code data-c>skill-scan-evaluations</code>, <code data-c>skill-scan-violations</code>. And <code data-c>scan</code>, which starts one</dd></div>

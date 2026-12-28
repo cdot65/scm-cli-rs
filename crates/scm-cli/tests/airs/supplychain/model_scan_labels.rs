@@ -1,5 +1,6 @@
-//! The labels of a scan: `label`, `unlabel` and `replace-labels` of `scm airs model-security scans`, and the lists
-//! `scan-label-keys` and `scan-label-values`. The question is tested in `crates/scm-cli-probe/tests/scan_labels.rs`.
+//! The labels of a scan: `label`, `unlabel` and `replace-labels` of `scm airs supplychain model-scans`, and the lists
+//! `model-scan-label-keys` and `model-scan-label-values`. The question is tested in
+//! `crates/scm-cli-probe/tests/model_scan_labels.rs`.
 
 use scm_cli_test_harness::Reply;
 
@@ -60,7 +61,7 @@ fn body(pairs: &[(&str, &str)]) -> Value {
 }
 
 fn act(action: &str, flags: &str) -> String {
-    format!("scans {action} {} --output json {flags}", uuid(1))
+    format!("model-scans {action} {} --output json {flags}", uuid(1))
 }
 
 fn row(key: &str, value: Option<&str>, before: Option<&str>, change: &str) -> Value {
@@ -77,7 +78,7 @@ fn label_adds_labels_and_says_which_value_it_overwrote() {
     let dry = run(&world, &format!("{words} --dry-run"));
     assert_eq!(dry.code(), Some(0), "{}", dry.stderr_text());
     let expected = format!(
-        "dry run: would label the scan {} with crew=7, deck=upper; it loses deck=lower; nothing changed",
+        "dry run: would label the model scan {} with crew=7, deck=upper; it loses deck=lower; nothing changed",
         uuid(1)
     );
     assert!(
@@ -102,7 +103,7 @@ fn label_adds_labels_and_says_which_value_it_overwrote() {
     world.expect(post().json(body(&new[1..])), 200, json!({}));
     expect_scan(&world, &new[1..]);
     let table = run(&world, &words.replace("json", "table"));
-    let done = format!("`label` is done for the scan {}", uuid(1));
+    let done = format!("`label` is done for the model scan {}", uuid(1));
     assert!(
         table.stderr_text().contains(&done),
         "{}",
@@ -143,7 +144,7 @@ fn replace_labels_says_what_goes_and_needs_force() {
     expect_scan(&world, &old);
     let dry = run(&world, &format!("{words} --dry-run"));
     let expected = format!(
-        "would replace labels of the scan {} with only crew=7, deck=upper; it loses berth=nine, deck=lower; \
+        "would replace labels of the model scan {} with only crew=7, deck=upper; it loses berth=nine, deck=lower; \
          nothing changed",
         uuid(1)
     );
@@ -177,7 +178,7 @@ fn unlabel_says_which_keys_were_not_there() {
     expect_scan(&world, &old);
     let dry = run(&world, &format!("{words} --dry-run"));
     let expected = format!(
-        "would unlabel the scan {}; it loses deck=lower; it has no label crew; nothing changed",
+        "would unlabel the model scan {}; it loses deck=lower; it has no label crew; nothing changed",
         uuid(1)
     );
     assert!(
@@ -283,7 +284,7 @@ fn a_change_that_the_scan_does_not_show_is_an_error() {
         world.expect(request, 200, json!({}));
         expect_scan(&world, after);
         let error = failure(&run(&world, &act(action, flags)), 1);
-        for text in ["may already have acted", "`scans get`"] {
+        for text in ["may already have acted", "`model-scans get`"] {
             assert!(error.contains(text), "{action}: {error}");
         }
         world.done();
@@ -333,7 +334,7 @@ fn a_key_that_starts_with_a_hyphen_needs_an_equals_sign() {
         } else {
             "`--label=<key>=<value>`"
         };
-        let help = help(&world, &format!("scans {action}"));
+        let help = help(&world, &format!("model-scans {action}"));
         assert!(help.contains(form), "{help}");
     }
     world.done();
@@ -434,7 +435,7 @@ fn a_lost_answer_says_that_the_labels_may_be_changed() {
 fn the_labels_are_shown_with_the_scan() {
     let world = world(1);
     expect_scan(&world, &[("deck", "upper")]);
-    let shown = run(&world, &format!("scans get {}", uuid(1)));
+    let shown = run(&world, &format!("model-scans get {}", uuid(1)));
     let shown = shown.stdout_text();
     let line = shown.lines().find(|line| line.starts_with("Labels"));
     assert!(line.is_some_and(|line| line.contains("upper")), "{shown}");
@@ -447,7 +448,10 @@ fn the_keys_and_the_values_are_listed() {
     let total = |name: &str, texts: &[&str], total: Value| json!({"pagination": {"total_items": total}, name: texts});
     world.expect(page(KEYS, 0), 200, total("keys", &["deck"], json!(2)));
     world.expect(page(KEYS, 1), 200, total("keys", &["crew"], json!(2)));
-    let keys = data(&run(&world, "scan-label-keys list --all --output json"));
+    let keys = data(&run(
+        &world,
+        "model-scan-label-keys list --all --output json",
+    ));
     assert_eq!(keys, json!([{"key": "deck"}, {"key": "crew"}]));
 
     // Without a total, the list goes on until a page is empty.
@@ -468,7 +472,7 @@ fn the_keys_and_the_values_are_listed() {
         total("values", &["lower"], Value::Null),
     );
     world.expect(page(&values, 2), 200, total("values", &[], Value::Null));
-    let words = "scan-label-values list --label-key deck --all --output json";
+    let words = "model-scan-label-values list --label-key deck --all --output json";
     let shown = data(&run(&world, words));
     assert_eq!(shown, json!([{"value": "upper"}, {"value": "lower"}]));
 
@@ -476,7 +480,7 @@ fn the_keys_and_the_values_are_listed() {
     world.expect(page(KEYS, 0), 200, total("keys", &["crew"], json!(1)));
     let error = failure(&run(&world, words), 1);
     assert!(error.contains("--label-key"), "{error}");
-    let error = failure(&run(&world, "scan-label-values list"), 2);
+    let error = failure(&run(&world, "model-scan-label-values list"), 2);
     assert!(error.contains("--label-key"), "{error}");
     world.done();
 }
@@ -494,7 +498,7 @@ fn a_part_of_the_keys_is_never_shown_as_the_whole() {
         for (skip, answer) in pages.into_iter().enumerate() {
             world.expect(page(KEYS, skip), 200, answer);
         }
-        failure(&run(&world, "scan-label-keys list --all"), 1);
+        failure(&run(&world, "model-scan-label-keys list --all"), 1);
         world.done();
     }
 }
@@ -502,11 +506,11 @@ fn a_part_of_the_keys_is_never_shown_as_the_whole() {
 #[test]
 fn help_says_what_a_label_can_be_and_what_goes() {
     let world = world(0);
-    let label = help(&world, "scans label");
+    let label = help(&world, "model-scans label");
     for text in ["overwrites", "secret", "up to 50"] {
         assert!(label.contains(text), "{label}");
     }
-    let replace = help(&world, "scans replace-labels");
+    let replace = help(&world, "model-scans replace-labels");
     assert!(
         replace.contains("every label that is not given"),
         "{replace}"

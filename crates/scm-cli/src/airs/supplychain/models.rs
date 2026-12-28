@@ -1,11 +1,11 @@
-//! `scm airs model-security models`: the models that were scanned. Only a scan makes one, and nothing changes or
+//! `scm airs supplychain models`: the models that were scanned. Only a scan makes one, and nothing changes or
 //! deletes it.
 
 use clap::builder::NonEmptyStringValueParser;
 use clap::{Arg, ArgAction};
 use scm_sdk::airs::model_security::{ModelSecurityModelListOptions, ModelSecurityModelsClient};
 
-use super::scans::OUTCOMES;
+use super::model_scans::OUTCOMES;
 use super::{HOST, PAGE, SOURCES, connect, known};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;

@@ -1,4 +1,4 @@
-//! `scm airs model-security scan-label-keys`: the keys of the labels that scans have.
+//! `scm airs supplychain model-scan-label-keys`: the keys of the labels that scans have.
 
 use scm_sdk::airs::model_security::{ModelSecurityLabelListOptions, ModelSecurityScansClient};
 use serde_json::json;
@@ -8,12 +8,12 @@ use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
 use crate::resource::{Identity, Names, Resource};
 
-pub(super) fn scan_label_keys() -> Resource<ModelSecurityScansClient> {
+pub(super) fn model_scan_label_keys() -> Resource<ModelSecurityScansClient> {
     Resource::new(
         Names {
-            name: "scan-label-keys",
-            one: "scan label key",
-            about: "Keys of the labels that scans have",
+            name: "model-scan-label-keys",
+            one: "model scan label key",
+            about: "Keys of the labels that scans of models have",
         },
         Identity::name("/key"),
         HOST,

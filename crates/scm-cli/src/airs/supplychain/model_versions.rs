@@ -1,4 +1,4 @@
-//! `scm airs model-security model-versions`: the versions of a model that were scanned.
+//! `scm airs supplychain model-versions`: the versions of a model that were scanned.
 
 use scm_sdk::airs::model_security::{
     ModelSecurityModelVersionListOptions, ModelSecurityModelsClient,

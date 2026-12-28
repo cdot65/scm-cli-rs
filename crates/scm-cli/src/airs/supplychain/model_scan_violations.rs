@@ -1,25 +1,27 @@
-//! `scm airs model-security scan-violations`: what a scan found in a model that breaks a rule.
+//! `scm airs supplychain model-scan-violations`: what a scan found in a model that breaks a rule.
 
 use scm_sdk::airs::model_security::{ModelSecurityScansClient, ModelSecurityViolationListOptions};
 
-use super::scans::scans;
+use super::model_scans::model_scans;
 use super::{HOST, PAGE, connect, known};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 
-pub(super) fn scan_violations() -> Resource<(ModelSecurityScansClient, String)> {
+pub(super) fn model_scan_violations() -> Resource<(ModelSecurityScansClient, String)> {
     Resource::new(
         Names {
-            name: "scan-violations",
-            one: "scan violation",
+            name: "model-scan-violations",
+            one: "model scan violation",
             about: "What a scan found in a model that breaks a rule",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
         HOST,
         |client| Ok((connect(client)?.scans(), String::new())),
     )
-    .parent_only_to_list("scan-id", scans(), |(client, _), scan| Ok((client, scan)))
+    .parent_only_to_list("model-scan-id", model_scans(), |(client, _), scan| {
+        Ok((client, scan))
+    })
     .fields([
         Field::read_only("rule-name").heading("Rule").in_list(),
         Field::read_only("file").in_list(),

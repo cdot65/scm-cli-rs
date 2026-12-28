@@ -185,7 +185,7 @@ fn rules() -> Resource<AgentGuardClient> {
     ])
     .help_note(
         "The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI \
-         model security are in `model-security rules`.",
+         model security are in `rules`.",
     )
     .without_get()
     .list_by_offset_checked(PAGE, async |client, query, offset| {

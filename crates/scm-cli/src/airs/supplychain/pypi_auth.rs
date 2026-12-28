@@ -1,4 +1,4 @@
-//! `scm airs model-security pypi-auth`: the address of the vendor's package index, with a credential in it.
+//! `scm airs supplychain pypi-auth`: the address of the vendor's package index, with a credential in it.
 //!
 //! Whoever has the address can use the index in the place of the user until it expires, so it goes to one private
 //! file. Of the rest of the answer, only the time is shown: the service could repeat the credential in any other

@@ -1,4 +1,4 @@
-//! `scm airs model-security groups`: the security groups for models. The service never shows the rule settings
+//! `scm airs supplychain model-groups`: the security groups for models. The service never shows the rule settings
 //! of a group with the group, but as rule instances.
 
 use clap::{Arg, ArgAction};
@@ -23,12 +23,12 @@ const CHANGED: [&str; 2] = ["name", "description"];
 const CREATE_SCHEMA: &str = "ModelSecurityGroupCreateRequestSchema";
 const UPDATE_SCHEMA: &str = "ModelSecurityGroupUpdateRequestSchema";
 
-pub(super) fn groups() -> Resource<ModelSecurityGroupsClient> {
+pub(super) fn model_groups() -> Resource<ModelSecurityGroupsClient> {
     Resource::new(
         Names {
-            name: "groups",
+            name: "model-groups",
             one: "security group",
-            about: "Security groups, each with the rules for models from one source",
+            about: "Security groups for models, each with the rules for one source",
         },
         Identity::id(IdForm::Uuid, "/uuid").named("/name"),
         HOST,
@@ -52,13 +52,17 @@ pub(super) fn groups() -> Resource<ModelSecurityGroupsClient> {
         Field::read_only("updated-at"),
         Field::read_only("tsg-id").only_in_json(),
     ])
+    .help_note(
+        "A security group is for models from one source. A group for models from several sources and for skills is \
+         a supply chain group, in `groups`.",
+    )
     .create_note(
         "A file can also have the settings of its rules, as `rule_configurations`: the ID of each rule with its \
          `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. The service does not show them \
-         with the group, so there is no `export` and no `import`. `rule-instances` shows and changes them.",
+         with the group, so there is no `export` and no `import`. `model-rule-instances` shows and changes them.",
     )
     .update_note(
-        "Only `create` can set the source type. The settings of the rules are changed with `rule-instances`.",
+        "Only `create` can set the source type. The settings of the rules are changed with `model-rule-instances`.",
     )
     .without_export()
     .filters([

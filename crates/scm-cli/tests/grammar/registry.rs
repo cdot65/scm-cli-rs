@@ -268,9 +268,9 @@ pub const REGISTERED: Registry = Registry {
         "workflows deploy",
         "workflows migrate-to-scm-cli",
         // Asks for the address of the vendor's package index, which has a new credential in it each time.
-        "airs model-security pypi-auth",
+        "airs supplychain pypi-auth",
         // Starts `uv`, which installs the vendor's Python package from that index into a new project.
-        "airs model-security install",
+        "airs supplychain install",
         // Describes the fields that a target can have, and writes a file to fill in for a new one. Neither is
         // about a target that is there.
         "airs redteam targets metadata",

@@ -1,4 +1,4 @@
-//! `scm airs model-security rules`: the rules that a security group can use. The vendor makes them.
+//! `scm airs supplychain rules`: the rules that a security group can use. The vendor makes them.
 
 use clap::Arg;
 use scm_sdk::airs::model_security::{ModelSecurityRuleListOptions, ModelSecurityRulesClient};

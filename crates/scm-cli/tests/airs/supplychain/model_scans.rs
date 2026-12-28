@@ -1,4 +1,4 @@
-//! `scm airs model-security scans`: what an outcome and a list say, the secrets in a model URI, and a scan that
+//! `scm airs supplychain model-scans`: what an outcome and a list say, the secrets in a model URI, and a scan that
 //! may be billed.
 
 use std::fs;
@@ -10,7 +10,7 @@ use super::super::traced;
 use super::*;
 
 const PATH: &str = "/aims/data/v1/scans";
-const LIST: &str = "scans list --output json";
+const LIST: &str = "model-scans list --output json";
 
 /// A user name, a password with an encoded character, and values of a signed query. Some are too short to be
 /// hidden everywhere.
@@ -83,7 +83,7 @@ fn new_scan() -> Value {
 
 fn flags() -> String {
     format!(
-        "--model-uri s3://quay/kestrel.onnx --group-id {}",
+        "--model-uri s3://quay/kestrel.onnx --model-group-id {}",
         uuid(900)
     )
 }
@@ -95,7 +95,7 @@ fn a_scan_is_shown_with_its_outcome() {
     world.expect(Expect::get(format!("{PATH}/{}", uuid(1))), 200, one.clone());
     let shown = data(&run(
         &world,
-        &format!("scans get {} --output json", uuid(1)),
+        &format!("model-scans get {} --output json", uuid(1)),
     ));
     assert_eq!(shown, one);
     world.expect(
@@ -105,7 +105,7 @@ fn a_scan_is_shown_with_its_outcome() {
     );
     assert_eq!(data(&run(&world, LIST)), json!([one]));
     world.expect(page(PATH, 0), 200, answer(&[one], 1, false));
-    let table = run(&world, "scans list --output table");
+    let table = run(&world, "model-scans list --output table");
     let table = table.stdout_text();
     for text in [
         "BLOCKED",
@@ -125,7 +125,7 @@ fn a_count_that_the_service_did_not_send_is_not_shown_as_0() {
         let one = with(scan(1, "ALLOWED"), "eval_summary", summary);
         let path = format!("{PATH}/{}", uuid(1));
         world.expect(Expect::get(&*path), 200, one.clone());
-        let get = format!("scans get {}", uuid(1));
+        let get = format!("model-scans get {}", uuid(1));
         assert_eq!(data(&run(&world, &format!("{get} --output json"))), one);
         world.expect(Expect::get(&*path), 200, one.clone());
         let pretty = run(&world, &get);
@@ -227,7 +227,7 @@ fn the_service_applies_the_filters() {
         .query("labels_query", "deck=upper");
     world.expect(request, 200, answer(&[], 0, false));
     let words = format!(
-        "{LIST} --outcome BLOCKED --outcome ERROR --source-type S3 --source-type GCS --group-id {} \
+        "{LIST} --outcome BLOCKED --outcome ERROR --source-type S3 --source-type GCS --model-group-id {} \
          --supply-chain-group-id {} --model-id {} --model-version-id {} \
          --start 2026-04-02T00:00:00+02:00 --end 2026-04-03T00:00:00Z --labels-query deck=upper",
         uuid(900),
@@ -239,7 +239,7 @@ fn the_service_applies_the_filters() {
     for (flag, value) in [
         ("--outcome", "FINE"),
         ("--source-type", "FTP"),
-        ("--group-id", "lighthouse"),
+        ("--model-group-id", "lighthouse"),
         ("--supply-chain-group-id", "x"),
         ("--model-id", "x"),
         ("--model-version-id", "x"),
@@ -264,7 +264,10 @@ fn no_output_and_no_trace_has_the_secrets_of_a_model_uri() {
             200,
             answer(std::slice::from_ref(&one), 1, false),
         );
-        for words in [format!("scans get {}", uuid(1)), "scans list".into()] {
+        for words in [
+            format!("model-scans get {}", uuid(1)),
+            "model-scans list".into(),
+        ] {
             let run = run(&world, &format!("{words} --debug --output {format}"));
             assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
             hides(&run.stdout_text());
@@ -397,7 +400,7 @@ fn a_path_can_have_an_ampersand() {
     let scans = shown(&[with(scan(1, "ALLOWED"), "model_uri", uri)]);
     assert_eq!(scans[0]["model_uri"], uri);
     let words = format!(
-        "scans create --dry-run --output json --model-uri {uri} --group-id {}",
+        "model-scans create --dry-run --output json --model-uri {uri} --model-group-id {}",
         uuid(900)
     );
     assert_eq!(data(&run(&world, &words))["model_uri"], uri);
@@ -420,7 +423,8 @@ fn a_new_scan_can_have_a_uri_with_secrets_only_in_a_file() {
             if more.is_empty() && format != "json" {
                 continue;
             }
-            let words = format!("scans create --debug --file {file} --output {format} {more}");
+            let words =
+                format!("model-scans create --debug --file {file} --output {format} {more}");
             let run = run(&world, words.trim_end());
             assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
             assert!(run.stdout_text().contains(SHOWN), "{}", run.stdout_text());
@@ -430,7 +434,10 @@ fn a_new_scan_can_have_a_uri_with_secrets_only_in_a_file() {
     }
     hides(&traced(&world));
 
-    let words = format!("scans create --group-id {} --model-uri {URI}", uuid(900));
+    let words = format!(
+        "model-scans create --model-group-id {} --model-uri {URI}",
+        uuid(900)
+    );
     let error = failure(&run(&world, &words), 2);
     assert!(
         error.contains("`--model-uri`") && error.contains("`--file`"),
@@ -449,7 +456,10 @@ fn the_hidden_form_of_a_uri_is_never_sent() {
         "https://a:****@depot.example/a",
     ] {
         let file = file(&world, &with(new_scan(), "model_uri", uri));
-        let error = failure(&run(&world, &format!("scans create --file {file}")), 1);
+        let error = failure(
+            &run(&world, &format!("model-scans create --file {file}")),
+            1,
+        );
         assert!(error.contains("`model_uri`"), "{error}");
     }
     world.done();
@@ -461,10 +471,10 @@ fn a_refused_scan_does_not_show_the_secrets_of_its_uri() {
     let body = with(new_scan(), "model_uri", URI);
     let refused = json!({"detail": [{"msg": "no", "input": URI}]});
     world.expect(Expect::post(PATH).json(body.clone()), 422, refused);
-    let words = format!("scans create --debug --file {}", file(&world, &body));
+    let words = format!("model-scans create --debug --file {}", file(&world, &body));
     let error = failure(&run(&world, &words), 1);
     assert!(error.contains("HTTP 422"), "{error}");
-    assert!(!error.contains("scans list"), "{error}");
+    assert!(!error.contains("model-scans list"), "{error}");
     hides(&error);
     hides(&traced(&world));
     world.done();
@@ -481,7 +491,7 @@ fn a_scan_is_started_once() {
     let body = with(body, "ignore_patterns", json!(["old/*"]));
     world.expect(Expect::post(PATH).json(body.clone()), 201, started.clone());
     let words = format!(
-        "scans create --output json {} --model-name kestrel --model-author yard --model-version 7 \
+        "model-scans create --output json {} --model-name kestrel --model-author yard --model-version 7 \
          --allow-pattern *.onnx --allow-pattern *.json --ignore-pattern old/*",
         flags()
     );
@@ -509,10 +519,10 @@ fn a_scan_that_may_have_started_is_not_tried_again() {
         let reply = Reply::empty(status).header("content-type", "application/json");
         let reply = reply.header("retry-after", "0").body(answer);
         world.fixture.expect(request, reply);
-        let error = failure(&run(&world, &format!("scans create {}", flags())), 1);
+        let error = failure(&run(&world, &format!("model-scans create {}", flags())), 1);
         for text in [
             "may already have acted on it",
-            "`scans list`",
+            "`model-scans list`",
             "may be billed",
         ] {
             assert!(error.contains(text), "{status}: {error}");
@@ -528,14 +538,14 @@ fn an_interrupted_create_says_that_there_may_be_a_scan() {
         .json(new_scan())
         .bearer(&world.tenant.access_token);
     world.fixture.expect(request, Reply::stall());
-    let words = format!("airs model-security scans create {}", flags());
+    let words = format!("airs supplychain model-scans create {}", flags());
     let words: Vec<&str> = words.split(' ').collect();
     let running = done(world.runner(&words).start());
     // The first one was for the token.
     done(world.fixture.wait_for_requests(2, Duration::from_secs(20)));
     done(running.signal(Signal::Interrupt));
     let error = failure(&done(running.finish()), 130);
-    assert!(error.contains("`scans list`"), "{error}");
+    assert!(error.contains("`model-scans list`"), "{error}");
     world.done();
 }
 
@@ -567,21 +577,24 @@ fn what_the_service_would_not_take_is_refused_before_it_is_sent() {
         let file = file(&world, &body);
         for more in ["", " --dry-run"] {
             let error = failure(
-                &run(&world, &format!("scans create --file {file}{more}")),
+                &run(&world, &format!("model-scans create --file {file}{more}")),
                 1,
             );
             assert!(error.contains(field), "{error}");
         }
     }
-    let error = failure(&run(&world, "scans create --model-uri s3://quay/a"), 2);
-    assert!(error.contains("--group-id"), "{error}");
+    let error = failure(
+        &run(&world, "model-scans create --model-uri s3://quay/a"),
+        2,
+    );
+    assert!(error.contains("--model-group-id"), "{error}");
     world.done();
 }
 
 #[test]
 fn help_says_what_a_scan_costs_and_what_its_answer_is_not() {
     let world = world(0);
-    let create = help(&world, "scans create");
+    let create = help(&world, "model-scans create");
     for text in [
         "can be billed",
         "`PENDING`",
@@ -590,7 +603,7 @@ fn help_says_what_a_scan_costs_and_what_its_answer_is_not() {
     ] {
         assert!(create.contains(text), "{create}");
     }
-    let list = help(&world, "scans list");
+    let list = help(&world, "model-scans list");
     assert!(
         list.contains("failed before their model was known"),
         "{list}"

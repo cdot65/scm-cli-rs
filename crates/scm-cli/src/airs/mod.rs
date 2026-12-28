@@ -2,7 +2,6 @@
 
 mod csv;
 pub(crate) mod gateway;
-mod model_security;
 mod redteam;
 mod runtime;
 mod supplychain;
@@ -27,7 +26,6 @@ pub(crate) fn area() -> Area {
             runtime::area(),
             gateway::area(),
             redteam::area(),
-            model_security::area(),
             supplychain::area(),
         ])
         .resource(workspaces())

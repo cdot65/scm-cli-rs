@@ -42,79 +42,79 @@ artifacts list --all --max 5 | airs supplychain skills` ; `--max` is now `--limi
 artifacts list --sort-field name --sort-order asc | airs supplychain skills` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | scm airs supplychain skills list
 artifacts get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain skills` | scm airs supplychain skills get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
 
-groups list --search wharf --limit 5 --offset 5
-groups list --all
-groups ls
-groups list --all --max 5 | airs model-security groups list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | groups list --limit 5
-groups list --source-types LOCAL,S3 --enabled-rules 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security groups list` has other flags than in prisma-airs-cli ; `--source-types` is now `--source-type`, once for each ; `--enabled-rules` is now `--enabled-rule`, once for each | groups list --source-type LOCAL --source-type S3 --enabled-rule 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-groups list --sort-field name --sort-dir asc | airs model-security groups list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | groups list
-groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-groups create --config F | airs model-security groups create` has other flags than in prisma-airs-cli ; `--config` is now `--file` | groups create --file -
-groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long
-groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
-groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups list --search wharf --limit 5 --offset 5 | airs supplychain model-groups list` | scm airs supplychain model-groups list --search wharf --limit 5 --offset 5
+groups list --all | airs supplychain model-groups list` | scm airs supplychain model-groups list --all
+groups ls | airs supplychain model-groups list` | scm airs supplychain model-groups ls
+groups list --all --max 5 | airs supplychain model-groups list` ; `--max` is now `--limit` | scm airs supplychain model-groups list --limit 5
+groups list --source-types LOCAL,S3 --enabled-rules 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-groups list` ; `--source-types` is now `--source-type`, once for each ; `--enabled-rules` is now `--enabled-rule`, once for each | scm airs supplychain model-groups list --source-type LOCAL --source-type S3 --enabled-rule 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups list --sort-field name --sort-dir asc | airs supplychain model-groups list` ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | scm airs supplychain model-groups list
+groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-groups get` | scm airs supplychain model-groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups create --config F | airs supplychain model-groups create` ; `--config` is now `--file` | scm airs supplychain model-groups create --file -
+groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long | airs supplychain model-groups update` | scm airs supplychain model-groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long
+groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force | airs supplychain model-groups delete` | scm airs supplychain model-groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-groups delete` | scm airs supplychain model-groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
 
-install --dir hold --extras aws --dry-run
-install --fetch-uv | install uv yourself | install
+install --dir hold --extras aws --dry-run | airs supplychain install` | scm airs supplychain install --dir hold --extras aws --dry-run
+install --fetch-uv | airs supplychain install` ; `--fetch-uv` is gone ; install uv yourself | scm airs supplychain install
 
-labels add 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --labels [] | airs model-security scans label` ; `--labels` is now `--label <key>=<value>`, once for each | scans label 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --label dock=north
-labels set 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --labels [] --force | airs model-security scans replace-labels` ; `--labels` is now `--label <key>=<value>`, once for each | scans replace-labels 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --label dock=north --force
-labels delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --keys dock,tide --force | airs model-security scans unlabel` ; `--keys` is now `--key`, once for each | scans unlabel 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key dock --key tide --force
-labels rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --keys dock | airs model-security scans unlabel` ; `--keys` is now `--key`, once for each | scans unlabel 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key dock
-labels keys --limit 5 --offset 5 | airs model-security scan-label-keys list` | scan-label-keys list --limit 5 --offset 5
-labels keys --all --max 5 | airs model-security scan-label-keys list` ; `--max` is now `--limit` | scan-label-keys list --limit 5
-labels values dock --limit 5 --offset 5 | airs model-security scan-label-values list --label-key` | scan-label-values list --label-key dock --limit 5 --offset 5
-labels values dock --all --max 5 | airs model-security scan-label-values list --label-key` ; `--max` is now `--limit` | scan-label-values list --label-key dock --limit 5
+labels add 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --labels [] | airs supplychain model-scans label` ; `--labels` is now `--label <key>=<value>`, once for each | scm airs supplychain model-scans label 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --label dock=north
+labels set 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --labels [] --force | airs supplychain model-scans replace-labels` ; `--labels` is now `--label <key>=<value>`, once for each | scm airs supplychain model-scans replace-labels 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --label dock=north --force
+labels delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --keys dock,tide --force | airs supplychain model-scans unlabel` ; `--keys` is now `--key`, once for each | scm airs supplychain model-scans unlabel 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key dock --key tide --force
+labels rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --keys dock | airs supplychain model-scans unlabel` ; `--keys` is now `--key`, once for each | scm airs supplychain model-scans unlabel 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key dock
+labels keys --limit 5 --offset 5 | airs supplychain model-scan-label-keys list` | scm airs supplychain model-scan-label-keys list --limit 5 --offset 5
+labels keys --all --max 5 | airs supplychain model-scan-label-keys list` ; `--max` is now `--limit` | scm airs supplychain model-scan-label-keys list --limit 5
+labels values dock --limit 5 --offset 5 | airs supplychain model-scan-label-values list --label-key` | scm airs supplychain model-scan-label-values list --label-key dock --limit 5 --offset 5
+labels values dock --all --max 5 | airs supplychain model-scan-label-values list --label-key` ; `--max` is now `--limit` | scm airs supplychain model-scan-label-values list --label-key dock --limit 5
 
-models list --search skiff --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
-models list --all
-models ls
-models list --all --max 5 | airs model-security models list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | models list --limit 5
-models list --search-query skiff --sort-field name --sort-order asc | airs model-security models list` has other flags than in prisma-airs-cli ; `--search-query` is now `--search` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | models list --search skiff
-models get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-models versions 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 --sort-order asc | airs model-security model-versions list --model` ; `--sort-order` is gone, because scm does not sort | model-versions list --model 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
-models versions 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security model-versions list --model` ; `--max` is now `--limit` | model-versions list --model 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
-models version 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security model-versions get` | model-versions get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-models files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs model-security model-version-files list --model-version-id` | model-version-files list --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
-models files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security model-version-files list --model-version-id` ; `--max` is now `--limit` | model-version-files list --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+models list --search skiff --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5 | airs supplychain models list` | scm airs supplychain models list --search skiff --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+models list --all | airs supplychain models list` | scm airs supplychain models list --all
+models ls | airs supplychain models list` | scm airs supplychain models ls
+models list --all --max 5 | airs supplychain models list` ; `--max` is now `--limit` | scm airs supplychain models list --limit 5
+models list --search-query skiff --sort-field name --sort-order asc | airs supplychain models list` ; `--search-query` is now `--search` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | scm airs supplychain models list --search skiff
+models get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain models get` | scm airs supplychain models get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+models versions 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 --sort-order asc | airs supplychain model-versions list --model` ; `--sort-order` is gone, because scm does not sort | scm airs supplychain model-versions list --model 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+models versions 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain model-versions list --model` ; `--max` is now `--limit` | scm airs supplychain model-versions list --model 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+models version 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-versions get` | scm airs supplychain model-versions get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+models files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs supplychain model-version-files list --model-version-id` | scm airs supplychain model-version-files list --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+models files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain model-version-files list --model-version-id` ; `--max` is now `--limit` | scm airs supplychain model-version-files list --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
 
-pypi-auth | `--secret-output <PATH>` is required | pypi-auth --secret-output token
-pypi-auth --url-file token | airs model-security pypi-auth --secret-output` | pypi-auth --secret-output token
+pypi-auth | airs supplychain pypi-auth --secret-output` | scm airs supplychain pypi-auth --secret-output token
+pypi-auth --url-file token | airs supplychain pypi-auth --secret-output` ; `--url-file` is now `--secret-output` | scm airs supplychain pypi-auth --secret-output token
 
-rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --state BLOCKING --limit 5 --offset 5 | rule-instances list [OPTIONS] --group <NAME_OR_ID> | rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --state BLOCKING --limit 5 --offset 5
-rule-instances ls 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all | rule-instances list [OPTIONS] --group <NAME_OR_ID> | rule-instances ls --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all
-rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security rule-instances list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
-rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security rule-instances list --rule-id` | rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | rule-instances get [OPTIONS] --group <NAME_OR_ID> <NAME_OR_ID> | rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs model-security rule-instances update --file` | rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
+rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --state BLOCKING --limit 5 --offset 5 | airs supplychain model-rule-instances list --model-group` | scm airs supplychain model-rule-instances list --model-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --state BLOCKING --limit 5 --offset 5
+rule-instances ls 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all | airs supplychain model-rule-instances list --model-group` | scm airs supplychain model-rule-instances ls --model-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all
+rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain model-rule-instances list --model-group` ; `--max` is now `--limit` | scm airs supplychain model-rule-instances list --model-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-rule-instances list --model-group` ; `--security-rule-uuid` is now `--rule-id` | scm airs supplychain model-rule-instances list --model-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-rule-instances get --model-group` | scm airs supplychain model-rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --model-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs supplychain model-rule-instances update --model-group` ; `--config` is now `--file` | scm airs supplychain model-rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --model-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
 
-rules list --artifact-type MODEL --source-type LOCAL --search mast --limit 5
-rules list --all
-rules ls
-rules list --all --max 5 | airs model-security rules list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | rules list --limit 5
-rules list --offset 5 | airs model-security rules list` has other flags than in prisma-airs-cli ; `--offset` is gone, because `--limit` and `--all` show the rest
-rules get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+rules list --artifact-type MODEL --source-type LOCAL --search mast --limit 5 | airs supplychain rules list` | scm airs supplychain rules list --artifact-type MODEL --source-type LOCAL --search mast --limit 5
+rules list --all | airs supplychain rules list` | scm airs supplychain rules list --all
+rules ls | airs supplychain rules list` | scm airs supplychain rules ls
+rules list --all --max 5 | airs supplychain rules list` ; `--max` is now `--limit` | scm airs supplychain rules list --limit 5
+rules list --offset 5 | airs supplychain rules list` ; `--offset` is gone, because `--limit` and `--all` show the rest
+rules get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain rules get` | scm airs supplychain rules get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
 
-scans list --source-type LOCAL --search skiff --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
-scans list --all
-scans ls
-scans list --all --max 5 | airs model-security scans list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | scans list --limit 5
-scans list --eval-outcome BLOCKED --model-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --model-version 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security scans list` has other flags than in prisma-airs-cli ; `--eval-outcome` is now `--outcome` ; `--model-uuid` is now `--model-id` ; `--model-version` is now `--model-version-id` ; `--supply-chain-group` is now `--supply-chain-group-id` | scans list --outcome BLOCKED --model-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-scans list --scan-origin LOCAL | airs model-security scans list` has other flags than in prisma-airs-cli ; `--scan-origin` is gone, because `--output json` has it for each scan
-scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-scans create --config F | airs model-security scans create` has other flags than in prisma-airs-cli ; `--config` is now `--file` | scans create --file -
-scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs model-security scan-evaluations list --scan-id` | scan-evaluations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
-scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security scan-evaluations list --scan-id` ; `--max` is now `--limit` | scan-evaluations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
-scans evaluation 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security scan-evaluations get` | scan-evaluations get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs model-security scan-violations list --scan-id` | scan-violations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
-scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security scan-violations list --scan-id` ; `--max` is now `--limit` | scan-violations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
-scans violation 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security scan-violations get` | scan-violations get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-scans files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --type FILE --limit 5 --offset 5 | airs model-security scan-files list --scan-id` | scan-files list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --type FILE --limit 5 --offset 5
-scans files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --all --max 5 | airs model-security scan-files list --scan-id` ; `--result` is gone, because `--output json` has it for each file ; `--max` is now `--limit` | scan-files list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+scans list --source-type LOCAL --search skiff --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5 | airs supplychain model-scans list` | scm airs supplychain model-scans list --source-type LOCAL --search skiff --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+scans list --all | airs supplychain model-scans list` | scm airs supplychain model-scans list --all
+scans ls | airs supplychain model-scans list` | scm airs supplychain model-scans ls
+scans list --all --max 5 | airs supplychain model-scans list` ; `--max` is now `--limit` | scm airs supplychain model-scans list --limit 5
+scans list --eval-outcome BLOCKED --model-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --model-version 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scans list` ; `--eval-outcome` is now `--outcome` ; `--model-uuid` is now `--model-id` ; `--model-version` is now `--model-version-id` ; `--supply-chain-group` is now `--supply-chain-group-id` | scm airs supplychain model-scans list --outcome BLOCKED --model-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scans list --scan-origin LOCAL | airs supplychain model-scans list` ; `--scan-origin` is gone, because `--output json` has it for each scan
+scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scans get` | scm airs supplychain model-scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scans create --config F | airs supplychain model-scans create` ; `--config` is now `--file` | scm airs supplychain model-scans create --file -
+scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs supplychain model-scan-evaluations list --model-scan-id` | scm airs supplychain model-scan-evaluations list --model-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain model-scan-evaluations list --model-scan-id` ; `--max` is now `--limit` | scm airs supplychain model-scan-evaluations list --model-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+scans evaluation 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scan-evaluations get` | scm airs supplychain model-scan-evaluations get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs supplychain model-scan-violations list --model-scan-id` | scm airs supplychain model-scan-violations list --model-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain model-scan-violations list --model-scan-id` ; `--max` is now `--limit` | scm airs supplychain model-scan-violations list --model-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+scans violation 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scan-violations get` | scm airs supplychain model-scan-violations get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scans files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --type FILE --limit 5 --offset 5 | airs supplychain model-scan-files list --model-scan-id` | scm airs supplychain model-scan-files list --model-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --type FILE --limit 5 --offset 5
+scans files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --all --max 5 | airs supplychain model-scan-files list --model-scan-id` ; `--result` is gone, because `--output json` has it for each file ; `--max` is now `--limit` | scm airs supplychain model-scan-files list --model-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
 
 scsg rule-instances list net --is-custom true --max 5 | airs supplychain rule-instances list --group` ; `--is-custom` is now `--custom` ; `--max` is now `--limit`
 scsg create --name net | airs supplychain groups create` ; `--name` is now `--file`
-rule-instances list net --max 5 --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security rule-instances list --rule-id` ; `--max` is now `--limit`
+rule-instances list net --max 5 --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-rule-instances list --model-group` ; `--max` is now `--limit` ; `--security-rule-uuid` is now `--rule-id`
 scsg list | airs supplychain groups` | scm airs supplychain groups list
 supply-chain-groups list --search wharf --source-type LOCAL --limit 5 --offset 5 | airs supplychain groups` | scm airs supplychain groups list --search wharf --source-type LOCAL --limit 5 --offset 5
 supply-chain-groups list --all | airs supplychain groups` | scm airs supplychain groups list --all
@@ -133,3 +133,38 @@ supply-chain-groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --i
 supply-chain-groups rule-instances ls 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain rule-instances list --group` | scm airs supplychain rule-instances ls --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
 supply-chain-groups rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain rule-instances get --group` | scm airs supplychain rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
 supply-chain-groups rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs supplychain rule-instances update --group` ; `--config` is now `--file`, for one rule instance at a time | scm airs supplychain rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
+
+# scm had an area with this name before, with other names for some commands. Here is each of them.
+scm airs model-security rules list --artifact-type SKILL | airs supplychain rules list`
+scm airs model-security rules get mast | airs supplychain rules get`
+scm airs model-security groups list --source-type LOCAL | airs supplychain model-groups list`
+scm airs model-security groups get quay | airs supplychain model-groups get`
+scm airs model-security groups create --name quay --source-type S3 | airs supplychain model-groups create`
+scm airs model-security groups update quay --description Long | airs supplychain model-groups update`
+scm airs model-security groups delete quay --force | airs supplychain model-groups delete`
+scm airs model-security rule-instances list --group quay | airs supplychain model-rule-instances list --model-group` ; `--group` is now `--model-group`
+scm airs model-security rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group quay | airs supplychain model-rule-instances get --model-group` ; `--group` is now `--model-group`
+scm airs model-security rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group quay --state BLOCKING | airs supplychain model-rule-instances update --model-group` ; `--group` is now `--model-group`
+scm airs model-security scans list --group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scans list` ; `--group-id` is now `--model-group-id`
+scm airs model-security scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scans get`
+scm airs model-security scans create --model-uri s3://quay/a --group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scans create` ; `--group-id` is now `--model-group-id`
+scm airs model-security scans label 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --label deck=upper | airs supplychain model-scans label`
+scm airs model-security scans unlabel 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key deck --force | airs supplychain model-scans unlabel`
+scm airs model-security scans replace-labels 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --label deck=upper --force | airs supplychain model-scans replace-labels`
+scm airs model-security scan-evaluations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scan-evaluations list --model-scan-id` ; `--scan-id` is now `--model-scan-id`
+scm airs model-security scan-evaluations get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scan-evaluations get`
+scm airs model-security scan-violations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scan-violations list --model-scan-id` ; `--scan-id` is now `--model-scan-id`
+scm airs model-security scan-violations get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scan-violations get`
+scm airs model-security scan-files list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-scan-files list --model-scan-id` ; `--scan-id` is now `--model-scan-id`
+scm airs model-security scan-label-keys list | airs supplychain model-scan-label-keys list`
+scm airs model-security scan-label-values list --label-key deck | airs supplychain model-scan-label-values list --label-key`
+scm airs model-security models list --outcome BLOCKED | airs supplychain models list`
+scm airs model-security models get skiff | airs supplychain models get`
+scm airs model-security model-versions list --model skiff | airs supplychain model-versions list --model`
+scm airs model-security model-versions get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-versions get`
+scm airs model-security model-version-files list --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain model-version-files list --model-version-id`
+scm airs model-security pypi-auth --secret-output token | airs supplychain pypi-auth --secret-output`
+scm airs model-security install --dir hold --dry-run | airs supplychain install`
+scm airs model-security groups | airs supplychain model-groups`
+scm airs model-security scan-files --help | airs supplychain model-scan-files`
+scm airs model-security --help | airs supplychain`

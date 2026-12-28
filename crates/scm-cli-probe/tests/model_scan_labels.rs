@@ -1,5 +1,5 @@
-//! The question of `scm airs model-security scans replace-labels` and `unlabel` in the shipped `scm`, answered on
-//! a terminal. Everything else is tested in `crates/scm-cli/tests/airs/model_security/scan_labels.rs`.
+//! The question of `scm airs supplychain model-scans replace-labels` and `unlabel` in the shipped `scm`, answered on
+//! a terminal. Everything else is tested in `crates/scm-cli/tests/airs/supplychain/model_scan_labels.rs`.
 
 use scm_cli_test_harness::{Expect, Fixture, Reply, Runner, Sandbox};
 use serde_json::{Value, json};
@@ -57,7 +57,7 @@ fn ask(words: &[&str], typed: &str, change: Option<(Expect, Value)>) -> (Option<
         expect(request, json!({}));
         look(after);
     }
-    let start = [SCM, "airs", "model-security", "scans"];
+    let start = [SCM, "airs", "supplychain", "model-scans"];
     let run = Runner::new(&sandbox, IN_TERMINAL)
         .args([&start[..], words].concat())
         .stdin(typed)
@@ -79,13 +79,15 @@ fn it_asks_first_and_names_the_labels_that_go() {
     for (words, question, request, after) in [
         (
             ["replace-labels", ID, "--label", "crew=7"],
-            format!("Replace labels of the scan {ID} with only crew=7; it loses deck=lower? [y/N]"),
+            format!(
+                "Replace labels of the model scan {ID} with only crew=7; it loses deck=lower? [y/N]"
+            ),
             replace,
             crew,
         ),
         (
             ["unlabel", ID, "--key", "deck"],
-            format!("Unlabel the scan {ID}; it loses deck=lower? [y/N]"),
+            format!("Unlabel the model scan {ID}; it loses deck=lower? [y/N]"),
             remove,
             json!([]),
         ),

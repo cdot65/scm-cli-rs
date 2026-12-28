@@ -13,9 +13,9 @@ use scm_sdk::airs::model_security::{
 use serde::Serialize;
 use serde_json::Value;
 
+use super::settings::{self, RULES};
 use super::skills::SKILL;
 use super::{HOST, PAGE, SOURCES, WORKSPACE, connect, known};
-use crate::airs::model_security::settings::{self, RULES};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -68,6 +68,10 @@ pub(super) fn groups() -> Resource<ModelSecuritySupplyChainGroupsClient> {
         Field::read_only("version").only_in_json(),
         Field::read_only("tsg-id").only_in_json(),
     ])
+    .help_note(
+        "Such a group is for models from several sources and for skills. A group for models from one source is a \
+         security group, in `model-groups`.",
+    )
     .create_needs_file()
     .create_note(
         "The file has the `name`, a `description`, and at least one member: a list of them for models, as \

@@ -12,12 +12,11 @@ Prisma AIRS
 Usage: scm airs [OPTIONS] <COMMAND>
 
 Commands:
-  runtime         Runtime security
-  gateway         AI Gateway
-  redteam         AI Red Teaming
-  model-security  AI model security for models; for skills it is in `supplychain`
-  supplychain     Security of AI skills: their scans, the groups with the rules, and what may pass
-  workspaces      Workspaces
+  runtime      Runtime security
+  gateway      AI Gateway
+  redteam      AI Red Teaming
+  supplychain  Security of AI models and skills: their scans, the groups with the rules, and what may pass
+  workspaces   Workspaces
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -8580,926 +8579,10 @@ Options:
 This is a legal act for the whole tenant, and nothing takes it back. Only a person who may bind the organization should decide it, never a script or an agent. The text goes to standard error, also with `--quiet` and `--force`. The service gets exactly the text that was shown: if it has changed since then, nothing is accepted.
 ```
 
-## `scm airs model-security`
-
-```text
-AI model security for models; for skills it is in `supplychain`
-
-Usage: scm airs model-security [OPTIONS] <COMMAND>
-
-Commands:
-  groups               Security groups, each with the rules for models from one source
-  rule-instances       Rule instances, each with the settings of one rule in a security group
-  rules                Rules for models and for skills, which the vendor makes
-  scans                Scans of models, which can be billed
-  scan-evaluations     What each rule said in a scan of a model
-  scan-violations      What a scan found in a model that breaks a rule
-  scan-files           Files and directories of a scanned model
-  scan-label-keys      Keys of the labels that scans have
-  scan-label-values    Values that scans have for one label key
-  models               Scanned models, each with the latest outcome of its latest version
-  model-versions       Versions of a scanned model, each with its latest outcome
-  model-version-files  Files of a model version, each with the result of its latest scan
-  pypi-auth            Ask for the address of the vendor's Python package index, with a credential in it
-  install              Install the vendor's Python package for model scans with `uv`
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security groups`
-
-```text
-Security groups, each with the rules for models from one source
-
-Usage: scm airs model-security groups [OPTIONS] <COMMAND>
-
-Commands:
-  list    List security groups, each with the rules for models from one source [alias: ls]
-  get     Show one security group
-  create  Create one security group
-  update  Change the given fields of one security group
-  delete  Delete one security group [alias: rm]
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security groups list`
-
-```text
-List security groups, each with the rules for models from one source
-
-Usage: scm airs model-security groups list [OPTIONS]
-
-Options:
-      --source-type <SOURCE>    Show only groups for models from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
-      --enabled-rule <RULE_ID>  Show only groups that have the rule with this ID switched on; can be repeated
-      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>             Show only items with exactly this name
-      --quiet                   Print only data and errors, not status messages
-      --debug                   Write a redacted debug trace to a private file and print its path
-      --search <TEXT>           Show only items that partly match this text
-      --limit <N>               Show at most this many items in total [default: 100]
-      --tenant <NAME>           Use this registered tenant for this command
-      --all                     Show every item, however many there are
-      --offset <N>              Skip this many items first
-  -h, --help                    Print help
-```
-
-## `scm airs model-security groups get`
-
-```text
-Show one security group
-
-Usage: scm airs model-security groups get [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security groups create`
-
-```text
-Create one security group
-
-Usage: scm airs model-security groups create [OPTIONS]
-
-Options:
-      --file <PATH>          Read the input from this file, or from standard input with `-`
-      --dry-run              Show what would change without changing anything
-      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>          Give the item this name
-      --quiet                Print only data and errors, not status messages
-      --debug                Write a redacted debug trace to a private file and print its path
-      --description <TEXT>   What it is for
-      --source-type <VALUE>  Where the models come from [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
-      --tenant <NAME>        Use this registered tenant for this command
-  -h, --help                 Print help
-
-A file can also have the settings of its rules, as `rule_configurations`: the ID of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. The service does not show them with the group, so there is no `export` and no `import`. `rule-instances` shows and changes them.
-```
-
-## `scm airs model-security groups update`
-
-```text
-Change the given fields of one security group
-
-Usage: scm airs model-security groups update [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --dry-run             Show what would change without changing anything
-      --name <NAME>         Give the item this name
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --description <TEXT>  What it is for
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
-
-Only `create` can set the source type. The settings of the rules are changed with `rule-instances`.
-```
-
-## `scm airs model-security groups delete`
-
-```text
-Delete one security group
-
-Usage: scm airs model-security groups delete [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --force            Do not ask for confirmation
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-The service only marks the security group as deleted, which may take a while. `get` with its ID still shows it.
-```
-
-## `scm airs model-security rule-instances`
-
-```text
-Rule instances, each with the settings of one rule in a security group
-
-Usage: scm airs model-security rule-instances [OPTIONS] <COMMAND>
-
-Commands:
-  list    List rule instances, each with the settings of one rule in a security group [alias: ls]
-  get     Show one rule instance
-  update  Change the given fields of one rule instance
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security rule-instances list`
-
-```text
-List rule instances, each with the settings of one rule in a security group
-
-Usage: scm airs model-security rule-instances list [OPTIONS] --group <NAME_OR_ID>
-
-Options:
-      --group <NAME_OR_ID>  Name or ID of the security group
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --rule-id <RULE_ID>   Show only what the group has for the vendor's rule with this ID
-      --quiet               Print only data and errors, not status messages
-      --state <STATE>       Show only rules in this state [possible values: DISABLED, ALLOWING, BLOCKING]
-      --custom <BOOLEAN>    Show only custom rules, or with `false` only those of the vendor [possible values: true, false]
-      --debug               Write a redacted debug trace to a private file and print its path
-      --search <TEXT>       Show only items that partly match this text
-      --tenant <NAME>       Use this registered tenant for this command
-      --limit <N>           Show at most this many items in total [default: 100]
-      --all                 Show every item, however many there are
-      --offset <N>          Skip this many items first
-  -h, --help                Print help
-```
-
-## `scm airs model-security rule-instances get`
-
-```text
-Show one rule instance
-
-Usage: scm airs model-security rule-instances get [OPTIONS] --group <NAME_OR_ID> <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --group <NAME_OR_ID>  Name or ID of the security group
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
-```
-
-## `scm airs model-security rule-instances update`
-
-```text
-Change the given fields of one rule instance
-
-Usage: scm airs model-security rule-instances update [OPTIONS] --group <NAME_OR_ID> <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --group <NAME_OR_ID>  Name or ID of the security group
-      --dry-run             Show what would change without changing anything
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet               Print only data and errors, not status messages
-      --state <VALUE>       What happens if a model fails the rule [possible values: DISABLED, ALLOWING, BLOCKING]
-      --debug               Write a redacted debug trace to a private file and print its path
-      --file <PATH>         Read the input from this file, or from standard input with `-`
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
-
-A file can have the `state` and the `field_values`, which are lists of texts with names such as `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `rules get` shows which lists a rule of the vendor takes.
-```
-
-## `scm airs model-security rules`
-
-```text
-Rules for models and for skills, which the vendor makes
-
-Usage: scm airs model-security rules [OPTIONS] <COMMAND>
-
-Commands:
-  list  List rules for models and for skills, which the vendor makes [alias: ls]
-  get   Show one model security rule
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security rules list`
-
-```text
-List rules for models and for skills, which the vendor makes
-
-Usage: scm airs model-security rules list [OPTIONS]
-
-Options:
-      --artifact-type <TYPE>  Show only rules for this type of artifact [possible values: MODEL, SKILL]
-      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
-      --source-type <SOURCE>  Show only rules that can check models from this source [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
-      --name <NAME>           Show only items with exactly this name
-      --quiet                 Print only data and errors, not status messages
-      --debug                 Write a redacted debug trace to a private file and print its path
-      --search <TEXT>         Show only items that partly match this text
-      --limit <N>             Show at most this many items in total [default: 100]
-      --tenant <NAME>         Use this registered tenant for this command
-      --all                   Show every item, however many there are
-  -h, --help                  Print help
-```
-
-## `scm airs model-security rules get`
-
-```text
-Show one model security rule
-
-Usage: scm airs model-security rules get [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scans`
-
-```text
-Scans of models, which can be billed
-
-Usage: scm airs model-security scans [OPTIONS] <COMMAND>
-
-Commands:
-  list            List scans of models, which can be billed [alias: ls]
-  get             Show one scan
-  create          Create one scan
-  label           Add labels to one scan; a label overwrites the value of its key
-  unlabel         Remove the labels with these keys from one scan
-  replace-labels  Give one scan new labels; every label that is not given is removed
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scans list`
-
-```text
-List scans of models, which can be billed
-
-Usage: scm airs model-security scans list [OPTIONS]
-
-Options:
-      --outcome <OUTCOME>           Show only scans with this outcome; can be repeated [possible values: PENDING, ALLOWED, BLOCKED, ERROR]
-      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
-      --source-type <SOURCE>        Show only scans of models from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
-      --group-id <ID>               Show only scans with the security group that has this ID
-      --quiet                       Print only data and errors, not status messages
-      --debug                       Write a redacted debug trace to a private file and print its path
-      --supply-chain-group-id <ID>  Show only scans with the supply chain group that has this ID
-      --model-id <ID>               Show only scans of the model with this ID; those that failed before their model was known are left out
-      --tenant <NAME>               Use this registered tenant for this command
-      --model-version-id <ID>       Show only scans of the model version with this ID
-      --labels-query <QUERY>        Show only scans whose labels fit this query, in the language of the service
-      --start <TIME>                Show only what is from this time on, such as 2026-03-01T00:00:00Z
-      --end <TIME>                  Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
-      --search <TEXT>               Show only items that partly match this text
-      --limit <N>                   Show at most this many items in total [default: 100]
-      --all                         Show every item, however many there are
-      --offset <N>                  Skip this many items first
-  -h, --help                        Print help
-```
-
-## `scm airs model-security scans get`
-
-```text
-Show one scan
-
-Usage: scm airs model-security scans get [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scans create`
-
-```text
-Create one scan
-
-Usage: scm airs model-security scans create [OPTIONS]
-
-Options:
-      --file <PATH>            Read the input from this file, or from standard input with `-`
-      --dry-run                Show what would change without changing anything
-      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --model-uri <TEXT>       Where the model is, without a user name, a password or a query, for which `--file` is
-      --quiet                  Print only data and errors, not status messages
-      --debug                  Write a redacted debug trace to a private file and print its path
-      --group-id <TEXT>        ID of the security group whose rules apply
-      --model-name <TEXT>      Name of the model
-      --tenant <NAME>          Use this registered tenant for this command
-      --model-author <TEXT>    Who made the model
-      --model-version <TEXT>   Version of the model
-      --allow-pattern <TEXT>   Scan only files that match this pattern; can be repeated
-      --ignore-pattern <TEXT>  Do not scan files that match this pattern; can be repeated
-  -h, --help                   Print help
-
-Each scan can be billed, and the same command again starts another one. `--dry-run` starts none.
-
-The service scans in the background: the outcome is `PENDING` until `get` shows another. A model URI with a user name, a password or a signed query belongs in a file with `model_uri` and `security_group_uuid`, which `--file` reads. Those parts are never shown again.
-```
-
-## `scm airs model-security scans label`
-
-```text
-Add labels to one scan; a label overwrites the value of its key
-
-Usage: scm airs model-security scans label [OPTIONS] --label <KEY=VALUE> <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --label <KEY=VALUE>  A label; can be repeated
-      --dry-run            Show what would change without changing anything
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>      Use this registered tenant for this command
-  -h, --help               Print help
-
-A key and a value are letters, digits, `-` and `_`. The command takes up to 50 labels. Never put a secret in a label: whoever sees the scan sees it.
-
-A key that starts with `-` needs an equals sign after the flag: `--label=<key>=<value>`.
-```
-
-## `scm airs model-security scans unlabel`
-
-```text
-Remove the labels with these keys from one scan
-
-Usage: scm airs model-security scans unlabel [OPTIONS] --key <KEY> <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --key <KEY>        Key of a label to remove; can be repeated
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run          Show what would change without changing anything
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-A key that starts with `-` needs an equals sign after the flag: `--key=<key>`.
-```
-
-## `scm airs model-security scans replace-labels`
-
-```text
-Give one scan new labels; every label that is not given is removed
-
-Usage: scm airs model-security scans replace-labels [OPTIONS] --label <KEY=VALUE> <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --label <KEY=VALUE>  A label; can be repeated
-      --force              Do not ask for confirmation
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run            Show what would change without changing anything
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>      Use this registered tenant for this command
-  -h, --help               Print help
-
-A key and a value are letters, digits, `-` and `_`. The command takes up to 50 labels. Never put a secret in a label: whoever sees the scan sees it.
-
-A key that starts with `-` needs an equals sign after the flag: `--label=<key>=<value>`.
-```
-
-## `scm airs model-security scan-evaluations`
-
-```text
-What each rule said in a scan of a model
-
-Usage: scm airs model-security scan-evaluations [OPTIONS] <COMMAND>
-
-Commands:
-  list  List what each rule said in a scan of a model [alias: ls]
-  get   Show one scan evaluation
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-evaluations list`
-
-```text
-List what each rule said in a scan of a model
-
-Usage: scm airs model-security scan-evaluations list [OPTIONS] --scan-id <ID>
-
-Options:
-      --scan-id <ID>           ID of the scan
-      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --result <RESULT>        Show only rules with this result [possible values: PASSED, FAILED, ERROR, SKIPPED]
-      --quiet                  Print only data and errors, not status messages
-      --rule-instance-id <ID>  Show only the rule instance with this ID
-      --debug                  Write a redacted debug trace to a private file and print its path
-      --search <TEXT>          Show only items that partly match this text
-      --limit <N>              Show at most this many items in total [default: 100]
-      --tenant <NAME>          Use this registered tenant for this command
-      --all                    Show every item, however many there are
-      --offset <N>             Skip this many items first
-  -h, --help                   Print help
-```
-
-## `scm airs model-security scan-evaluations get`
-
-```text
-Show one scan evaluation
-
-Usage: scm airs model-security scan-evaluations get [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-violations`
-
-```text
-What a scan found in a model that breaks a rule
-
-Usage: scm airs model-security scan-violations [OPTIONS] <COMMAND>
-
-Commands:
-  list  List what a scan found in a model that breaks a rule [alias: ls]
-  get   Show one scan violation
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-violations list`
-
-```text
-List what a scan found in a model that breaks a rule
-
-Usage: scm airs model-security scan-violations list [OPTIONS] --scan-id <ID>
-
-Options:
-      --scan-id <ID>     ID of the scan
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>    Show only items that partly match this text
-      --limit <N>        Show at most this many items in total [default: 100]
-      --quiet            Print only data and errors, not status messages
-      --all              Show every item, however many there are
-      --debug            Write a redacted debug trace to a private file and print its path
-      --offset <N>       Skip this many items first
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-violations get`
-
-```text
-Show one scan violation
-
-Usage: scm airs model-security scan-violations get [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-files`
-
-```text
-Files and directories of a scanned model
-
-Usage: scm airs model-security scan-files [OPTIONS] <COMMAND>
-
-Commands:
-  list  List files and directories of a scanned model [alias: ls]
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-files list`
-
-```text
-List files and directories of a scanned model
-
-Usage: scm airs model-security scan-files list [OPTIONS] --scan-id <ID>
-
-Options:
-      --scan-id <ID>     ID of the scan
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --path <PATH>      List what is in this directory of the model instead of its top
-      --quiet            Print only data and errors, not status messages
-      --recursive        Also list what is in the directories below; without it, only what is directly in the path
-      --debug            Write a redacted debug trace to a private file and print its path
-      --type <TYPE>      Show only directories or only files [possible values: DIRECTORY, FILE]
-      --search <TEXT>    Show only items that partly match this text
-      --tenant <NAME>    Use this registered tenant for this command
-      --limit <N>        Show at most this many items in total [default: 100]
-      --all              Show every item, however many there are
-      --offset <N>       Skip this many items first
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-label-keys`
-
-```text
-Keys of the labels that scans have
-
-Usage: scm airs model-security scan-label-keys [OPTIONS] <COMMAND>
-
-Commands:
-  list  List keys of the labels that scans have [alias: ls]
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-label-keys list`
-
-```text
-List keys of the labels that scans have
-
-Usage: scm airs model-security scan-label-keys list [OPTIONS]
-
-Options:
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>    Show only items that partly match this text
-      --limit <N>        Show at most this many items in total [default: 100]
-      --quiet            Print only data and errors, not status messages
-      --all              Show every item, however many there are
-      --debug            Write a redacted debug trace to a private file and print its path
-      --offset <N>       Skip this many items first
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-label-values`
-
-```text
-Values that scans have for one label key
-
-Usage: scm airs model-security scan-label-values [OPTIONS] <COMMAND>
-
-Commands:
-  list  List values that scans have for one label key [alias: ls]
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security scan-label-values list`
-
-```text
-List values that scans have for one label key
-
-Usage: scm airs model-security scan-label-values list [OPTIONS] --label-key <NAME>
-
-Options:
-      --label-key <NAME>  Name of the scan label key
-      --name <NAME>       Show only items with exactly this name
-      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet             Print only data and errors, not status messages
-      --search <TEXT>     Show only items that partly match this text
-      --debug             Write a redacted debug trace to a private file and print its path
-      --limit <N>         Show at most this many items in total [default: 100]
-      --all               Show every item, however many there are
-      --tenant <NAME>     Use this registered tenant for this command
-      --offset <N>        Skip this many items first
-  -h, --help              Print help
-```
-
-## `scm airs model-security models`
-
-```text
-Scanned models, each with the latest outcome of its latest version
-
-Usage: scm airs model-security models [OPTIONS] <COMMAND>
-
-Commands:
-  list  List scanned models, each with the latest outcome of its latest version [alias: ls]
-  get   Show one model
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security models list`
-
-```text
-List scanned models, each with the latest outcome of its latest version
-
-Usage: scm airs model-security models list [OPTIONS]
-
-Options:
-      --outcome <OUTCOME>      Show only models whose latest version has this latest outcome; an earlier scan can have ended in another way; can be repeated [possible values: PENDING, ALLOWED, BLOCKED, ERROR]
-      --format <FORMAT>        Show only models whose latest version has files of this format; can be repeated
-      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet                  Print only data and errors, not status messages
-      --source-type <SOURCE>   Show only models whose latest version is from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
-      --debug                  Write a redacted debug trace to a private file and print its path
-      --scanned-before <TIME>  Show only models whose latest version was scanned before this time
-      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
-      --tenant <NAME>          Use this registered tenant for this command
-      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
-      --name <NAME>            Show only items with exactly this name
-      --search <TEXT>          Show only items that partly match this text
-      --limit <N>              Show at most this many items in total [default: 100]
-      --all                    Show every item, however many there are
-      --offset <N>             Skip this many items first
-  -h, --help                   Print help
-```
-
-## `scm airs model-security models get`
-
-```text
-Show one model
-
-Usage: scm airs model-security models get [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security model-versions`
-
-```text
-Versions of a scanned model, each with its latest outcome
-
-Usage: scm airs model-security model-versions [OPTIONS] <COMMAND>
-
-Commands:
-  list  List versions of a scanned model, each with its latest outcome [alias: ls]
-  get   Show one model version
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security model-versions list`
-
-```text
-List versions of a scanned model, each with its latest outcome
-
-Usage: scm airs model-security model-versions list [OPTIONS] --model <NAME_OR_ID>
-
-Options:
-      --model <NAME_OR_ID>  Name or ID of the model
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>       Show only items that partly match this text
-      --limit <N>           Show at most this many items in total [default: 100]
-      --quiet               Print only data and errors, not status messages
-      --all                 Show every item, however many there are
-      --debug               Write a redacted debug trace to a private file and print its path
-      --offset <N>          Skip this many items first
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
-```
-
-## `scm airs model-security model-versions get`
-
-```text
-Show one model version
-
-Usage: scm airs model-security model-versions get [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security model-version-files`
-
-```text
-Files of a model version, each with the result of its latest scan
-
-Usage: scm airs model-security model-version-files [OPTIONS] <COMMAND>
-
-Commands:
-  list  List files of a model version, each with the result of its latest scan [alias: ls]
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs model-security model-version-files list`
-
-```text
-List files of a model version, each with the result of its latest scan
-
-Usage: scm airs model-security model-version-files list [OPTIONS] --model-version-id <ID>
-
-Options:
-      --model-version-id <ID>  ID of the model version
-      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>          Show only items that partly match this text
-      --limit <N>              Show at most this many items in total [default: 100]
-      --quiet                  Print only data and errors, not status messages
-      --all                    Show every item, however many there are
-      --debug                  Write a redacted debug trace to a private file and print its path
-      --offset <N>             Skip this many items first
-      --tenant <NAME>          Use this registered tenant for this command
-  -h, --help                   Print help
-```
-
-## `scm airs model-security pypi-auth`
-
-```text
-Ask for the address of the vendor's Python package index, with a credential in it
-
-Usage: scm airs model-security pypi-auth [OPTIONS] --secret-output <PATH>
-
-Options:
-      --secret-output <PATH>  Write the secret, which is shown only once, to this new file that only you can read
-      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet                 Print only data and errors, not status messages
-      --debug                 Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>         Use this registered tenant for this command
-  -h, --help                  Print help
-
-The file has only the address, with a user name and a token in it. Whoever has it can use the index in your place until it expires, so keep it off a command line, and delete the file afterwards. The time when it expires is in UTC, unless it says otherwise.
-
-uv and pip take the address from the environment:
-
-  UV_INDEX="$(cat <file>)" uv pip install <package>
-  PIP_INDEX_URL="$(cat <file>)" pip install --only-binary :all: <package>
-
-Keep `--only-binary :all:`: to build a package, pip can start another pip with the address on its command line.
-```
-
-## `scm airs model-security install`
-
-```text
-Install the vendor's Python package for model scans with `uv`
-
-Usage: scm airs model-security install [OPTIONS]
-
-Options:
-      --dir <PATH>       Make this new folder for the project [default: model-security]
-      --extras <EXTRA>   Install what models from this source need; can be repeated [default: all] [possible values: all, aws, gcp, azure, artifactory, gitlab]
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run          Show what would change without changing anything
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-This makes a new project with `model-security-client` in it, and starts `uv` there, which has to be in your PATH. `uv` makes the environment `.venv` with Python 3.11 or 3.12, and downloads that Python if this machine has none.
-
-`uv` gets a new address of the vendor's package index in its environment. The credential in it is on no command line and in no file. The package itself only comes from that index. What it needs comes from there too, or from PyPI if it is not there.
-
-Your own settings for where `uv` and pip find packages, such as `UV_DEFAULT_INDEX`, do not apply, because they could send the credential or the search for the package elsewhere. If you need them, use `pypi-auth`. Packages that would have to be built are refused, because their code could read the credential.
-
-Of your variables for `uv`, only those for the cache, Python, the timeout and certificates apply: UV_CACHE_DIR, UV_PYTHON_DOWNLOADS, UV_PYTHON_INSTALL_DIR, UV_HTTP_TIMEOUT, UV_NATIVE_TLS and UV_SYSTEM_CERTS. With `UV_PYTHON_DOWNLOADS=never`, `uv` downloads no Python.
-```
-
 ## `scm airs supplychain`
 
 ```text
-Security of AI skills: their scans, the groups with the rules, and what may pass
+Security of AI models and skills: their scans, the groups with the rules, and what may pass
 
 Usage: scm airs supplychain [OPTIONS] <COMMAND>
 
@@ -9509,10 +8592,24 @@ Commands:
   skill-scans                 Scans of skills, which can be billed
   skill-scan-evaluations      What each rule said in a scan of a skill
   skill-scan-violations       What a scan found in a skill that breaks a rule
+  overrides                   Skill overrides, each of which allows one version of a skill whatever its scans find
   groups                      Supply chain groups, each with the rules for models from several sources and for skills
   group-members               Members of a supply chain group, each with the rules for models from one source or for skills
   rule-instances              Supply chain rule instances, each with the settings of one rule for a member of the group
-  overrides                   Skill overrides, each of which allows one version of a skill whatever its scans find
+  rules                       Rules for models and for skills, which the vendor makes
+  models                      Scanned models, each with the latest outcome of its latest version
+  model-versions              Versions of a scanned model, each with its latest outcome
+  model-version-files         Files of a model version, each with the result of its latest scan
+  model-scans                 Scans of models, which can be billed
+  model-scan-evaluations      What each rule said in a scan of a model
+  model-scan-violations       What a scan found in a model that breaks a rule
+  model-scan-files            Files and directories of a scanned model
+  model-scan-label-keys       Keys of the labels that scans of models have
+  model-scan-label-values     Values that scans of models have for one label key
+  model-groups                Security groups for models, each with the rules for one source
+  model-rule-instances        Rule instances for models, each with the settings of one rule in a security group
+  pypi-auth                   Ask for the address of the vendor's Python package index, with a credential in it
+  install                     Install the vendor's Python package for model scans with `uv`
   agentguard-scans            Scans of AI skills by AgentGuard
   agentguard-vulnerabilities  What AgentGuard found in a skill
   agentguard-rules            The catalog of rules of AgentGuard
@@ -9525,10 +8622,15 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Two products scan skills, and neither knows the scans of the other:
+Two products are here. Of AI model security, these commands are:
 
-- AI model security: `scan`, `skills`, `skill-scans`, `skill-scan-evaluations`, `skill-scan-violations`, `groups`, `group-members`, `rule-instances` and `overrides`. They act in a workspace. The groups also have the rules for models, whose scans are in `model-security`.
-- AgentGuard: the commands whose names start with `agentguard-`. They only read, and know no workspaces.
+- For models: `models`, everything whose name starts with `model-`, and `pypi-auth` and `install` for the vendor's Python package.
+- For skills: `scan`, `skills`, `overrides`, and everything whose name starts with `skill-`.
+- For both: `rules`, `groups`, `group-members` and `rule-instances`.
+
+Of AgentGuard: the commands whose names start with `agentguard-`. It scans skills too, but neither product knows the scans of the other. These commands only read.
+
+A group in `groups` is a supply chain group, for models from several sources and for skills. One in `model-groups` is a security group, for models from one source. Only the commands for skills, `groups`, `group-members` and `rule-instances` have `--workspace`.
 ```
 
 ## `scm airs supplychain scan`
@@ -9868,6 +8970,125 @@ Options:
 Without `--workspace`, this acts in the default workspace.
 ```
 
+## `scm airs supplychain overrides`
+
+```text
+Skill overrides, each of which allows one version of a skill whatever its scans find
+
+Usage: scm airs supplychain overrides [OPTIONS] <COMMAND>
+
+Commands:
+  list    List skill overrides, each of which allows one version of a skill whatever its scans find [alias: ls]
+  get     Show one skill override
+  create  Create one skill override
+  delete  Delete one skill override [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain overrides list`
+
+```text
+List skill overrides, each of which allows one version of a skill whatever its scans find
+
+Usage: scm airs supplychain overrides list [OPTIONS]
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --fingerprint <SHA256>   Show only overrides for the version with this fingerprint
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --artifact-name <TEXT>   Show only overrides for skills with this in their name, in any case
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --trusted-by <TEXT>      Show only overrides with this in who trusted the skill, in any case
+      --search <TEXT>          Show only items that partly match this text
+      --tenant <NAME>          Use this registered tenant for this command
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
+```
+
+## `scm airs supplychain overrides get`
+
+```text
+Show one skill override
+
+Usage: scm airs supplychain overrides get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
+```
+
+## `scm airs supplychain overrides create`
+
+```text
+Create one skill override
+
+Usage: scm airs supplychain overrides create [OPTIONS]
+
+Options:
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                  Show what would change without changing anything
+      --quiet                    Print only data and errors, not status messages
+      --artifact-name <TEXT>     The name of the skill
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --fingerprint <TEXT>       The SHA-256 fingerprint of the version to allow, which `skills get` shows
+      --tenant <NAME>            Use this registered tenant for this command
+      --trusted-by <TEXT>        Who decided to trust it, such as an email address
+      --reason <TEXT>            Why it is trusted
+      --original-scan-id <TEXT>  The scan that led to the decision; do not count on it to limit the override
+  -h, --help                     Print help
+
+An override allows the skill with this fingerprint, whatever its scans find. It is for only this version, because each has a fingerprint of its own. It cannot be limited to a group or a time, so take it to count in every supply chain group until you delete the override. scm does not check that the fingerprint is that of the named skill: `skills list --fingerprint` shows whose it is.
+
+An override cannot be changed.
+
+Without `--workspace`, this acts in the default workspace.
+```
+
+## `scm airs supplychain overrides delete`
+
+```text
+Delete one skill override
+
+Usage: scm airs supplychain overrides delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
+```
+
 ## `scm airs supplychain groups`
 
 ```text
@@ -9888,6 +9109,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+Such a group is for models from several sources and for skills. A group for models from one source is a security group, in `model-groups`.
 ```
 
 ## `scm airs supplychain groups list`
@@ -9910,6 +9133,8 @@ Options:
       --all                    Show every item, however many there are
       --offset <N>             Skip this many items first
   -h, --help                   Print help
+
+Such a group is for models from several sources and for skills. A group for models from one source is a security group, in `model-groups`.
 
 Without `--workspace`, this acts in the default workspace.
 ```
@@ -10192,23 +9417,21 @@ Options:
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
-A file can have the `state` and the `field_values`, which are lists of texts with names such as `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `model-security rules get` shows which lists a rule of the vendor takes.
+A file can have the `state` and the `field_values`, which are lists of texts with names such as `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `rules get` shows which lists a rule of the vendor takes.
 
 Without `--workspace`, this acts in the default workspace.
 ```
 
-## `scm airs supplychain overrides`
+## `scm airs supplychain rules`
 
 ```text
-Skill overrides, each of which allows one version of a skill whatever its scans find
+Rules for models and for skills, which the vendor makes
 
-Usage: scm airs supplychain overrides [OPTIONS] <COMMAND>
+Usage: scm airs supplychain rules [OPTIONS] <COMMAND>
 
 Commands:
-  list    List skill overrides, each of which allows one version of a skill whatever its scans find [alias: ls]
-  get     Show one skill override
-  create  Create one skill override
-  delete  Delete one skill override [alias: rm]
+  list  List rules for models and for skills, which the vendor makes [alias: ls]
+  get   Show one model security rule
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -10218,102 +9441,874 @@ Options:
   -h, --help             Print help
 ```
 
-## `scm airs supplychain overrides list`
+## `scm airs supplychain rules list`
 
 ```text
-List skill overrides, each of which allows one version of a skill whatever its scans find
+List rules for models and for skills, which the vendor makes
 
-Usage: scm airs supplychain overrides list [OPTIONS]
+Usage: scm airs supplychain rules list [OPTIONS]
 
 Options:
-      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
-      --fingerprint <SHA256>   Show only overrides for the version with this fingerprint
+      --artifact-type <TYPE>  Show only rules for this type of artifact [possible values: MODEL, SKILL]
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --source-type <SOURCE>  Show only rules that can check models from this source [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --name <NAME>           Show only items with exactly this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --tenant <NAME>         Use this registered tenant for this command
+      --all                   Show every item, however many there are
+  -h, --help                  Print help
+```
+
+## `scm airs supplychain rules get`
+
+```text
+Show one model security rule
+
+Usage: scm airs supplychain rules get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain models`
+
+```text
+Scanned models, each with the latest outcome of its latest version
+
+Usage: scm airs supplychain models [OPTIONS] <COMMAND>
+
+Commands:
+  list  List scanned models, each with the latest outcome of its latest version [alias: ls]
+  get   Show one model
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain models list`
+
+```text
+List scanned models, each with the latest outcome of its latest version
+
+Usage: scm airs supplychain models list [OPTIONS]
+
+Options:
+      --outcome <OUTCOME>      Show only models whose latest version has this latest outcome; an earlier scan can have ended in another way; can be repeated [possible values: PENDING, ALLOWED, BLOCKED, ERROR]
+      --format <FORMAT>        Show only models whose latest version has files of this format; can be repeated
       --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --artifact-name <TEXT>   Show only overrides for skills with this in their name, in any case
       --quiet                  Print only data and errors, not status messages
+      --source-type <SOURCE>   Show only models whose latest version is from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
       --debug                  Write a redacted debug trace to a private file and print its path
-      --trusted-by <TEXT>      Show only overrides with this in who trusted the skill, in any case
-      --search <TEXT>          Show only items that partly match this text
+      --scanned-before <TIME>  Show only models whose latest version was scanned before this time
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
       --tenant <NAME>          Use this registered tenant for this command
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --name <NAME>            Show only items with exactly this name
+      --search <TEXT>          Show only items that partly match this text
       --limit <N>              Show at most this many items in total [default: 100]
       --all                    Show every item, however many there are
       --offset <N>             Skip this many items first
   -h, --help                   Print help
-
-Without `--workspace`, this acts in the default workspace.
 ```
 
-## `scm airs supplychain overrides get`
+## `scm airs supplychain models get`
 
 ```text
-Show one skill override
+Show one model
 
-Usage: scm airs supplychain overrides get [OPTIONS] <NAME_OR_ID>
+Usage: scm airs supplychain models get [OPTIONS] <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-versions`
+
+```text
+Versions of a scanned model, each with its latest outcome
+
+Usage: scm airs supplychain model-versions [OPTIONS] <COMMAND>
+
+Commands:
+  list  List versions of a scanned model, each with its latest outcome [alias: ls]
+  get   Show one model version
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-versions list`
+
+```text
+List versions of a scanned model, each with its latest outcome
+
+Usage: scm airs supplychain model-versions list [OPTIONS] --model <NAME_OR_ID>
+
+Options:
+      --model <NAME_OR_ID>  Name or ID of the model
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>       Show only items that partly match this text
+      --limit <N>           Show at most this many items in total [default: 100]
+      --quiet               Print only data and errors, not status messages
+      --all                 Show every item, however many there are
+      --debug               Write a redacted debug trace to a private file and print its path
+      --offset <N>          Skip this many items first
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm airs supplychain model-versions get`
+
+```text
+Show one model version
+
+Usage: scm airs supplychain model-versions get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-version-files`
+
+```text
+Files of a model version, each with the result of its latest scan
+
+Usage: scm airs supplychain model-version-files [OPTIONS] <COMMAND>
+
+Commands:
+  list  List files of a model version, each with the result of its latest scan [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-version-files list`
+
+```text
+List files of a model version, each with the result of its latest scan
+
+Usage: scm airs supplychain model-version-files list [OPTIONS] --model-version-id <ID>
+
+Options:
+      --model-version-id <ID>  ID of the model version
       --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
       --quiet                  Print only data and errors, not status messages
+      --all                    Show every item, however many there are
       --debug                  Write a redacted debug trace to a private file and print its path
+      --offset <N>             Skip this many items first
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
-
-Without `--workspace`, this acts in the default workspace.
 ```
 
-## `scm airs supplychain overrides create`
+## `scm airs supplychain model-scans`
 
 ```text
-Create one skill override
+Scans of models, which can be billed
 
-Usage: scm airs supplychain overrides create [OPTIONS]
+Usage: scm airs supplychain model-scans [OPTIONS] <COMMAND>
+
+Commands:
+  list            List scans of models, which can be billed [alias: ls]
+  get             Show one model scan
+  create          Create one model scan
+  label           Add labels to one scan; a label overwrites the value of its key
+  unlabel         Remove the labels with these keys from one scan
+  replace-labels  Give one scan new labels; every label that is not given is removed
 
 Options:
-      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
-      --file <PATH>              Read the input from this file, or from standard input with `-`
-      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run                  Show what would change without changing anything
-      --quiet                    Print only data and errors, not status messages
-      --artifact-name <TEXT>     The name of the skill
-      --debug                    Write a redacted debug trace to a private file and print its path
-      --fingerprint <TEXT>       The SHA-256 fingerprint of the version to allow, which `skills get` shows
-      --tenant <NAME>            Use this registered tenant for this command
-      --trusted-by <TEXT>        Who decided to trust it, such as an email address
-      --reason <TEXT>            Why it is trusted
-      --original-scan-id <TEXT>  The scan that led to the decision; do not count on it to limit the override
-  -h, --help                     Print help
-
-An override allows the skill with this fingerprint, whatever its scans find. It is for only this version, because each has a fingerprint of its own. It cannot be limited to a group or a time, so take it to count in every supply chain group until you delete the override. scm does not check that the fingerprint is that of the named skill: `skills list --fingerprint` shows whose it is.
-
-An override cannot be changed.
-
-Without `--workspace`, this acts in the default workspace.
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
 ```
 
-## `scm airs supplychain overrides delete`
+## `scm airs supplychain model-scans list`
 
 ```text
-Delete one skill override
+List scans of models, which can be billed
 
-Usage: scm airs supplychain overrides delete [OPTIONS] <NAME_OR_ID>
+Usage: scm airs supplychain model-scans list [OPTIONS]
+
+Options:
+      --outcome <OUTCOME>           Show only scans with this outcome; can be repeated [possible values: PENDING, ALLOWED, BLOCKED, ERROR]
+      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
+      --source-type <SOURCE>        Show only scans of models from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --model-group-id <ID>         Show only scans with the security group that has this ID
+      --quiet                       Print only data and errors, not status messages
+      --debug                       Write a redacted debug trace to a private file and print its path
+      --supply-chain-group-id <ID>  Show only scans with the supply chain group that has this ID
+      --model-id <ID>               Show only scans of the model with this ID; those that failed before their model was known are left out
+      --tenant <NAME>               Use this registered tenant for this command
+      --model-version-id <ID>       Show only scans of the model version with this ID
+      --labels-query <QUERY>        Show only scans whose labels fit this query, in the language of the service
+      --start <TIME>                Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                  Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --search <TEXT>               Show only items that partly match this text
+      --limit <N>                   Show at most this many items in total [default: 100]
+      --all                         Show every item, however many there are
+      --offset <N>                  Skip this many items first
+  -h, --help                        Print help
+```
+
+## `scm airs supplychain model-scans get`
+
+```text
+Show one model scan
+
+Usage: scm airs supplychain model-scans get [OPTIONS] <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
-      --force                  Do not ask for confirmation
-      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scans create`
+
+```text
+Create one model scan
+
+Usage: scm airs supplychain model-scans create [OPTIONS]
+
+Options:
+      --file <PATH>            Read the input from this file, or from standard input with `-`
       --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --model-uri <TEXT>       Where the model is, without a user name, a password or a query, for which `--file` is
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --model-group-id <TEXT>  ID of the security group whose rules apply
+      --model-name <TEXT>      Name of the model
       --tenant <NAME>          Use this registered tenant for this command
+      --model-author <TEXT>    Who made the model
+      --model-version <TEXT>   Version of the model
+      --allow-pattern <TEXT>   Scan only files that match this pattern; can be repeated
+      --ignore-pattern <TEXT>  Do not scan files that match this pattern; can be repeated
   -h, --help                   Print help
 
-Without `--workspace`, this acts in the default workspace.
+Each scan can be billed, and the same command again starts another one. `--dry-run` starts none.
+
+The service scans in the background: the outcome is `PENDING` until `get` shows another. A model URI with a user name, a password or a signed query belongs in a file with `model_uri` and `security_group_uuid`, which `--file` reads. Those parts are never shown again.
+```
+
+## `scm airs supplychain model-scans label`
+
+```text
+Add labels to one scan; a label overwrites the value of its key
+
+Usage: scm airs supplychain model-scans label [OPTIONS] --label <KEY=VALUE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --label <KEY=VALUE>  A label; can be repeated
+      --dry-run            Show what would change without changing anything
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A key and a value are letters, digits, `-` and `_`. The command takes up to 50 labels. Never put a secret in a label: whoever sees the scan sees it.
+
+A key that starts with `-` needs an equals sign after the flag: `--label=<key>=<value>`.
+```
+
+## `scm airs supplychain model-scans unlabel`
+
+```text
+Remove the labels with these keys from one scan
+
+Usage: scm airs supplychain model-scans unlabel [OPTIONS] --key <KEY> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --key <KEY>        Key of a label to remove; can be repeated
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A key that starts with `-` needs an equals sign after the flag: `--key=<key>`.
+```
+
+## `scm airs supplychain model-scans replace-labels`
+
+```text
+Give one scan new labels; every label that is not given is removed
+
+Usage: scm airs supplychain model-scans replace-labels [OPTIONS] --label <KEY=VALUE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --label <KEY=VALUE>  A label; can be repeated
+      --force              Do not ask for confirmation
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run            Show what would change without changing anything
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A key and a value are letters, digits, `-` and `_`. The command takes up to 50 labels. Never put a secret in a label: whoever sees the scan sees it.
+
+A key that starts with `-` needs an equals sign after the flag: `--label=<key>=<value>`.
+```
+
+## `scm airs supplychain model-scan-evaluations`
+
+```text
+What each rule said in a scan of a model
+
+Usage: scm airs supplychain model-scan-evaluations [OPTIONS] <COMMAND>
+
+Commands:
+  list  List what each rule said in a scan of a model [alias: ls]
+  get   Show one model scan evaluation
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scan-evaluations list`
+
+```text
+List what each rule said in a scan of a model
+
+Usage: scm airs supplychain model-scan-evaluations list [OPTIONS] --model-scan-id <ID>
+
+Options:
+      --model-scan-id <ID>     ID of the model scan
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --result <RESULT>        Show only rules with this result [possible values: PASSED, FAILED, ERROR, SKIPPED]
+      --quiet                  Print only data and errors, not status messages
+      --rule-instance-id <ID>  Show only the rule instance with this ID
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --tenant <NAME>          Use this registered tenant for this command
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+```
+
+## `scm airs supplychain model-scan-evaluations get`
+
+```text
+Show one model scan evaluation
+
+Usage: scm airs supplychain model-scan-evaluations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scan-violations`
+
+```text
+What a scan found in a model that breaks a rule
+
+Usage: scm airs supplychain model-scan-violations [OPTIONS] <COMMAND>
+
+Commands:
+  list  List what a scan found in a model that breaks a rule [alias: ls]
+  get   Show one model scan violation
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scan-violations list`
+
+```text
+List what a scan found in a model that breaks a rule
+
+Usage: scm airs supplychain model-scan-violations list [OPTIONS] --model-scan-id <ID>
+
+Options:
+      --model-scan-id <ID>  ID of the model scan
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>       Show only items that partly match this text
+      --limit <N>           Show at most this many items in total [default: 100]
+      --quiet               Print only data and errors, not status messages
+      --all                 Show every item, however many there are
+      --debug               Write a redacted debug trace to a private file and print its path
+      --offset <N>          Skip this many items first
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm airs supplychain model-scan-violations get`
+
+```text
+Show one model scan violation
+
+Usage: scm airs supplychain model-scan-violations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scan-files`
+
+```text
+Files and directories of a scanned model
+
+Usage: scm airs supplychain model-scan-files [OPTIONS] <COMMAND>
+
+Commands:
+  list  List files and directories of a scanned model [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scan-files list`
+
+```text
+List files and directories of a scanned model
+
+Usage: scm airs supplychain model-scan-files list [OPTIONS] --model-scan-id <ID>
+
+Options:
+      --model-scan-id <ID>  ID of the model scan
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --path <PATH>         List what is in this directory of the model instead of its top
+      --quiet               Print only data and errors, not status messages
+      --recursive           Also list what is in the directories below; without it, only what is directly in the path
+      --debug               Write a redacted debug trace to a private file and print its path
+      --type <TYPE>         Show only directories or only files [possible values: DIRECTORY, FILE]
+      --search <TEXT>       Show only items that partly match this text
+      --tenant <NAME>       Use this registered tenant for this command
+      --limit <N>           Show at most this many items in total [default: 100]
+      --all                 Show every item, however many there are
+      --offset <N>          Skip this many items first
+  -h, --help                Print help
+```
+
+## `scm airs supplychain model-scan-label-keys`
+
+```text
+Keys of the labels that scans of models have
+
+Usage: scm airs supplychain model-scan-label-keys [OPTIONS] <COMMAND>
+
+Commands:
+  list  List keys of the labels that scans of models have [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scan-label-keys list`
+
+```text
+List keys of the labels that scans of models have
+
+Usage: scm airs supplychain model-scan-label-keys list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scan-label-values`
+
+```text
+Values that scans of models have for one label key
+
+Usage: scm airs supplychain model-scan-label-values [OPTIONS] <COMMAND>
+
+Commands:
+  list  List values that scans of models have for one label key [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-scan-label-values list`
+
+```text
+List values that scans of models have for one label key
+
+Usage: scm airs supplychain model-scan-label-values list [OPTIONS] --label-key <NAME>
+
+Options:
+      --label-key <NAME>  Name of the model scan label key
+      --name <NAME>       Show only items with exactly this name
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet             Print only data and errors, not status messages
+      --search <TEXT>     Show only items that partly match this text
+      --debug             Write a redacted debug trace to a private file and print its path
+      --limit <N>         Show at most this many items in total [default: 100]
+      --all               Show every item, however many there are
+      --tenant <NAME>     Use this registered tenant for this command
+      --offset <N>        Skip this many items first
+  -h, --help              Print help
+```
+
+## `scm airs supplychain model-groups`
+
+```text
+Security groups for models, each with the rules for one source
+
+Usage: scm airs supplychain model-groups [OPTIONS] <COMMAND>
+
+Commands:
+  list    List security groups for models, each with the rules for one source [alias: ls]
+  get     Show one security group
+  create  Create one security group
+  update  Change the given fields of one security group
+  delete  Delete one security group [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A security group is for models from one source. A group for models from several sources and for skills is a supply chain group, in `groups`.
+```
+
+## `scm airs supplychain model-groups list`
+
+```text
+List security groups for models, each with the rules for one source
+
+Usage: scm airs supplychain model-groups list [OPTIONS]
+
+Options:
+      --source-type <SOURCE>    Show only groups for models from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --enabled-rule <RULE_ID>  Show only groups that have the rule with this ID switched on; can be repeated
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>             Show only items with exactly this name
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --search <TEXT>           Show only items that partly match this text
+      --limit <N>               Show at most this many items in total [default: 100]
+      --tenant <NAME>           Use this registered tenant for this command
+      --all                     Show every item, however many there are
+      --offset <N>              Skip this many items first
+  -h, --help                    Print help
+
+A security group is for models from one source. A group for models from several sources and for skills is a supply chain group, in `groups`.
+```
+
+## `scm airs supplychain model-groups get`
+
+```text
+Show one security group
+
+Usage: scm airs supplychain model-groups get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-groups create`
+
+```text
+Create one security group
+
+Usage: scm airs supplychain model-groups create [OPTIONS]
+
+Options:
+      --file <PATH>          Read the input from this file, or from standard input with `-`
+      --dry-run              Show what would change without changing anything
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>          Give the item this name
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --description <TEXT>   What it is for
+      --source-type <VALUE>  Where the models come from [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+A file can also have the settings of its rules, as `rule_configurations`: the ID of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. The service does not show them with the group, so there is no `export` and no `import`. `model-rule-instances` shows and changes them.
+```
+
+## `scm airs supplychain model-groups update`
+
+```text
+Change the given fields of one security group
+
+Usage: scm airs supplychain model-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What it is for
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+Only `create` can set the source type. The settings of the rules are changed with `model-rule-instances`.
+```
+
+## `scm airs supplychain model-groups delete`
+
+```text
+Delete one security group
+
+Usage: scm airs supplychain model-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service only marks the security group as deleted, which may take a while. `get` with its ID still shows it.
+```
+
+## `scm airs supplychain model-rule-instances`
+
+```text
+Rule instances for models, each with the settings of one rule in a security group
+
+Usage: scm airs supplychain model-rule-instances [OPTIONS] <COMMAND>
+
+Commands:
+  list    List rule instances for models, each with the settings of one rule in a security group [alias: ls]
+  get     Show one rule instance
+  update  Change the given fields of one rule instance
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain model-rule-instances list`
+
+```text
+List rule instances for models, each with the settings of one rule in a security group
+
+Usage: scm airs supplychain model-rule-instances list [OPTIONS] --model-group <NAME_OR_ID>
+
+Options:
+      --model-group <NAME_OR_ID>  Name or ID of the security group
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --rule-id <RULE_ID>         Show only what the group has for the vendor's rule with this ID
+      --quiet                     Print only data and errors, not status messages
+      --state <STATE>             Show only rules in this state [possible values: DISABLED, ALLOWING, BLOCKING]
+      --custom <BOOLEAN>          Show only custom rules, or with `false` only those of the vendor [possible values: true, false]
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --search <TEXT>             Show only items that partly match this text
+      --tenant <NAME>             Use this registered tenant for this command
+      --limit <N>                 Show at most this many items in total [default: 100]
+      --all                       Show every item, however many there are
+      --offset <N>                Skip this many items first
+  -h, --help                      Print help
+```
+
+## `scm airs supplychain model-rule-instances get`
+
+```text
+Show one rule instance
+
+Usage: scm airs supplychain model-rule-instances get [OPTIONS] --model-group <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --model-group <NAME_OR_ID>  Name or ID of the security group
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                     Print only data and errors, not status messages
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>             Use this registered tenant for this command
+  -h, --help                      Print help
+```
+
+## `scm airs supplychain model-rule-instances update`
+
+```text
+Change the given fields of one rule instance
+
+Usage: scm airs supplychain model-rule-instances update [OPTIONS] --model-group <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --model-group <NAME_OR_ID>  Name or ID of the security group
+      --dry-run                   Show what would change without changing anything
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                     Print only data and errors, not status messages
+      --state <VALUE>             What happens if a model fails the rule [possible values: DISABLED, ALLOWING, BLOCKING]
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --file <PATH>               Read the input from this file, or from standard input with `-`
+      --tenant <NAME>             Use this registered tenant for this command
+  -h, --help                      Print help
+
+A file can have the `state` and the `field_values`, which are lists of texts with names such as `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `rules get` shows which lists a rule of the vendor takes.
+```
+
+## `scm airs supplychain pypi-auth`
+
+```text
+Ask for the address of the vendor's Python package index, with a credential in it
+
+Usage: scm airs supplychain pypi-auth [OPTIONS] --secret-output <PATH>
+
+Options:
+      --secret-output <PATH>  Write the secret, which is shown only once, to this new file that only you can read
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+The file has only the address, with a user name and a token in it. Whoever has it can use the index in your place until it expires, so keep it off a command line, and delete the file afterwards. The time when it expires is in UTC, unless it says otherwise.
+
+uv and pip take the address from the environment:
+
+  UV_INDEX="$(cat <file>)" uv pip install <package>
+  PIP_INDEX_URL="$(cat <file>)" pip install --only-binary :all: <package>
+
+Keep `--only-binary :all:`: to build a package, pip can start another pip with the address on its command line.
+```
+
+## `scm airs supplychain install`
+
+```text
+Install the vendor's Python package for model scans with `uv`
+
+Usage: scm airs supplychain install [OPTIONS]
+
+Options:
+      --dir <PATH>       Make this new folder for the project [default: model-security]
+      --extras <EXTRA>   Install what models from this source need; can be repeated [default: all] [possible values: all, aws, gcp, azure, artifactory, gitlab]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This makes a new project with `model-security-client` in it, and starts `uv` there, which has to be in your PATH. `uv` makes the environment `.venv` with Python 3.11 or 3.12, and downloads that Python if this machine has none.
+
+`uv` gets a new address of the vendor's package index in its environment. The credential in it is on no command line and in no file. The package itself only comes from that index. What it needs comes from there too, or from PyPI if it is not there.
+
+Your own settings for where `uv` and pip find packages, such as `UV_DEFAULT_INDEX`, do not apply, because they could send the credential or the search for the package elsewhere. If you need them, use `pypi-auth`. Packages that would have to be built are refused, because their code could read the credential.
+
+Of your variables for `uv`, only those for the cache, Python, the timeout and certificates apply: UV_CACHE_DIR, UV_PYTHON_DOWNLOADS, UV_PYTHON_INSTALL_DIR, UV_HTTP_TIMEOUT, UV_NATIVE_TLS and UV_SYSTEM_CERTS. With `UV_PYTHON_DOWNLOADS=never`, `uv` downloads no Python.
 ```
 
 ## `scm airs supplychain agentguard-scans`
@@ -10431,7 +10426,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI model security are in `model-security rules`.
+The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI model security are in `rules`.
 ```
 
 ## `scm airs supplychain agentguard-rules list`
@@ -10452,7 +10447,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI model security are in `model-security rules`.
+The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI model security are in `rules`.
 ```
 
 ## `scm airs supplychain agentguard-stats`

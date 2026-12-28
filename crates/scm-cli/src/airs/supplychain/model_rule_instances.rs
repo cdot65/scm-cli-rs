@@ -1,4 +1,4 @@
-//! `scm airs model-security rule-instances`: the settings of each rule in a security group. The service makes
+//! `scm airs supplychain model-rule-instances`: the settings of each rule in a security group. The service makes
 //! and deletes them with the group.
 
 use clap::Arg;
@@ -7,7 +7,7 @@ use scm_sdk::airs::model_security::{
     ModelSecurityGroupsClient, ModelSecurityRuleInstanceListOptions,
 };
 
-use super::groups::groups;
+use super::model_groups::model_groups;
 use super::settings::{self, STATES, rule_id};
 use super::{HOST, PAGE, connect, known};
 use crate::airs::goes_on;
@@ -17,18 +17,18 @@ use crate::resource::{Field, IdForm, Identity, Names, Resource};
 /// The client, and the ID of the group.
 type InGroup = (ModelSecurityGroupsClient, String);
 
-pub(super) fn rule_instances() -> Resource<InGroup> {
+pub(super) fn model_rule_instances() -> Resource<InGroup> {
     Resource::new(
         Names {
-            name: "rule-instances",
+            name: "model-rule-instances",
             one: "rule instance",
-            about: "Rule instances, each with the settings of one rule in a security group",
+            about: "Rule instances for models, each with the settings of one rule in a security group",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
         HOST,
         |client| Ok((connect(client)?.security_groups(), String::new())),
     )
-    .parent("group", groups(), |(client, _), group| Ok((client, group)))
+    .parent("model-group", model_groups(), |(client, _), group| Ok((client, group)))
     .parent_id_at("/security_group_uuid")
     .fields([
         // One of a custom rule has nothing in the first place.

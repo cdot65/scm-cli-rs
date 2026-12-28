@@ -1,28 +1,30 @@
-//! `scm airs model-security scan-evaluations`: what each rule said about a scanned model.
+//! `scm airs supplychain model-scan-evaluations`: what each rule said about a scanned model.
 
 use clap::Arg;
 use scm_sdk::airs::model_security::{ModelSecurityEvaluationListOptions, ModelSecurityScansClient};
 
-use super::scans::scans;
+use super::model_scans::model_scans;
 use super::{HOST, PAGE, connect, id_of_filter, known};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 
-pub(in crate::airs) const RESULTS: [&str; 4] = ["PASSED", "FAILED", "ERROR", "SKIPPED"];
+pub(super) const RESULTS: [&str; 4] = ["PASSED", "FAILED", "ERROR", "SKIPPED"];
 
-pub(super) fn scan_evaluations() -> Resource<(ModelSecurityScansClient, String)> {
+pub(super) fn model_scan_evaluations() -> Resource<(ModelSecurityScansClient, String)> {
     Resource::new(
         Names {
-            name: "scan-evaluations",
-            one: "scan evaluation",
+            name: "model-scan-evaluations",
+            one: "model scan evaluation",
             about: "What each rule said in a scan of a model",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
         HOST,
         |client| Ok((connect(client)?.scans(), String::new())),
     )
-    .parent_only_to_list("scan-id", scans(), |(client, _), scan| Ok((client, scan)))
+    .parent_only_to_list("model-scan-id", model_scans(), |(client, _), scan| {
+        Ok((client, scan))
+    })
     .fields([
         Field::read_only("rule-name").heading("Rule").in_list(),
         Field::read_only("result").in_list(),

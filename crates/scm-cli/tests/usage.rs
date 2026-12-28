@@ -106,12 +106,11 @@ fn help_marks_no_area_of_airs_as_not_available() {
     assert_eq!(output.code(), Some(0));
     assert!(!stdout.contains("not available yet"), "{stdout}");
     for line in [
-        "  runtime         Runtime security\n",
-        "  gateway         AI Gateway\n",
-        "  redteam         AI Red Teaming\n",
-        "  model-security  AI model security for models; for skills it is in `supplychain`\n",
-        "  supplychain     Security of AI skills: their scans, the groups with the rules, and what may pass\n",
-        "  workspaces      Workspaces\n",
+        "  runtime      Runtime security\n",
+        "  gateway      AI Gateway\n",
+        "  redteam      AI Red Teaming\n",
+        "  supplychain  Security of AI models and skills: their scans, the groups with the rules, and what may pass\n",
+        "  workspaces   Workspaces\n",
     ] {
         assert!(stdout.contains(line), "{stdout}");
     }
@@ -663,47 +662,47 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["model-security", "scans", "evaluations", "x"],
-            &["`scm airs model-security scan-evaluations list --scan-id`"],
+            &["`scm airs supplychain model-scan-evaluations list --model-scan-id`"],
         ),
         (
             &["model-security", "scans", "evaluation", "x"],
-            &["`scm airs model-security scan-evaluations get`"],
+            &["`scm airs supplychain model-scan-evaluations get`"],
         ),
         (
             &["model-security", "scans", "violations", "x"],
-            &["`scm airs model-security scan-violations list --scan-id`"],
+            &["`scm airs supplychain model-scan-violations list --model-scan-id`"],
         ),
         (
             &["model-security", "scans", "violation", "x"],
-            &["`scm airs model-security scan-violations get`"],
+            &["`scm airs supplychain model-scan-violations get`"],
         ),
         (
             &["model-security", "scans", "files", "x"],
-            &["`scm airs model-security scan-files list --scan-id`"],
+            &["`scm airs supplychain model-scan-files list --model-scan-id`"],
         ),
         (
             &["model-security", "labels", "add", "x"],
-            &["`scm airs model-security scans label`"],
+            &["`scm airs supplychain model-scans label`"],
         ),
         (
             &["model-security", "labels", "set", "x"],
-            &["`scm airs model-security scans replace-labels`"],
+            &["`scm airs supplychain model-scans replace-labels`"],
         ),
         (
             &["model-security", "labels", "delete", "x"],
-            &["`scm airs model-security scans unlabel`"],
+            &["`scm airs supplychain model-scans unlabel`"],
         ),
         (
             &["model-security", "labels", "rm", "x"],
-            &["`scm airs model-security scans unlabel`"],
+            &["`scm airs supplychain model-scans unlabel`"],
         ),
         (
             &["model-security", "labels", "keys", "x"],
-            &["`scm airs model-security scan-label-keys list`"],
+            &["`scm airs supplychain model-scan-label-keys list`"],
         ),
         (
             &["model-security", "labels", "values", "x"],
-            &["`scm airs model-security scan-label-values list --label-key`"],
+            &["`scm airs supplychain model-scan-label-values list --label-key`"],
         ),
         (
             &["model-security", "artifact-scans", "evaluations", "x"],
@@ -715,15 +714,15 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["model-security", "models", "versions", "x"],
-            &["`scm airs model-security model-versions list --model`"],
+            &["`scm airs supplychain model-versions list --model`"],
         ),
         (
             &["model-security", "models", "version", "x"],
-            &["`scm airs model-security model-versions get`"],
+            &["`scm airs supplychain model-versions get`"],
         ),
         (
             &["model-security", "models", "files", "x"],
-            &["`scm airs model-security model-version-files list --model-version-id`"],
+            &["`scm airs supplychain model-version-files list --model-version-id`"],
         ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),

@@ -1,4 +1,4 @@
-//! `scm airs model-security install`: starts `uv`, which gets the address of the vendor's package index in its
+//! `scm airs supplychain install`: starts `uv`, which gets the address of the vendor's package index in its
 //! environment. A script stands in for `uv`, so nothing is ever installed.
 
 use std::fs;
@@ -70,7 +70,7 @@ impl Dock {
     }
 
     fn runner<'a>(&'a self, words: &str) -> scm_cli_test_harness::Runner<'a> {
-        let words = format!("airs model-security install {words}");
+        let words = format!("airs supplychain install {words}");
         let words: Vec<&str> = words.split_whitespace().collect();
         self.world.runner(&words)
     }
@@ -330,7 +330,7 @@ fn a_folder_that_is_there_is_left_alone() {
         }
         let run = done(
             dock.world
-                .runner(&["airs", "model-security", "install", "--dir", ""])
+                .runner(&["airs", "supplychain", "install", "--dir", ""])
                 .run(),
         );
         assert!(failure(&run, 2).contains("--dir"));
@@ -419,7 +419,7 @@ fn without_an_address_uv_does_not_start_and_no_folder_is_left() {
     let path = world.sandbox.root().join("bin");
     let request = Expect::get(PATH).bearer(&world.tenant.access_token);
     world.fixture.expect(request, Reply::stall());
-    let runner = world.runner(&["airs", "model-security", "install", "--dir", "berth"]);
+    let runner = world.runner(&["airs", "supplychain", "install", "--dir", "berth"]);
     let running = done(runner.env("PATH", path).start());
     done(world.fixture.wait_for_requests(2, Duration::from_secs(20)));
     done(running.signal(Signal::Interrupt));
@@ -574,7 +574,8 @@ fn help_says_what_uv_does() {
 #[test]
 fn the_old_flag_says_why_it_is_gone() {
     let world = world(0);
-    let error = failure(&run(&world, "install --fetch-uv"), 2);
+    let old = ["airs", "model-security", "install", "--fetch-uv"];
+    let error = failure(&done(world.runner(&old).run()), 2);
     assert!(error.contains("does not download"), "{error}");
     world.done();
 }

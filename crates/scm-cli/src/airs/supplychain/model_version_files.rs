@@ -1,4 +1,4 @@
-//! `scm airs model-security model-version-files`: the files of a model version, each with its latest result.
+//! `scm airs supplychain model-version-files`: the files of a model version, each with its latest result.
 
 use scm_sdk::airs::model_security::{
     ModelSecurityModelVersionFileListOptions, ModelSecurityModelsClient,

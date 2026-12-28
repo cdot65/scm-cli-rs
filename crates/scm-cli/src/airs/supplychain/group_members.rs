@@ -15,9 +15,9 @@ use super::groups::{
     OF_SKILLS, as_json, check_others, check_texts, groups, is_member, is_skill, members_after,
     members_of, prepare_member,
 };
+use super::settings::{self, RULES};
 use super::skills::SKILL;
 use super::{HOST, SOURCES, WORKSPACE, connect};
-use crate::airs::model_security::settings::{self, RULES};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::resource::{Failure, Field, Found, IdForm, Identity, Names, Need, Resource};

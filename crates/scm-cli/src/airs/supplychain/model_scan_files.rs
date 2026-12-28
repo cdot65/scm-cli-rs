@@ -1,10 +1,10 @@
-//! `scm airs model-security scan-files`: the files and directories of a scanned model.
+//! `scm airs supplychain model-scan-files`: the files and directories of a scanned model.
 
 use clap::builder::NonEmptyStringValueParser;
 use clap::{Arg, ArgAction};
 use scm_sdk::airs::model_security::{ModelSecurityFileListOptions, ModelSecurityScansClient};
 
-use super::scans::scans;
+use super::model_scans::model_scans;
 use super::{HOST, connect, known};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
@@ -13,18 +13,18 @@ use crate::resource::{Field, IdForm, Identity, Names, Resource};
 /// How many files to ask for at once. The service takes more here than for any other list.
 const PAGE: u32 = 1000;
 
-pub(super) fn scan_files() -> Resource<(ModelSecurityScansClient, String)> {
+pub(super) fn model_scan_files() -> Resource<(ModelSecurityScansClient, String)> {
     Resource::new(
         Names {
-            name: "scan-files",
-            one: "scan file",
+            name: "model-scan-files",
+            one: "model scan file",
             about: "Files and directories of a scanned model",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
         HOST,
         |client| Ok((connect(client)?.scans(), String::new())),
     )
-    .parent("scan-id", scans(), |(client, _), scan| Ok((client, scan)))
+    .parent("model-scan-id", model_scans(), |(client, _), scan| Ok((client, scan)))
     .fields([
         Field::read_only("path").in_list(),
         Field::read_only("type").in_list(),

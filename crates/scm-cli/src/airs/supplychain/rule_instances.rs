@@ -15,9 +15,9 @@ use serde_json::{Value, json};
 
 use super::group_members::TYPES;
 use super::groups::{as_json, groups};
+use super::settings::{self, STATES, rule_id};
 use super::{HOST, PAGE, WORKSPACE, connect, known};
 use crate::airs::goes_on;
-use crate::airs::model_security::settings::{self, STATES, rule_id};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::resource::{Failure, Field, Found, IdForm, Identity, Names, Need, Resource};
@@ -67,7 +67,7 @@ pub(super) fn rule_instances() -> Resource<InGroup> {
     .update_note(
         "A file can have the `state` and the `field_values`, which are lists of texts with names such as \
          `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. \
-         `model-security rules get` shows which lists a rule of the vendor takes.",
+         `rules get` shows which lists a rule of the vendor takes.",
     )
     .filters([
         Arg::new("rule-id")

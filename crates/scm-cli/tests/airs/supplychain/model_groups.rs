@@ -1,4 +1,4 @@
-//! `scm airs model-security groups`: the security groups for models.
+//! `scm airs supplychain model-groups`: the security groups for models.
 
 use std::fs;
 
@@ -48,13 +48,13 @@ fn every_page_is_read() {
         .collect();
     world.expect(page(PATH, 0), 200, answer(&all[..100], 101));
     world.expect(page(PATH, 100), 200, answer(&all[100..], 101));
-    let shown = data(&run(&world, "groups list --all --output json"));
+    let shown = data(&run(&world, "model-groups list --all --output json"));
     assert_eq!(shown, json!(all));
     // Without a total, only an empty page ends the list.
     world.expect(page(PATH, 0), 200, answer(&all[..2], Value::Null));
     let rest = json!({"pagination": {}, "security_groups": []});
     world.expect(page(PATH, 2), 200, rest);
-    let shown = data(&run(&world, "groups list --all --output json"));
+    let shown = data(&run(&world, "model-groups list --all --output json"));
     assert_eq!(shown, json!(all[..2]));
     // The SDK sets the header for other products, and this one does not take it.
     for request in world.fixture.requests() {
@@ -75,7 +75,7 @@ fn a_list_that_does_not_add_up_is_an_error() {
     ] {
         let world = world(1);
         world.expect(page(PATH, 0), 200, wrong);
-        failure(&run(&world, "groups list"), 1);
+        failure(&run(&world, "model-groups list"), 1);
         world.done();
     }
 }
@@ -87,7 +87,10 @@ fn a_list_that_ends_before_an_earlier_total_is_an_error() {
     let all: Vec<Value> = (0..100)
         .map(|number| group(number, &format!("berth-{number}")))
         .collect();
-    for words in ["groups list --all --output json", "groups get quay"] {
+    for words in [
+        "model-groups list --all --output json",
+        "model-groups get quay",
+    ] {
         world.expect(page(PATH, 0), 200, answer(&all, 101));
         world.expect(page(PATH, 100), 200, answer(&[], Value::Null));
         let error = failure(&run(&world, words), 1);
@@ -106,7 +109,7 @@ fn a_filter_of_the_service_takes_several_values() {
         .query("enabled_rules", uuid(8));
     world.expect(request, 200, answer(&[], 0));
     let words = format!(
-        "groups list --output json --source-type S3 --source-type HUGGING_FACE --enabled-rule {} \
+        "model-groups list --output json --source-type S3 --source-type HUGGING_FACE --enabled-rule {} \
          --enabled-rule {}",
         uuid(7),
         uuid(8)
@@ -114,14 +117,14 @@ fn a_filter_of_the_service_takes_several_values() {
     assert_eq!(data(&run(&world, &words)), json!([]));
     let request = page(PATH, 0).query("source_types", "GCS");
     world.expect(request, 200, answer(&[], 0));
-    let words = "groups list --output json --source-type GCS";
+    let words = "model-groups list --output json --source-type GCS";
     assert_eq!(data(&run(&world, words)), json!([]));
     for wrong in [
         "--source-type s3cret",
         "--source-type S3,GCS",
         "--enabled-rule s3cret",
     ] {
-        let error = failure(&run(&world, &format!("groups list {wrong}")), 2);
+        let error = failure(&run(&world, &format!("model-groups list {wrong}")), 2);
         assert!(!error.contains("s3cret"), "{error}");
         let flag = wrong.split(' ').next().unwrap();
         assert!(
@@ -129,7 +132,7 @@ fn a_filter_of_the_service_takes_several_values() {
             "{error}"
         );
     }
-    let help = help(&world, "groups list");
+    let help = help(&world, "model-groups list");
     assert_eq!(help.matches("can be repeated").count(), 2, "{help}");
     world.done();
 }
@@ -138,13 +141,13 @@ fn a_filter_of_the_service_takes_several_values() {
 fn people_see_where_the_models_come_from_and_the_state() {
     let world = world(2);
     world.expect(page(PATH, 0), 200, answer(&[group(1, "quay")], 1));
-    let table = run(&world, "groups list --output table");
+    let table = run(&world, "model-groups list --output table");
     let table = table.stdout_text();
     for text in ["quay", &uuid(1), "Arrivals by sea", "S3", "ACTIVE"] {
         assert!(table.contains(text), "{table}");
     }
     expect_found(&world, &group(1, "quay"));
-    let shown = run(&world, "groups get quay");
+    let shown = run(&world, "model-groups get quay");
     let shown = shown.stdout_text();
     for text in ["Artifact type", "2026-12-01"] {
         assert!(shown.contains(text), "{shown}");
@@ -169,7 +172,7 @@ fn create_sends_the_rule_settings_of_a_file() {
         },
     });
     let content = file(&world, &definition);
-    let words = format!("groups create --file {content} --output json");
+    let words = format!("model-groups create --file {content} --output json");
     let dry = run(&world, &format!("{words} --dry-run"));
     assert_eq!(data(&dry), definition);
     world.expect(Expect::post(PATH).json(definition), 201, group(1, "quay"));
@@ -182,10 +185,11 @@ fn create_takes_flags() {
     let world = world(2);
     let sent = json!({"name": "quay", "source_type": "ALL", "description": "Arrivals"});
     world.expect(Expect::post(PATH).json(sent), 201, group(1, "quay"));
-    let words = "groups create --name quay --source-type ALL --description Arrivals --output json";
+    let words =
+        "model-groups create --name quay --source-type ALL --description Arrivals --output json";
     assert_eq!(data(&run(&world, words)), group(1, "quay"));
     // A dry run shows what is sent, also without a description.
-    let words = "groups create --name quay --source-type ALL --output json";
+    let words = "model-groups create --name quay --source-type ALL --output json";
     let sent = data(&run(&world, &format!("{words} --dry-run")));
     assert_eq!(
         sent,
@@ -193,7 +197,7 @@ fn create_takes_flags() {
     );
     world.expect(Expect::post(PATH).json(sent), 201, group(1, "quay"));
     assert_eq!(data(&run(&world, words)), group(1, "quay"));
-    let error = failure(&run(&world, "groups create --name quay"), 2);
+    let error = failure(&run(&world, "model-groups create --name quay"), 2);
     assert!(error.contains("--source-type"), "{error}");
     world.done();
 }
@@ -244,7 +248,7 @@ fn a_definition_that_the_service_would_not_take_as_meant_is_refused() {
     ] {
         let content = file(&world, &definition);
         for more in ["", " --dry-run"] {
-            let words = format!("groups create --file {content}{more}");
+            let words = format!("model-groups create --file {content}{more}");
             let error = failure(&run(&world, &words), 1);
             assert!(error.contains(named), "{named}: {error}");
             assert!(!error.contains("s3cret"), "{error}");
@@ -276,7 +280,7 @@ fn an_update_of_one_field_sends_the_other_one_unchanged() {
         ),
     ] {
         let world = world(2);
-        let words = format!("groups update quay {words} --output json");
+        let words = format!("model-groups update quay {words} --output json");
         expect_found(&world, &there);
         let dry = data(&run(&world, &format!("{words} --dry-run")));
         for field in ["name", "description"] {
@@ -293,18 +297,18 @@ fn an_update_of_one_field_sends_the_other_one_unchanged() {
 fn only_create_can_set_the_source_and_the_rules() {
     let world = world(0);
     for flag in ["--source-type S3", "--file x.json"] {
-        let error = failure(&run(&world, &format!("groups update quay {flag}")), 2);
+        let error = failure(&run(&world, &format!("model-groups update quay {flag}")), 2);
         assert!(error.contains("unexpected argument"), "{error}");
     }
-    let create = help(&world, "groups create");
+    let create = help(&world, "model-groups create");
     assert!(create.contains("`rule_configurations`"), "{create}");
     assert!(create.contains("no `export` and no `import`"), "{create}");
-    assert!(create.contains("`rule-instances`"), "{create}");
-    let update = help(&world, "groups update");
+    assert!(create.contains("`model-rule-instances`"), "{create}");
+    let update = help(&world, "model-groups update");
     assert!(update.contains("Only `create`"), "{update}");
-    assert!(update.contains("`rule-instances`"), "{update}");
+    assert!(update.contains("`model-rule-instances`"), "{update}");
     for verb in ["export", "import", "replace"] {
-        let error = failure(&run(&world, &format!("groups {verb}")), 2);
+        let error = failure(&run(&world, &format!("model-groups {verb}")), 2);
         assert!(error.contains("unknown command"), "{error}");
     }
     world.done();
@@ -317,7 +321,7 @@ fn a_deleted_group_can_still_be_read() {
     world.expect(page(PATH, 0), 200, answer(&[group(1, "quay")], 1));
     let delete = Expect::delete(one(1)).bearer(&world.tenant.access_token);
     world.fixture.expect(delete, Reply::empty(204));
-    let deleted = run(&world, "groups delete quay --force");
+    let deleted = run(&world, "model-groups delete quay --force");
     assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
     let status = deleted.stderr_text();
     assert!(
@@ -329,7 +333,10 @@ fn a_deleted_group_can_still_be_read() {
     gone["is_tombstone"] = true.into();
     world.expect(Expect::get(one(1)), 200, gone.clone());
     world.expect(page(PATH, 0), 200, answer(&[], 0));
-    let read = run(&world, &format!("groups get {} --output json", uuid(1)));
+    let read = run(
+        &world,
+        &format!("model-groups get {} --output json", uuid(1)),
+    );
     assert_eq!(data(&read), gone);
     assert!(read.stderr_text().contains("is marked as deleted"));
     world.done();

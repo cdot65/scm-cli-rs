@@ -2,8 +2,8 @@
 //! chain group. The service takes a map of them, and `scm` sends one.
 
 use super::groups::{GROUP, convoy, expect_listed, file, one};
+use super::rules::rule;
 use super::*;
-use crate::model_security::rules::rule;
 
 fn path() -> String {
     format!("{}/rule-instances", one(GROUP))
@@ -276,8 +276,5 @@ fn the_service_makes_and_deletes_them_with_the_members() {
 #[test]
 fn help_names_the_area_of_the_rules() {
     let help = help(&world(0), "rule-instances update");
-    assert!(
-        help.contains("`model-security rules get` shows which lists"),
-        "{help}"
-    );
+    assert!(help.contains("`rules get` shows which lists"), "{help}");
 }

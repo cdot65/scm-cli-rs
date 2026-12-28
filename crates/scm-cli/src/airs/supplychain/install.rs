@@ -1,4 +1,4 @@
-//! `scm airs model-security install`: installs the vendor's Python package with `uv`, from the vendor's index.
+//! `scm airs supplychain install`: installs the vendor's Python package with `uv`, from the vendor's index.
 //!
 //! `scm` writes a new project, and `uv` resolves and installs it. The address of the index, with its credential,
 //! is only in the environment of `uv`. The project names the index without it.
@@ -180,8 +180,8 @@ fn definition(package: &str, index: &PackageIndex) -> Result<String, Error> {
     // It has only ASCII characters that can be seen, for which a text in JSON is one in TOML too.
     let address = serde_json::Value::from(address);
     Ok(format!(
-        "# Made by `scm airs model-security install`. The index needs a credential, which is not saved here:\n\
-         # `scm airs model-security pypi-auth` gives another one.\n\
+        "# Made by `scm airs supplychain install`. The index needs a credential, which is not saved here:\n\
+         # `scm airs supplychain pypi-auth` gives another one.\n\
          [project]\n\
          name = \"model-security-environment\"\n\
          version = \"0\"\n\

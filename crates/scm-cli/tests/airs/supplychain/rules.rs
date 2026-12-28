@@ -1,4 +1,4 @@
-//! `scm airs model-security rules`: the rules for models and those for skills, which the service lists apart.
+//! `scm airs supplychain rules`: the rules for models and those for skills, which the service lists apart.
 
 use super::*;
 

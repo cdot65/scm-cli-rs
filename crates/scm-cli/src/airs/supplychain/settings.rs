@@ -6,12 +6,12 @@ use crate::error::Error;
 use crate::resource::IdForm;
 
 /// Where a new group has the settings of its rules.
-pub(in crate::airs) const RULES: &str = "rule_configurations";
+pub(super) const RULES: &str = "rule_configurations";
 
 /// What a change of a rule instance takes.
 const CHANGED: [&str; 2] = ["state", "field_values"];
 
-pub(in crate::airs) const STATES: [&str; 3] = ["DISABLED", "ALLOWING", "BLOCKING"];
+pub(super) const STATES: [&str; 3] = ["DISABLED", "ALLOWING", "BLOCKING"];
 
 /// The values that a rule can have, each a list of texts. The descriptions in the vendor's documents leave the
 /// last one out, but their list of names has it.
@@ -25,7 +25,7 @@ const FIELD_VALUES: [&str; 6] = [
 ];
 
 /// Whether `rule` has nothing that the service would not know.
-pub(in crate::airs) fn is_known(rule: &Value) -> bool {
+pub(super) fn is_known(rule: &Value) -> bool {
     let mut settings = rule.as_object().into_iter().flatten();
     settings.all(|(key, value)| match key.as_str() {
         "state" => value.is_null() || value.as_str().is_some_and(|state| STATES.contains(&state)),
@@ -41,7 +41,7 @@ pub(in crate::airs) fn is_known(rule: &Value) -> bool {
 }
 
 /// What [`is_known`] accepts, for an error.
-pub(in crate::airs) fn known() -> String {
+pub(super) fn known() -> String {
     format!(
         "`state` ({}) and its `field_values`, which take only lists of texts, named {}",
         STATES.join(", "),
@@ -50,7 +50,7 @@ pub(in crate::airs) fn known() -> String {
 }
 
 /// Refuses settings of rules in a new group or member that would not count as they are meant.
-pub(in crate::airs) fn refuse_unknown_rules(body: &Value) -> Result<(), Error> {
+pub(super) fn refuse_unknown_rules(body: &Value) -> Result<(), Error> {
     let mut rules = body[RULES].as_object().into_iter().flatten();
     if rules.all(|(id, rule)| IdForm::Uuid.fits(id) && is_known(rule)) {
         return Ok(());
@@ -63,7 +63,7 @@ pub(in crate::airs) fn refuse_unknown_rules(body: &Value) -> Result<(), Error> {
 
 /// Completes a change with what the rule instance has, because nobody says whether the service keeps what is
 /// left out. If that is not known, or is something that the service may refuse or drop, nothing is sent.
-pub(in crate::airs) fn complete(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
+pub(super) fn complete(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
     refuse_others(body, &CHANGED, "rule instance")?;
     if let (Some(fields), Some(current)) = (body.as_object_mut(), current) {
         for field in CHANGED {
@@ -92,7 +92,7 @@ pub(in crate::airs) fn complete(body: &mut Value, current: Option<&Value>) -> Re
 }
 
 /// Refuses a field of `body` that is not one of those `taken` for `one`, such as `security group`.
-pub(in crate::airs) fn refuse_others(body: &Value, taken: &[&str], one: &str) -> Result<(), Error> {
+pub(super) fn refuse_others(body: &Value, taken: &[&str], one: &str) -> Result<(), Error> {
     let mut fields = body.as_object().into_iter().flat_map(|body| body.keys());
     let other = fields.find(|field| !taken.contains(&field.as_str()));
     other.map_or(Ok(()), |field| {
@@ -103,7 +103,7 @@ pub(in crate::airs) fn refuse_others(body: &Value, taken: &[&str], one: &str) ->
 }
 
 /// The value of a flag that takes the ID of a rule.
-pub(in crate::airs) fn rule_id(text: &str) -> Result<String, &'static str> {
+pub(super) fn rule_id(text: &str) -> Result<String, &'static str> {
     let is_id = IdForm::Uuid.fits(text);
     is_id.then(|| text.to_owned()).ok_or("not the ID of a rule")
 }

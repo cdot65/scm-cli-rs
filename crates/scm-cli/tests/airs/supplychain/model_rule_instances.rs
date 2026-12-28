@@ -1,4 +1,4 @@
-//! `scm airs model-security rule-instances`: the settings of each rule in a security group.
+//! `scm airs supplychain model-rule-instances`: the settings of each rule in a security group.
 
 use std::fs;
 
@@ -82,7 +82,7 @@ fn file(world: &World, content: &Value) -> String {
 /// The words that change the instance 5 of the group `quay`.
 fn update(more: &str) -> String {
     format!(
-        "rule-instances update {} --group quay --output json {more}",
+        "model-rule-instances update {} --model-group quay --output json {more}",
         uuid(5)
     )
 }
@@ -95,7 +95,7 @@ fn every_page_is_read() {
     let answer = |items: &[Value]| listed("rule_instances", items, 101);
     world.expect(page(&path(), 0), 200, answer(&all[..100]));
     world.expect(page(&path(), 100), 200, answer(&all[100..]));
-    let words = "rule-instances list --group quay --all --output json";
+    let words = "model-rule-instances list --model-group quay --all --output json";
     assert_eq!(data(&run(&world, words)), json!(all));
     world.done();
 }
@@ -110,7 +110,10 @@ fn people_see_the_name_of_a_custom_rule_too() {
         world.expect(page(&path(), 0), 200, listed("rule_instances", &both, 2));
     };
     expect_both();
-    let table = run(&world, "rule-instances list --group quay --output table");
+    let table = run(
+        &world,
+        "model-rule-instances list --model-group quay --output table",
+    );
     let table = table.stdout_text();
     let rows: Vec<&str> = table.lines().collect();
     assert_eq!(rows.len(), 3, "{table}");
@@ -120,11 +123,11 @@ fn people_see_the_name_of_a_custom_rule_too() {
         }
     }
     expect_both();
-    let words = "rule-instances list --group quay --search ballast --output json";
+    let words = "model-rule-instances list --model-group quay --search ballast --output json";
     assert_eq!(data(&run(&world, words)), json!(both[1..]));
 
     expect_found(&world, &both[1]);
-    let words = format!("rule-instances get {} --group quay", uuid(6));
+    let words = format!("model-rule-instances get {} --model-group quay", uuid(6));
     let shown = run(&world, &words);
     let shown = shown.stdout_text();
     for text in ["ballast", &uuid(80), "approved_locations", "reef"] {
@@ -148,11 +151,11 @@ fn the_service_applies_the_filters() {
         expect_groups(&world, &[group(GROUP, "quay")]);
         let request = page(&path(), 0).query(query.0, query.1);
         world.expect(request, 200, listed("rule_instances", &[], 0));
-        let words = format!("rule-instances list --group quay --output json {flags}");
+        let words = format!("model-rule-instances list --model-group quay --output json {flags}");
         assert_eq!(data(&run(&world, &words)), json!([]));
     }
     for wrong in ["--rule-id s3cret", "--state s3cret", "--custom s3cret"] {
-        let words = format!("rule-instances list --group quay {wrong}");
+        let words = format!("model-rule-instances list --model-group quay {wrong}");
         let error = failure(&run(&world, &words), 2);
         assert!(!error.contains("s3cret"), "{error}");
     }
@@ -333,25 +336,25 @@ fn an_instance_that_cannot_be_sent_back_whole_is_not_changed() {
 
 #[test]
 fn an_unknown_or_ambiguous_group_is_an_error() {
-    let get = format!("rule-instances get {}", uuid(5));
-    let change = format!("rule-instances update {} --state DISABLED", uuid(5));
-    for words in ["rule-instances list", &get, &change] {
+    let get = format!("model-rule-instances get {}", uuid(5));
+    let change = format!("model-rule-instances update {} --state DISABLED", uuid(5));
+    for words in ["model-rule-instances list", &get, &change] {
         let world = world(2);
         expect_groups(&world, &[group(1, "quay"), group(2, "pier")]);
-        let error = failure(&run(&world, &format!("{words} --group s3cret")), 1);
-        let expected = "`--group`: there is no security group with that name or ID";
+        let error = failure(&run(&world, &format!("{words} --model-group s3cret")), 1);
+        let expected = "`--model-group`: there is no security group with that name or ID";
         assert!(error.contains(expected), "{error}");
         assert!(!error.contains("s3cret"), "{error}");
 
         expect_groups(&world, &[group(1, "quay"), group(2, "quay")]);
-        let error = failure(&run(&world, &format!("{words} --group quay")), 1);
-        assert!(error.contains("`--group`: 2 items match"), "{error}");
+        let error = failure(&run(&world, &format!("{words} --model-group quay")), 1);
+        assert!(error.contains("`--model-group`: 2 items match"), "{error}");
         for id in [uuid(1), uuid(2)] {
             assert!(error.contains(&id), "{error}");
         }
 
         let error = failure(&run(&world, words), 2);
-        assert!(error.contains("--group"), "{error}");
+        assert!(error.contains("--model-group"), "{error}");
         world.done();
     }
 }
@@ -365,11 +368,14 @@ fn nothing_is_changed_in_a_group_that_is_marked_as_deleted() {
     world.expect(Expect::get(format!("{GROUPS}/{id}")), 200, gone);
     expect_groups(&world, &[]);
     let words = format!(
-        "rule-instances update {} --group {id} --state BLOCKING --quiet",
+        "model-rule-instances update {} --model-group {id} --state BLOCKING --quiet",
         uuid(5)
     );
     let error = failure(&run(&world, &words), 1);
-    assert!(error.contains("`--group`: nothing changed"), "{error}");
+    assert!(
+        error.contains("`--model-group`: nothing changed"),
+        "{error}"
+    );
     assert!(error.contains("is marked as deleted"), "{error}");
     world.done();
 }
@@ -378,10 +384,10 @@ fn nothing_is_changed_in_a_group_that_is_marked_as_deleted() {
 fn the_service_makes_and_deletes_them_with_the_group() {
     let world = world(0);
     for verb in ["create", "delete", "replace", "export", "import"] {
-        let error = failure(&run(&world, &format!("rule-instances {verb}")), 2);
+        let error = failure(&run(&world, &format!("model-rule-instances {verb}")), 2);
         assert!(error.contains("unknown command"), "{error}");
     }
-    let help = help(&world, "rule-instances update");
+    let help = help(&world, "model-rule-instances update");
     for text in ["`field_values`", "`deny_orgs`", "`[]`"] {
         assert!(help.contains(text), "{help}");
     }
@@ -393,33 +399,23 @@ fn the_service_makes_and_deletes_them_with_the_group() {
 fn an_instance_is_found_by_its_id_only() {
     let world = world(1);
     expect_groups(&world, &[group(GROUP, "quay")]);
-    let error = failure(&run(&world, "rule-instances get s3cret --group quay"), 1);
+    let error = failure(
+        &run(&world, "model-rule-instances get s3cret --model-group quay"),
+        1,
+    );
     let expected = "there is no rule instance with that ID";
     assert!(error.contains(expected), "{error}");
     assert!(!error.contains("s3cret"), "{error}");
     world.done();
 }
 
+/// `rule-instances` has another kind of group in `--group`.
 #[test]
-fn the_old_flags_name_the_new_ones() {
+fn the_group_has_a_flag_of_its_own() {
     let world = world(0);
-    let (group, id) = (uuid(GROUP), uuid(5));
-    for (words, new) in [
-        (
-            format!("list {group} --security-rule-uuid {id}"),
-            "rule-instances list --rule-id`",
-        ),
-        (
-            format!("update {group} {id} --config s3cret"),
-            "rule-instances update --file`",
-        ),
-    ] {
-        let error = failure(&run(&world, &format!("rule-instances {words}")), 2);
-        assert!(error.contains(new), "{error}");
-        assert!(!error.contains("s3cret"), "{error}");
+    for words in ["list --group quay", "get x --group quay"] {
+        let error = failure(&run(&world, &format!("model-rule-instances {words}")), 2);
+        assert!(error.contains("--model-group"), "{error}");
     }
-    // The group was an argument.
-    let error = failure(&run(&world, &format!("rule-instances list {group}")), 2);
-    assert!(error.contains("--group <NAME_OR_ID>"), "{error}");
     world.done();
 }

@@ -1,4 +1,5 @@
-//! `scan-evaluations`, `scan-violations` and `scan-files` of `scm airs model-security`, which belong to a scan.
+//! `model-scan-evaluations`, `model-scan-violations` and `model-scan-files` of `scm airs supplychain`, which belong
+//! to a scan.
 
 use super::*;
 
@@ -60,7 +61,7 @@ fn files(skip: usize, limit: usize) -> Expect {
 }
 
 fn list(items: &str) -> String {
-    format!("{items} list --output json --scan-id {}", uuid(1))
+    format!("{items} list --output json --model-scan-id {}", uuid(1))
 }
 
 #[test]
@@ -68,7 +69,7 @@ fn the_evaluations_of_a_scan_are_listed_and_one_is_found_by_its_id() {
     let world = world(4);
     let path = format!("{SCANS}/{}/evaluations", uuid(1));
     let one = evaluation(11);
-    let words = list("scan-evaluations");
+    let words = list("model-scan-evaluations");
     expect_scan(&world, "BLOCKED");
     world.expect(
         page(&path, 0),
@@ -112,7 +113,7 @@ fn the_evaluations_of_a_scan_are_listed_and_one_is_found_by_its_id() {
         200,
         one.clone(),
     );
-    let get = format!("scan-evaluations get {} --output json", uuid(11));
+    let get = format!("model-scan-evaluations get {} --output json", uuid(11));
     assert_eq!(data(&run(&world, &get)), one);
     for filter in ["--result FINE", "--rule-instance-id watertight"] {
         let error = failure(&run(&world, &format!("{words} {filter}")), 2);
@@ -126,7 +127,7 @@ fn the_violations_of_a_scan_are_listed_and_one_is_found_by_its_id() {
     let world = world(3);
     let path = format!("{SCANS}/{}/rule-violations", uuid(1));
     let one = violation(21);
-    let words = list("scan-violations");
+    let words = list("model-scan-violations");
     expect_scan(&world, "BLOCKED");
     world.expect(
         page(&path, 0),
@@ -158,7 +159,7 @@ fn the_violations_of_a_scan_are_listed_and_one_is_found_by_its_id() {
         200,
         one.clone(),
     );
-    let get = format!("scan-violations get {} --output json", uuid(21));
+    let get = format!("model-scan-violations get {} --output json", uuid(21));
     assert_eq!(data(&run(&world, &get)), one);
     world.done();
 }
@@ -173,7 +174,7 @@ fn a_list_of_files_has_the_children_of_one_directory_or_all_below_it() {
     expect_scan(&world, "ALLOWED");
     let request = files(0, 100).query("recursive", "false");
     world.expect(request, 200, listed("files", &found, 2));
-    let words = list("scan-files");
+    let words = list("model-scan-files");
     assert_eq!(data(&run(&world, &words)), json!(found));
     expect_scan(&world, "ALLOWED");
     let request = files(0, 100)
@@ -189,7 +190,7 @@ fn a_list_of_files_has_the_children_of_one_directory_or_all_below_it() {
         200,
         listed("files", &found, 2),
     );
-    let table = run(&world, &list("scan-files").replace("json", "table"));
+    let table = run(&world, &list("model-scan-files").replace("json", "table"));
     for text in ["/bow", "DIRECTORY", "SUCCESS"] {
         assert!(
             table.stdout_text().contains(text),
@@ -197,9 +198,12 @@ fn a_list_of_files_has_the_children_of_one_directory_or_all_below_it() {
             table.stdout_text()
         );
     }
-    let error = failure(&run(&world, &format!("scan-files get {}", uuid(31))), 2);
+    let error = failure(
+        &run(&world, &format!("model-scan-files get {}", uuid(31))),
+        2,
+    );
     assert!(error.contains("unknown command"), "{error}");
-    let help = help(&world, "scan-files list");
+    let help = help(&world, "model-scan-files list");
     assert!(
         help.contains("without it, only what is directly in the path"),
         "{help}"
@@ -217,7 +221,7 @@ fn a_page_of_files_can_have_1000() {
     world.expect(request(1000), 200, listed("files", &found[1000..], 1001));
     let shown = data(&run(
         &world,
-        &format!("{} --recursive --all", list("scan-files")),
+        &format!("{} --recursive --all", list("model-scan-files")),
     ));
     assert_eq!(shown.as_array().map(Vec::len), Some(1001));
     world.done();
@@ -227,18 +231,18 @@ fn a_page_of_files_can_have_1000() {
 fn parts() -> [(&'static str, &'static str, &'static str, Value); 3] {
     [
         (
-            "scan-evaluations",
+            "model-scan-evaluations",
             "evaluations",
             "evaluations",
             evaluation(11),
         ),
         (
-            "scan-violations",
+            "model-scan-violations",
             "rule-violations",
             "violations",
             violation(21),
         ),
-        ("scan-files", "files", "files", file(31, "/a", "FILE")),
+        ("model-scan-files", "files", "files", file(31, "/a", "FILE")),
     ]
 }
 
@@ -247,7 +251,7 @@ fn first_page(items: &str, path: &str) -> Expect {
 }
 
 fn page_of(items: &str, path: &str, skip: usize, limit: usize) -> Expect {
-    if items == "scan-files" {
+    if items == "model-scan-files" {
         return files(skip, limit).query("recursive", "false");
     }
     page(&format!("{SCANS}/{}/{path}", uuid(1)), skip)
@@ -319,16 +323,19 @@ fn each_list_needs_a_scan_and_hides_what_the_uri_of_the_scan_has() {
     for (items, path, name, one) in parts() {
         let world = world(2);
         let error = failure(&run(&world, &format!("{items} list")), 2);
-        assert!(error.contains("`--scan-id <ID>`"), "{error}");
-        let error = failure(&run(&world, &format!("{items} list --scan-id kestrel")), 1);
+        assert!(error.contains("`--model-scan-id <ID>`"), "{error}");
+        let error = failure(
+            &run(&world, &format!("{items} list --model-scan-id kestrel")),
+            1,
+        );
         assert!(
-            error.contains("`--scan-id`: there is no scan with that ID"),
+            error.contains("`--model-scan-id`: there is no model scan with that ID"),
             "{error}"
         );
         world.expect(Expect::get(format!("{SCANS}/{}", uuid(1))), 404, json!({}));
         let error = failure(&run(&world, &list(items)), 1);
         assert!(
-            error.contains("`--scan-id`: there is no scan with that ID"),
+            error.contains("`--model-scan-id`: there is no model scan with that ID"),
             "{error}"
         );
 

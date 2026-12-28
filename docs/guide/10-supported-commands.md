@@ -256,39 +256,31 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 [All flags](../../docs-site/docs/commands/airs.md)
 
-### `scm airs model-security`
-
-| Command | What it is | Verbs |
-|---|---|---|
-| `scm airs model-security` | AI model security for models; for skills it is in `supplychain` | `pypi-auth`, `install` |
-| `scm airs model-security groups` | Security groups, each with the rules for models from one source | `list`, `get`, `create`, `update`, `delete` |
-| `scm airs model-security rule-instances` | Rule instances, each with the settings of one rule in a security group | `list`, `get`, `update` |
-| `scm airs model-security rules` | Rules for models and for skills, which the vendor makes | `list`, `get` |
-| `scm airs model-security scans` | Scans of models, which can be billed | `list`, `get`, `create`, `label`, `unlabel`, `replace-labels` |
-| `scm airs model-security scan-evaluations` | What each rule said in a scan of a model | `list`, `get` |
-| `scm airs model-security scan-violations` | What a scan found in a model that breaks a rule | `list`, `get` |
-| `scm airs model-security scan-files` | Files and directories of a scanned model | `list` |
-| `scm airs model-security scan-label-keys` | Keys of the labels that scans have | `list` |
-| `scm airs model-security scan-label-values` | Values that scans have for one label key | `list` |
-| `scm airs model-security models` | Scanned models, each with the latest outcome of its latest version | `list`, `get` |
-| `scm airs model-security model-versions` | Versions of a scanned model, each with its latest outcome | `list`, `get` |
-| `scm airs model-security model-version-files` | Files of a model version, each with the result of its latest scan | `list` |
-
-[All flags](../../docs-site/docs/commands/airs.md)
-
 ### `scm airs supplychain`
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm airs supplychain` | Security of AI skills: their scans, the groups with the rules, and what may pass | `scan` |
+| `scm airs supplychain` | Security of AI models and skills: their scans, the groups with the rules, and what may pass | `scan`, `pypi-auth`, `install` |
 | `scm airs supplychain skills` | Skills that were scanned, each with the outcome for its latest version | `list`, `get` |
 | `scm airs supplychain skill-scans` | Scans of skills, which can be billed | `list`, `get`, `create`, `lookup`, `upload-url` |
 | `scm airs supplychain skill-scan-evaluations` | What each rule said in a scan of a skill | `list` |
 | `scm airs supplychain skill-scan-violations` | What a scan found in a skill that breaks a rule | `list` |
+| `scm airs supplychain overrides` | Skill overrides, each of which allows one version of a skill whatever its scans find | `list`, `get`, `create`, `delete` |
 | `scm airs supplychain groups` | Supply chain groups, each with the rules for models from several sources and for skills | `list`, `get`, `create`, `update`, `delete` |
 | `scm airs supplychain group-members` | Members of a supply chain group, each with the rules for models from one source or for skills | `list`, `create`, `delete` |
 | `scm airs supplychain rule-instances` | Supply chain rule instances, each with the settings of one rule for a member of the group | `list`, `get`, `update` |
-| `scm airs supplychain overrides` | Skill overrides, each of which allows one version of a skill whatever its scans find | `list`, `get`, `create`, `delete` |
+| `scm airs supplychain rules` | Rules for models and for skills, which the vendor makes | `list`, `get` |
+| `scm airs supplychain models` | Scanned models, each with the latest outcome of its latest version | `list`, `get` |
+| `scm airs supplychain model-versions` | Versions of a scanned model, each with its latest outcome | `list`, `get` |
+| `scm airs supplychain model-version-files` | Files of a model version, each with the result of its latest scan | `list` |
+| `scm airs supplychain model-scans` | Scans of models, which can be billed | `list`, `get`, `create`, `label`, `unlabel`, `replace-labels` |
+| `scm airs supplychain model-scan-evaluations` | What each rule said in a scan of a model | `list`, `get` |
+| `scm airs supplychain model-scan-violations` | What a scan found in a model that breaks a rule | `list`, `get` |
+| `scm airs supplychain model-scan-files` | Files and directories of a scanned model | `list` |
+| `scm airs supplychain model-scan-label-keys` | Keys of the labels that scans of models have | `list` |
+| `scm airs supplychain model-scan-label-values` | Values that scans of models have for one label key | `list` |
+| `scm airs supplychain model-groups` | Security groups for models, each with the rules for one source | `list`, `get`, `create`, `update`, `delete` |
+| `scm airs supplychain model-rule-instances` | Rule instances for models, each with the settings of one rule in a security group | `list`, `get`, `update` |
 | `scm airs supplychain agentguard-scans` | Scans of AI skills by AgentGuard | `list` |
 | `scm airs supplychain agentguard-vulnerabilities` | What AgentGuard found in a skill | `list` |
 | `scm airs supplychain agentguard-rules` | The catalog of rules of AgentGuard | `list` |

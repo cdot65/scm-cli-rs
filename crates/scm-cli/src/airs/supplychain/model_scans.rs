@@ -1,4 +1,4 @@
-//! `scm airs model-security scans`: scans of models. Only the labels of one can change, and nothing deletes one.
+//! `scm airs supplychain model-scans`: scans of models. Only the labels of one can change, and nothing deletes one.
 
 use clap::{Arg, ArgAction};
 use scm_sdk::airs::model_security::models::ScanCreateRequest;
@@ -6,7 +6,7 @@ use scm_sdk::airs::model_security::{ModelSecurityScanListOptions, ModelSecurityS
 use scm_sdk::data::Optional;
 use serde_json::Value;
 
-use super::scan_labels::with_labels;
+use super::model_scan_labels::with_labels;
 use super::{HOST, PAGE, SOURCES, connect, id_of_filter, known};
 use crate::airs::{goes_on, refuse_wrong, whole};
 use crate::connection::without_response_defaults;
@@ -29,11 +29,11 @@ const TAKEN: [&str; 10] = [
     "scan_details",
 ];
 
-pub(super) fn scans() -> Resource<ModelSecurityScansClient> {
+pub(super) fn model_scans() -> Resource<ModelSecurityScansClient> {
     let scans = Resource::new(
         Names {
-            name: "scans",
-            one: "scan",
+            name: "model-scans",
+            one: "model scan",
             about: "Scans of models, which can be billed",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
@@ -48,8 +48,9 @@ pub(super) fn scans() -> Resource<ModelSecurityScansClient> {
         .required()
         .heading("Model URI")
         .in_list(),
-        Field::text("group-id", "ID of the security group whose rules apply")
+        Field::text("model-group-id", "ID of the security group whose rules apply")
             .at("/security_group_uuid")
+            .heading("Group ID")
             .required(),
         Field::read_only("security-group-name")
             .heading("Security group")
@@ -94,7 +95,7 @@ pub(super) fn scans() -> Resource<ModelSecurityScansClient> {
     )
     .if_lost(
         "create",
-        "if it did, there is a scan that may be billed, so look for it with `scans list` before you start \
+        "if it did, there is a scan that may be billed, so look for it with `model-scans list` before you start \
          another one",
     )
     .parent_note(|scan| match scan["eval_outcome"].as_str() {
@@ -119,7 +120,7 @@ pub(super) fn scans() -> Resource<ModelSecurityScansClient> {
             .value_parser(SOURCES)
             .action(ArgAction::Append)
             .help("Show only scans of models from this source; can be repeated"),
-        id("group-id").help("Show only scans with the security group that has this ID"),
+        id("model-group-id").help("Show only scans with the security group that has this ID"),
         id("supply-chain-group-id")
             .help("Show only scans with the supply chain group that has this ID"),
         id("model-id").help(
@@ -139,7 +140,7 @@ pub(super) fn scans() -> Resource<ModelSecurityScansClient> {
         (page.skip, page.limit) = (Some(offset), Some(query.size));
         page.eval_outcomes = some("outcome");
         page.source_types = some("source-type");
-        page.security_group_uuid = query.filter("group-id");
+        page.security_group_uuid = query.filter("model-group-id");
         page.supply_chain_security_group_uuid = query.filter("supply-chain-group-id");
         page.model_uuid = query.filter("model-id");
         page.model_version_uuid = query.filter("model-version-id");
@@ -177,5 +178,5 @@ fn prepare(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
             "the service does not take the field `{field}` of a new scan"
         )));
     }
-    refuse_wrong("ScanCreateRequestSchema", "scan", body)
+    refuse_wrong("ScanCreateRequestSchema", "model scan", body)
 }

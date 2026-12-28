@@ -1,4 +1,4 @@
-//! `scm airs model-security pypi-auth`: the address of the vendor's package index has a credential in it, and only
+//! `scm airs supplychain pypi-auth`: the address of the vendor's package index has a credential in it, and only
 //! its file may have that.
 
 use std::fs;
@@ -235,7 +235,7 @@ fn an_address_that_cannot_be_saved_is_reported_as_lost() {
     // The file can be created, but nothing can be written to it.
     let script = "trap '' XFSZ; ulimit -f 0; exec \"$0\" \"$@\"";
     let runner = Runner::new(&world.sandbox, "/bin/sh").args(["-c", script, super::super::SCM]);
-    let words = ["airs", "model-security", "pypi-auth", "--secret-output"];
+    let words = ["airs", "supplychain", "pypi-auth", "--secret-output"];
     let error = failure(&done(runner.args(words).args([&path]).run()), 1);
     for text in [
         "is lost",
@@ -276,11 +276,7 @@ fn an_address_that_does_not_come_leaves_no_file() {
     let stopped = world(1);
     let file = path(&stopped, "index.txt");
     let words = format!("pypi-auth --secret-output {file}");
-    let error = interrupted(
-        &stopped,
-        Expect::get(PATH),
-        &format!("model-security {words}"),
-    );
+    let error = interrupted(&stopped, Expect::get(PATH), &format!("supplychain {words}"));
     let says = "is lost and you can ask for another address with `pypi-auth`";
     assert!(error.contains(says), "{error}");
     assert!(!fs::exists(&file).unwrap());
@@ -306,9 +302,16 @@ fn help_says_how_to_use_the_file() {
 #[test]
 fn the_old_flag_names_the_new_one() {
     let world = world(0);
-    let error = failure(&run(&world, "pypi-auth --url-file s3cret"), 2);
+    let old = [
+        "airs",
+        "model-security",
+        "pypi-auth",
+        "--url-file",
+        "s3cret",
+    ];
+    let error = failure(&done(world.runner(&old).run()), 2);
     assert!(
-        error.contains("model-security pypi-auth --secret-output`"),
+        error.contains("supplychain pypi-auth --secret-output`"),
         "{error}"
     );
     assert!(!error.contains("s3cret"), "{error}");

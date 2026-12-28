@@ -1,4 +1,4 @@
-//! `scm airs model-security models`: a name that need not be unique, and an outcome that is only the latest one.
+//! `scm airs supplychain models`: a name that need not be unique, and an outcome that is only the latest one.
 
 use super::*;
 
@@ -166,7 +166,7 @@ fn the_service_applies_the_filters() {
         let error = failure(&run(&world, &format!("{LIST} {flag} {value}")), 2);
         assert!(error.contains(flag), "{error}");
     }
-    let empty = ["airs", "model-security", "models", "list", "--format", ""];
+    let empty = ["airs", "supplychain", "models", "list", "--format", ""];
     let error = failure(&done(world.runner(&empty).run()), 2);
     assert!(error.contains("--format"), "{error}");
     world.done();

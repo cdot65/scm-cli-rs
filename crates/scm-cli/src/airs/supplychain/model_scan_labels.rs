@@ -1,4 +1,4 @@
-//! The labels of a scan: the actions `label`, `unlabel` and `replace-labels` of `scm airs model-security scans`.
+//! The labels of a scan: the actions `label`, `unlabel` and `replace-labels` of `scm airs supplychain model-scans`.
 //!
 //! The service answers to a change with nothing, so each action reads the scan again and says what that shows.
 
@@ -307,7 +307,7 @@ async fn change(
 }
 
 fn failed(problem: &str) -> Error {
-    Error::may_have_acted(problem).with_advice("look at the labels with `scans get`")
+    Error::may_have_acted(problem).with_advice("look at the labels with `model-scans get`")
 }
 
 async fn read(client: &ModelSecurityScansClient, id: &str) -> Result<Value, Error> {
@@ -326,7 +326,10 @@ fn labels_of(scan: &Value) -> Option<Labels> {
 }
 
 fn name_of(scan: &Value) -> String {
-    format!("the scan {}", scan["uuid"].as_str().unwrap_or_default())
+    format!(
+        "the model scan {}",
+        scan["uuid"].as_str().unwrap_or_default()
+    )
 }
 
 fn join<'a>(labels: impl IntoIterator<Item = (&'a String, &'a String)>) -> String {

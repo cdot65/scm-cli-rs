@@ -194,6 +194,62 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
         "is gone, because `--output json` has it for each file",
     ),
     (VERSIONS, "--sort-order", NO_SORT),
+    (OLD_GROUPS_LIST, "--max", MOST),
+    (OLD_GROUPS_LIST, "--sort-field", NO_SORT),
+    (OLD_GROUPS_LIST, "--sort-dir", NO_SORT),
+    (
+        OLD_GROUPS_LIST,
+        "--source-types",
+        "is now `--source-type`, once for each",
+    ),
+    (
+        OLD_GROUPS_LIST,
+        "--enabled-rules",
+        "is now `--enabled-rule`, once for each",
+    ),
+    (OLD_GROUPS_CREATE, "--config", IN_FILE),
+    (OLD_INSTANCES_LIST, "--max", MOST),
+    (
+        OLD_INSTANCES_LIST,
+        "--security-rule-uuid",
+        "is now `--rule-id`",
+    ),
+    (OLD_INSTANCES_UPDATE, "--config", IN_FILE),
+    (OLD_RULES_LIST, "--max", MOST),
+    (
+        OLD_RULES_LIST,
+        "--offset",
+        "is gone, because `--limit` and `--all` show the rest",
+    ),
+    (OLD_SCANS_LIST, "--max", MOST),
+    (OLD_SCANS_LIST, "--eval-outcome", "is now `--outcome`"),
+    (OLD_SCANS_LIST, "--model-uuid", "is now `--model-id`"),
+    (
+        OLD_SCANS_LIST,
+        "--model-version",
+        "is now `--model-version-id`",
+    ),
+    (
+        OLD_SCANS_LIST,
+        "--supply-chain-group",
+        "is now `--supply-chain-group-id`",
+    ),
+    (
+        OLD_SCANS_LIST,
+        "--scan-origin",
+        "is gone, because `--output json` has it for each scan",
+    ),
+    (OLD_SCANS_CREATE, "--config", IN_FILE),
+    (OLD_MODELS_LIST, "--max", MOST),
+    (OLD_MODELS_LIST, "--sort-field", NO_SORT),
+    (OLD_MODELS_LIST, "--sort-order", NO_SORT),
+    (OLD_MODELS_LIST, "--search-query", "is now `--search`"),
+    (OLD_PYPI_AUTH, "--url-file", "is now `--secret-output`"),
+    (
+        OLD_INSTALL,
+        "--fetch-uv",
+        "is gone, because scm does not download other programs, so install uv yourself",
+    ),
     (OLD_GROUP_RULES_LIST, "--is-custom", "is now `--custom`"),
     (
         OLD_GROUP_RULES_LIST,
@@ -393,6 +449,12 @@ const FLAGS_OF_MOVED_EVERYWHERE: &[(&[&str], &str, &str)] = &[
     (ARTIFACT_OVERRIDES, "--sort-field", NO_SORT),
     (ARTIFACT_OVERRIDES, "--sort-dir", NO_SORT),
     (ARTIFACT_OVERRIDES, "--artifact-type", ONLY_SKILLS),
+    // These were flags of scm, when `model-security` was an area of its own.
+    (OLD_INSTANCES, "--group", "is now `--model-group`"),
+    (OLD_SCANS, "--group-id", "is now `--model-group-id`"),
+    (EARLIER_EVALUATIONS, "--scan-id", OF_MODEL_SCAN),
+    (EARLIER_VIOLATIONS, "--scan-id", OF_MODEL_SCAN),
+    (EARLIER_FILES, "--scan-id", OF_MODEL_SCAN),
     (SUPPLY_CHAIN_GROUPS, "--max", MOST),
     (SUPPLY_CHAIN_GROUPS, "--sort-field", NO_SORT),
     (SUPPLY_CHAIN_GROUPS, "--sort-dir", NO_SORT),
@@ -472,7 +534,7 @@ const ORGANISATION_UPDATE: &[&str] = &["gateway", "organisations", "self", "upda
 const AUTH_SETTINGS_GET: &[&str] = &["gateway", "organisations", "auth-settings", "get"];
 const AUTH_SETTINGS_UPDATE: &[&str] = &["gateway", "organisations", "auth-settings", "update"];
 const AGENTGUARD_SCANS_LIST: &[&str] = &["supplychain", "scans", "list"];
-const AGENTGUARD_RULES_LIST: &[&str] = &["supplychain", "rules", "list"];
+const AGENTGUARD_RULES_LIST: &[&str] = &["agentguard", "rules", "list"];
 const STATS: &[&str] = &["supplychain", "stats"];
 const TELEMETRY: &[&str] = &["gateway", "telemetry"];
 const PLUGIN_CREATE: &[&str] = &["gateway", "plugins", "create"];
@@ -631,25 +693,198 @@ const MOVED: &[Moved] = &[
         old: &["redteam", "eula", "status"],
         new: &["airs redteam eula get"],
     },
+    // The area is a part of `supplychain` now.
+    Moved {
+        old: &["model-security"],
+        new: &["airs supplychain"],
+    },
+    Moved {
+        old: &["model-security", "groups"],
+        new: &["airs supplychain model-groups"],
+    },
+    Moved {
+        old: OLD_GROUPS_LIST,
+        new: &["airs supplychain model-groups list"],
+    },
+    Moved {
+        old: &["model-security", "groups", "get"],
+        new: &["airs supplychain model-groups get"],
+    },
+    Moved {
+        old: OLD_GROUPS_CREATE,
+        new: &["airs supplychain model-groups create"],
+    },
+    Moved {
+        old: &["model-security", "groups", "update"],
+        new: &["airs supplychain model-groups update"],
+    },
+    Moved {
+        old: &["model-security", "groups", "delete"],
+        new: &["airs supplychain model-groups delete"],
+    },
+    Moved {
+        old: OLD_INSTANCES,
+        new: &["airs supplychain model-rule-instances"],
+    },
+    Moved {
+        old: OLD_INSTANCES_LIST,
+        new: &["airs supplychain model-rule-instances list --model-group"],
+    },
+    Moved {
+        old: &["model-security", "rule-instances", "get"],
+        new: &["airs supplychain model-rule-instances get --model-group"],
+    },
+    Moved {
+        old: OLD_INSTANCES_UPDATE,
+        new: &["airs supplychain model-rule-instances update --model-group"],
+    },
+    Moved {
+        old: &["model-security", "rules"],
+        new: &["airs supplychain rules"],
+    },
+    Moved {
+        old: OLD_RULES_LIST,
+        new: &["airs supplychain rules list"],
+    },
+    Moved {
+        old: &["model-security", "rules", "get"],
+        new: &["airs supplychain rules get"],
+    },
+    Moved {
+        old: OLD_SCANS,
+        new: &["airs supplychain model-scans"],
+    },
+    Moved {
+        old: OLD_SCANS_LIST,
+        new: &["airs supplychain model-scans list"],
+    },
+    Moved {
+        old: &["model-security", "scans", "get"],
+        new: &["airs supplychain model-scans get"],
+    },
+    Moved {
+        old: OLD_SCANS_CREATE,
+        new: &["airs supplychain model-scans create"],
+    },
+    Moved {
+        old: &["model-security", "scans", "label"],
+        new: &["airs supplychain model-scans label"],
+    },
+    Moved {
+        old: &["model-security", "scans", "unlabel"],
+        new: &["airs supplychain model-scans unlabel"],
+    },
+    Moved {
+        old: &["model-security", "scans", "replace-labels"],
+        new: &["airs supplychain model-scans replace-labels"],
+    },
+    Moved {
+        old: EARLIER_EVALUATIONS,
+        new: &["airs supplychain model-scan-evaluations"],
+    },
+    Moved {
+        old: &["model-security", "scan-evaluations", "list"],
+        new: &["airs supplychain model-scan-evaluations list --model-scan-id"],
+    },
+    Moved {
+        old: &["model-security", "scan-evaluations", "get"],
+        new: &["airs supplychain model-scan-evaluations get"],
+    },
+    Moved {
+        old: EARLIER_VIOLATIONS,
+        new: &["airs supplychain model-scan-violations"],
+    },
+    Moved {
+        old: &["model-security", "scan-violations", "list"],
+        new: &["airs supplychain model-scan-violations list --model-scan-id"],
+    },
+    Moved {
+        old: &["model-security", "scan-violations", "get"],
+        new: &["airs supplychain model-scan-violations get"],
+    },
+    Moved {
+        old: EARLIER_FILES,
+        new: &["airs supplychain model-scan-files"],
+    },
+    Moved {
+        old: &["model-security", "scan-files", "list"],
+        new: &["airs supplychain model-scan-files list --model-scan-id"],
+    },
+    Moved {
+        old: &["model-security", "scan-label-keys"],
+        new: &["airs supplychain model-scan-label-keys"],
+    },
+    Moved {
+        old: &["model-security", "scan-label-keys", "list"],
+        new: &["airs supplychain model-scan-label-keys list"],
+    },
+    Moved {
+        old: &["model-security", "scan-label-values"],
+        new: &["airs supplychain model-scan-label-values"],
+    },
+    Moved {
+        old: &["model-security", "scan-label-values", "list"],
+        new: &["airs supplychain model-scan-label-values list --label-key"],
+    },
+    Moved {
+        old: &["model-security", "models"],
+        new: &["airs supplychain models"],
+    },
+    Moved {
+        old: OLD_MODELS_LIST,
+        new: &["airs supplychain models list"],
+    },
+    Moved {
+        old: &["model-security", "models", "get"],
+        new: &["airs supplychain models get"],
+    },
+    Moved {
+        old: &["model-security", "model-versions"],
+        new: &["airs supplychain model-versions"],
+    },
+    Moved {
+        old: &["model-security", "model-versions", "list"],
+        new: &["airs supplychain model-versions list --model"],
+    },
+    Moved {
+        old: &["model-security", "model-versions", "get"],
+        new: &["airs supplychain model-versions get"],
+    },
+    Moved {
+        old: &["model-security", "model-version-files"],
+        new: &["airs supplychain model-version-files"],
+    },
+    Moved {
+        old: &["model-security", "model-version-files", "list"],
+        new: &["airs supplychain model-version-files list --model-version-id"],
+    },
+    Moved {
+        old: OLD_PYPI_AUTH,
+        new: &["airs supplychain pypi-auth --secret-output"],
+    },
+    Moved {
+        old: OLD_INSTALL,
+        new: &["airs supplychain install"],
+    },
     Moved {
         old: EVALUATIONS,
-        new: &["airs model-security scan-evaluations list --scan-id"],
+        new: &["airs supplychain model-scan-evaluations list --model-scan-id"],
     },
     Moved {
         old: &["model-security", "scans", "evaluation"],
-        new: &["airs model-security scan-evaluations get"],
+        new: &["airs supplychain model-scan-evaluations get"],
     },
     Moved {
         old: VIOLATIONS,
-        new: &["airs model-security scan-violations list --scan-id"],
+        new: &["airs supplychain model-scan-violations list --model-scan-id"],
     },
     Moved {
         old: &["model-security", "scans", "violation"],
-        new: &["airs model-security scan-violations get"],
+        new: &["airs supplychain model-scan-violations get"],
     },
     Moved {
         old: FILES,
-        new: &["airs model-security scan-files list --scan-id"],
+        new: &["airs supplychain model-scan-files list --model-scan-id"],
     },
     Moved {
         old: SUPPLY_CHAIN_GROUPS,
@@ -746,39 +981,39 @@ const MOVED: &[Moved] = &[
     },
     Moved {
         old: LABELS_ADD,
-        new: &["airs model-security scans label"],
+        new: &["airs supplychain model-scans label"],
     },
     Moved {
         old: LABELS_SET,
-        new: &["airs model-security scans replace-labels"],
+        new: &["airs supplychain model-scans replace-labels"],
     },
     Moved {
         old: LABELS_DELETE,
-        new: &["airs model-security scans unlabel"],
+        new: &["airs supplychain model-scans unlabel"],
     },
     Moved {
         old: LABELS_RM,
-        new: &["airs model-security scans unlabel"],
+        new: &["airs supplychain model-scans unlabel"],
     },
     Moved {
         old: LABELS_KEYS,
-        new: &["airs model-security scan-label-keys list"],
+        new: &["airs supplychain model-scan-label-keys list"],
     },
     Moved {
         old: LABELS_VALUES,
-        new: &["airs model-security scan-label-values list --label-key"],
+        new: &["airs supplychain model-scan-label-values list --label-key"],
     },
     Moved {
         old: VERSIONS,
-        new: &["airs model-security model-versions list --model"],
+        new: &["airs supplychain model-versions list --model"],
     },
     Moved {
         old: &["model-security", "models", "version"],
-        new: &["airs model-security model-versions get"],
+        new: &["airs supplychain model-versions get"],
     },
     Moved {
         old: VERSION_FILES,
-        new: &["airs model-security model-version-files list --model-version-id"],
+        new: &["airs supplychain model-version-files list --model-version-id"],
     },
     Moved {
         old: SCOPES,
@@ -1107,7 +1342,7 @@ const MOVED: &[Moved] = &[
         new: &["airs supplychain agentguard-vulnerabilities list --scan-id"],
     },
     Moved {
-        old: &["supplychain", "rules"],
+        old: &["agentguard", "rules"],
         new: &["airs supplychain agentguard-rules"],
     },
     Moved {
@@ -1141,6 +1376,8 @@ const SHORT_GROUPS: &[(&[&str], &[&str])] = &[
         &["model-security", "supply-chain-groups"],
     ),
     (&["gateway", "workspace"], &["gateway", "workspaces"]),
+    // `supplychain rules` has those of AI model security.
+    (&["agentguard", "rules"], &["agentguard", "rules"]),
     (&["agentguard"], &["supplychain"]),
 ];
 
@@ -1876,17 +2113,6 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         flag: "--confirm",
         new: "airs redteam eula accept --force",
     },
-    // The group, which was an argument, is now given with `--group`. The usage says so.
-    MovedFlag {
-        old: &["model-security", "rule-instances", "list"],
-        flag: "--security-rule-uuid",
-        new: "airs model-security rule-instances list --rule-id",
-    },
-    MovedFlag {
-        old: &["model-security", "rule-instances", "update"],
-        flag: "--config",
-        new: "airs model-security rule-instances update --file",
-    },
     // `skills` had the scans.
     MovedFlag {
         old: &["supplychain", "skills", "list"],
@@ -1898,10 +2124,16 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         flag: "--parent-uuid",
         new: "airs supplychain skill-scans list --parent-id",
     },
+    // `rules` had those of AgentGuard. Without these two flags, nothing tells which are meant.
     MovedFlag {
-        old: &["model-security", "pypi-auth"],
-        flag: "--url-file",
-        new: "airs model-security pypi-auth --secret-output",
+        old: &["supplychain", "rules", "list"],
+        flag: "--max",
+        new: "airs supplychain agentguard-rules list --limit",
+    },
+    MovedFlag {
+        old: &["supplychain", "rules", "list"],
+        flag: "--offset",
+        new: "airs supplychain agentguard-rules list --offset",
     },
 ];
 
@@ -1934,11 +2166,6 @@ const CHANGED_FLAGS: &[ChangedFlags] = &[
             "runtime profiles list",
             "runtime sessions list",
             "runtime topics list",
-            "model-security groups list",
-            "model-security models list",
-            "model-security rule-instances list",
-            "model-security rules list",
-            "model-security scans list",
             "supplychain groups list",
             "supplychain overrides list",
             "supplychain skills list",
@@ -1948,8 +2175,6 @@ const CHANGED_FLAGS: &[ChangedFlags] = &[
     ),
     changed(
         &[
-            "model-security groups list",
-            "model-security models list",
             "supplychain groups list",
             "supplychain overrides list",
             "supplychain skills list",
@@ -1958,7 +2183,7 @@ const CHANGED_FLAGS: &[ChangedFlags] = &[
         NO_SORT,
     ),
     changed(
-        &["model-security rules list", "runtime topics list"],
+        &["runtime topics list"],
         &["--offset"],
         "is gone, because `--limit` and `--all` show the rest",
     ),
@@ -1997,8 +2222,6 @@ const CHANGED_FLAGS: &[ChangedFlags] = &[
         &[
             "runtime exception-patterns create",
             "runtime profiles create",
-            "model-security groups create",
-            "model-security scans create",
         ],
         &["--config"],
         IN_FILE,
@@ -2070,46 +2293,6 @@ const CHANGED_FLAGS: &[ChangedFlags] = &[
         &["runtime topics get", "runtime topics list"],
         &["--all-versions", "--revision"],
         "is gone, because scm shows only the latest revision of a topic",
-    ),
-    changed(
-        &["model-security groups list"],
-        &["--source-types"],
-        "is now `--source-type`, once for each",
-    ),
-    changed(
-        &["model-security groups list"],
-        &["--enabled-rules"],
-        "is now `--enabled-rule`, once for each",
-    ),
-    changed(
-        &["model-security models list"],
-        &["--search-query"],
-        "is now `--search`",
-    ),
-    changed(
-        &["model-security scans list"],
-        &["--eval-outcome"],
-        "is now `--outcome`",
-    ),
-    changed(
-        &["model-security scans list"],
-        &["--model-uuid"],
-        "is now `--model-id`",
-    ),
-    changed(
-        &["model-security scans list"],
-        &["--model-version"],
-        "is now `--model-version-id`",
-    ),
-    changed(
-        &["model-security scans list"],
-        &["--supply-chain-group"],
-        "is now `--supply-chain-group-id`",
-    ),
-    changed(
-        &["model-security scans list"],
-        &["--scan-origin"],
-        "is gone, because `--output json` has it for each scan",
     ),
     changed(
         &["supplychain groups create"],
@@ -2245,7 +2428,7 @@ const WORKSPACE_FIRST: &[(&[&str], &str)] = &[
             "supplychain skills",
         ],
         "It takes the name, the slug or the UUID of the workspace, and not its scope name. The \
-         commands of AgentGuard do not have it",
+         commands of AgentGuard and those for models do not have it",
     ),
 ];
 
@@ -2277,6 +2460,35 @@ const DASHBOARD_APP: &[&str] = &["runtime", "dashboard", "application"];
 const DASHBOARD_VIOLATIONS: &[&str] = &["runtime", "dashboard", "application-violations"];
 const QUERY: &[&str] = &["runtime", "scan-logs", "query"];
 const CONTENT: &[&str] = &["runtime", "sessions", "scan-content"];
+const OLD_GROUPS_LIST: &[&str] = &["model-security", "groups", "list"];
+const OLD_GROUPS_CREATE: &[&str] = &["model-security", "groups", "create"];
+const OLD_INSTANCES: &[&str] = &["model-security", "rule-instances"];
+const OLD_INSTANCES_LIST: &[&str] = &["model-security", "rule-instances", "list"];
+const OLD_INSTANCES_UPDATE: &[&str] = &["model-security", "rule-instances", "update"];
+const OLD_RULES_LIST: &[&str] = &["model-security", "rules", "list"];
+const OLD_SCANS: &[&str] = &["model-security", "scans"];
+const OLD_SCANS_LIST: &[&str] = &["model-security", "scans", "list"];
+const OLD_SCANS_CREATE: &[&str] = &["model-security", "scans", "create"];
+const OLD_MODELS_LIST: &[&str] = &["model-security", "models", "list"];
+const OLD_PYPI_AUTH: &[&str] = &["model-security", "pypi-auth"];
+const OLD_INSTALL: &[&str] = &["model-security", "install"];
+const EARLIER_EVALUATIONS: &[&str] = &["model-security", "scan-evaluations"];
+const EARLIER_VIOLATIONS: &[&str] = &["model-security", "scan-violations"];
+const EARLIER_FILES: &[&str] = &["model-security", "scan-files"];
+const OF_MODEL_SCAN: &str = "is now `--model-scan-id`";
+/// What only scm had in `model-security`, before that moved.
+const EARLIER: &[&[&str]] = &[
+    EARLIER_EVALUATIONS,
+    EARLIER_VIOLATIONS,
+    EARLIER_FILES,
+    &["model-security", "scan-label-keys"],
+    &["model-security", "scan-label-values"],
+    &["model-security", "model-versions"],
+    &["model-security", "model-version-files"],
+    &["model-security", "scans", "label"],
+    &["model-security", "scans", "unlabel"],
+    &["model-security", "scans", "replace-labels"],
+];
 const LABELS_ADD: &[&str] = &["model-security", "labels", "add"];
 const LABELS_SET: &[&str] = &["model-security", "labels", "set"];
 const LABELS_DELETE: &[&str] = &["model-security", "labels", "delete"];
@@ -2577,12 +2789,6 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         reason: ONLY_LIMIT,
         instead: &["airs redteam targets error-logs"],
     },
-    DroppedFlag {
-        old: &["model-security", "install"],
-        flag: "--fetch-uv",
-        reason: "scm does not download other programs, so install uv yourself",
-        instead: &[],
-    },
 ];
 
 /// The same for each command of an area. The error for a command that has moved says it too. Any other error that
@@ -2838,8 +3044,10 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         } else {
             ""
         };
+        let is_ours = EARLIER.iter().any(|ours| moved.old.starts_with(ours));
+        let of = if is_ours { "" } else { " from prisma-airs-cli" };
         Error::Usage(format!(
-            "`{}` from prisma-airs-cli is now {}{later}{also}{flags}{gone}\nMigration guide: {MIGRATION_GUIDE}",
+            "`{}`{of} is now {}{later}{also}{flags}{gone}\nMigration guide: {MIGRATION_GUIDE}",
             moved.old.join(" "),
             spell(moved.new),
         ))
