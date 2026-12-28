@@ -4,7 +4,7 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 <!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. -->
 
-## 0.1.0
+## 0.1.0 (2026-12-28)
 
 The first preview of `scm`, one command line for everything managed through Strata Cloud Manager. It is for a few people with an account on this server. It is no product of Palo Alto Networks.
 
