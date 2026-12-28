@@ -522,6 +522,39 @@ fn a_transaction_without_a_user_says_so() {
     world.done();
 }
 
+/// A real tenant had null for the latency of a scan with a finding.
+#[test]
+fn a_null_in_a_transaction_is_no_failure() {
+    let world = world(1);
+    known(&world, 1, &[row("voyage-9", "p-1", "ferry")]);
+    let mut answer = transaction("scan-7", 0);
+    answer["ai_traffic_latency_ms"] = Value::Null;
+    let request = || transaction_of(&world, "scan-7", "0", "60");
+    world.expect(request().times(2), 200, answer.clone());
+    let shown = run(
+        &world,
+        &format!("transaction voyage-9 {ONE_SCAN} --output json --show-user"),
+    );
+    assert_eq!(data(&shown), answer);
+    world.done();
+}
+
+/// Without them, it would look as if nothing was found.
+#[test]
+fn a_transaction_without_its_findings_is_an_error() {
+    let world = world(1);
+    known(&world, 1, &[row("voyage-9", "p-1", "ferry")]);
+    let mut answer = transaction("scan-7", 0);
+    answer["ai_traffic_latency_ms"] = Value::Null;
+    answer["detection_type_violation_breakdown"] = Value::Null;
+    let request = transaction_of(&world, "scan-7", "0", "60");
+    world.expect(request.times(2), 200, answer);
+    let error = failure(&run(&world, &format!("transaction voyage-9 {ONE_SCAN}")), 1);
+    assert!(error.contains("does not understand"), "{error}");
+    shows_none(&error, &PRIVATE);
+    world.done();
+}
+
 /// The service may one day say more than it does now.
 #[test]
 fn private_data_in_an_unexpected_place_is_hidden() {
@@ -817,15 +850,16 @@ fn nothing_private_is_in_an_error_a_status_or_the_debug_trace() {
         json!({"scan_id": PROMPT, "attributes": USER, "scan_contents": ANSWER, "id": ADDRESS});
     let refusal =
         json!({"error": {"message": PROMPT}, "message": format!("{ANSWER} {USER} {ADDRESS}")});
-    for (status, transaction_answer, content_answer) in [
-        (200, transaction("scan-7", 0), both()),
-        (200, broken.clone(), broken.clone()),
-        (422, refusal.clone(), refusal),
+    for (status, times, transaction_answer, content_answer) in [
+        (200, 1, transaction("scan-7", 0), both()),
+        // `scm` asks for an answer that it cannot read once more.
+        (200, 2, broken.clone(), broken.clone()),
+        (422, 1, refusal.clone(), refusal),
     ] {
         let world = world(2);
         known(&world, 1, &[row("voyage-9", "p-1", "ferry")]);
         let request = transaction_of(&world, "scan-7", "0", "60");
-        world.expect(request, status, transaction_answer);
+        world.expect(request.times(times), status, transaction_answer);
         world.expect(content_of(&world, "scan-7", "0"), status, content_answer);
         for words in [&transaction_words, &content_words] {
             let run = run(&world, &format!("{words} --debug"));

@@ -204,40 +204,15 @@ fn does_not_fit(field: &str) -> Failure {
     )))
 }
 
-/// The answer to a read, which `request` makes once more if the SDK could not read it only because of a null: it takes
-/// some fields only as missing. The nulls stay in the answer.
+/// The answer to a read, which `request` makes once more if the SDK could not read it only because of a null.
 async fn or_with_nulls<T: Serialize + DeserializeOwned>(
     client: &Client,
     answer: SdkResult<T>,
     request: RawRequest,
 ) -> SdkResult<Value> {
-    let error = match answer {
-        Err(error) if error.kind() == ErrorKind::Decode => error,
-        Err(error) => return Err(error),
-        Ok(answer) => {
-            return serde_json::to_value(answer)
-                .map_err(|_| scm_sdk::Error::new(ErrorKind::Decode));
-        }
-    };
     let options = without_response_defaults()?;
-    let answer: Value = client.send_json(request, Some(&options)).await?;
-    match serde_json::from_value::<T>(without_nulls(answer.clone())) {
-        Ok(_) => Ok(answer),
-        Err(_) => Err(error),
-    }
-}
-
-fn without_nulls(value: Value) -> Value {
-    match value {
-        Value::Object(fields) => {
-            let fields = fields.into_iter().filter(|(_, value)| !value.is_null());
-            fields
-                .map(|(name, value)| (name, without_nulls(value)))
-                .collect()
-        }
-        Value::Array(values) => values.into_iter().map(without_nulls).collect(),
-        value => value,
-    }
+    let again = client.send_json::<Value>(request, Some(&options));
+    super::or_with_nulls(answer, again).await
 }
 
 /// The answer to a request that changes something, unless it says that it failed.

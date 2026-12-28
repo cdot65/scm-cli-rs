@@ -18,7 +18,7 @@ use serde_json::{Map, Value, json};
 
 use super::applications::{VIOLATIONS, applications, json as to_json, typed_window, window};
 use super::{connect, on_dashboard, show_with_rows};
-use crate::airs::goes_on;
+use crate::airs::{goes_on, or_with_nulls};
 use crate::cli::Globals;
 use crate::error::Error;
 use crate::flags;
@@ -436,7 +436,10 @@ fn transaction(program: Program, matches: &ArgMatches) -> Result<(), Error> {
             number,
         );
         (query.time_interval, query.time_unit) = typed_window(matches);
-        let answer = to_json(client.session_transaction(&query, None).await?)?;
+        let answer = client.session_transaction(&query, None).await;
+        // A real tenant had null for the latency of a scan with a finding.
+        let again = client.session_transaction_raw(&query, None);
+        let answer = or_with_nulls(answer, again).await?;
         refuse_another(&answer, "scan", &asked)?;
         Ok(answer)
     })?;
