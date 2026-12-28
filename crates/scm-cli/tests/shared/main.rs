@@ -19,6 +19,7 @@ mod hip;
 mod http_profiles;
 mod identity;
 mod ike_gateways;
+mod incidents;
 mod insights;
 mod jobs;
 mod labels;

@@ -20,7 +20,7 @@ Everything that prisma-airs-cli 9.10.0 does under `strata` can be done with `scm
 
 It is done when:
 
-- every line of [old-commands.txt](old-commands.txt), except the two of `strata incidents`, has a working new form or a recorded reason for being dropped;
+- every line of [old-commands.txt](old-commands.txt) has a working new form or a recorded reason for being dropped;
 - each old wording exits 2 and names its new form in each domain that has it, or says why there is none;
 - the grammar test passes with no exception to its rules, and every shared command is the same in both domains;
 - no command changes or deletes an item that lives in another container than the one that was named, and a test holds that for the shared implementation;
@@ -53,7 +53,7 @@ It is done when:
 
 ## 5. Out of scope
 
-- **`strata incidents`:** becomes `scm incidents` in release step 4. Its two old commands are in the lists, and their error names that form.
+- **`strata incidents`:** is now the domain `scm incidents`, built in release step 4. Its two old commands are in the lists, and their errors name `scm incidents list` and `scm incidents get`.
 - **What neither the SDK nor the old CLI has:** certificates and certificate profiles, local users, profile groups, decryption exclusions, DoS protection, SD-WAN, GRE tunnels, snippet snapshots and sharing, sites and traffic steering. Section 9 has the first ones to ask the SDK for.
 - **Showing what waits to be pushed,** comparing versions, undoing a push and cancelling a job. No API for it was found ([setup-and-operations](areas/setup-and-operations.md), section 3).
 - **Changing the order of NAT and PBF rules.** Neither the SDK nor the vendor's specification has a call for it.

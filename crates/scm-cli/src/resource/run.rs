@@ -4085,10 +4085,10 @@ impl<'a> Call<'a> {
             .fields
             .iter()
             .filter(|field| (whole || field.in_list) && !field.only_in_json);
-        columns.extend(
-            fields
-                .map(|field| Column::owned(field.heading_text(), field.pointer.clone(), field.or)),
-        );
+        columns.extend(fields.map(|field| {
+            let column = Column::owned(field.heading_text(), field.pointer.clone(), field.or);
+            column.with_time(field.is_time)
+        }));
         columns
     }
 

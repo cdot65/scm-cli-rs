@@ -8,6 +8,8 @@ use std::io::{self, Write};
 
 use clap::ArgMatches;
 use serde_json::Value;
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 use unicode_width::UnicodeWidthStr;
 
 use crate::cli::Globals;
@@ -29,6 +31,8 @@ pub struct Column {
     pointer: Cow<'static, str>,
     /// Where the field is in an item that has nothing at `pointer`.
     or: Option<&'static str>,
+    /// The field is a time in milliseconds since 1970.
+    is_time: bool,
 }
 
 impl Column {
@@ -39,6 +43,7 @@ impl Column {
             heading: Cow::Borrowed(heading),
             pointer: Cow::Borrowed(pointer),
             or: None,
+            is_time: false,
         }
     }
 
@@ -48,7 +53,13 @@ impl Column {
             heading: Cow::Owned(heading),
             pointer: Cow::Owned(pointer),
             or,
+            is_time: false,
         }
+    }
+
+    /// Shows a time that the service sends in milliseconds since 1970 as a date with a time, if `is_time`.
+    pub(crate) fn with_time(self, is_time: bool) -> Self {
+        Self { is_time, ..self }
     }
 
     pub(crate) fn is_at(&self, pointer: &str) -> bool {
@@ -64,7 +75,11 @@ impl Column {
     /// The field as one line of text that is safe on a terminal, without the end of a very long text.
     /// Known secrets are hidden first, because cutting and escaping change how they look.
     fn text(&self, item: &Value) -> String {
-        match self.value(item) {
+        let value = self.value(item);
+        if let Some(time) = value.filter(|_| self.is_time).and_then(time) {
+            return time;
+        }
+        match value {
             None => "-".into(),
             Some(value) => match cut(redact::value(value)) {
                 Value::String(text) => terminal::escape(&text),
@@ -72,6 +87,12 @@ impl Column {
             },
         }
     }
+}
+
+/// Milliseconds since 1970 as a time in UTC, without the parts of a second.
+fn time(milliseconds: &Value) -> Option<String> {
+    let time = OffsetDateTime::from_unix_timestamp(milliseconds.as_i64()?.div_euclid(1000));
+    time.ok()?.format(&Rfc3339).ok()
 }
 
 /// Cuts every text in the value.

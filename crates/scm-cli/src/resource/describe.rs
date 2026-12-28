@@ -349,6 +349,7 @@ pub struct Field {
     pub(super) pointer: String,
     /// Where it is in an item that has nothing at `pointer`.
     pub(super) or: Option<&'static str>,
+    pub(super) is_time: bool,
     pub(super) kind: Kind,
     pub(super) help: &'static str,
     pub(super) required: bool,
@@ -374,6 +375,7 @@ impl Field {
             flag,
             pointer: format!("/{}", flag.replace('-', "_")),
             or: None,
+            is_time: false,
             kind,
             help,
             required: false,
@@ -484,6 +486,13 @@ impl Field {
     #[must_use]
     pub fn or_at(mut self, pointer: &'static str) -> Self {
         self.or = Some(pointer);
+        self
+    }
+
+    /// The service sends it as milliseconds since 1970. `pretty` and `table` show a time in UTC, and JSON what came.
+    #[must_use]
+    pub fn milliseconds(mut self) -> Self {
+        self.is_time = true;
         self
     }
 

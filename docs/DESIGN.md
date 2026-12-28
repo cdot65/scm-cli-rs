@@ -372,7 +372,7 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 
 ### The old `strata`
 
-`airs strata` had 715 commands in 114 groups, and only what fits no rule has an entry of its own. Nothing of the old form works: there is only the error, which names the whole new command in each domain that has it. Of `incidents` it names only the domain, because what its commands will be called is not decided.
+`airs strata` had 715 commands in 114 groups, and only what fits no rule has an entry of its own. Nothing of the old form works: there is only the error, which names the whole new command in each domain that has it.
 
 - **A group** has one row in a table: its other names, such as `security-zones` for `zones`, what it is called now, and where it is. Shared configuration names `scm firewalls` and `scm sase`, zones too. The devices of `setup`, `operations`, and all of `network` but VPN, QoS and zones name only `scm firewalls`. `deployment`, `mobile-agent`, `ztna`, `insights` and `adem` name only `scm sase`, and `incidents` is `scm incidents`.
 - **A command** turns as those of other groups do: `backup` is `export`, `load` is `import`, and most others keep their names. The migration page has those that do not.
@@ -398,6 +398,7 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 - **The backup of `setup devices`,** because an import could not create a device. `list --all --output json` has the data, with the secrets hidden.
 - **The backup of `objects quarantined-devices`,** because they are a state and not a definition. `list --all --output json` has the data.
 - **The backup of `mobile-agent infrastructure-settings`,** because the service shows these settings only one at a time, by name, so an export could not know that it has all. `get --output json` shows one.
+- **Filters of one's own for incidents,** `--filter-rule` and `--file` of `strata incidents search`. `--status`, `--severity` and `--product` of [`scm incidents list`](#incidents) are the only ones.
 
 What the vendor's documents and the SDK disagree about can be left out as well (C8 of the [plan](configuration/PRD.md#what-c8-covers)). These old commands of `strata` have no new form so far:
 
@@ -406,8 +407,6 @@ What the vendor's documents and the SDK disagree about can be left out as well (
 - **`update`, `backup` and `load` of `objects hip-objects`,** because nobody has seen how the service takes a change of one.
 - **`create`, `update`, `backup` and `load`** of `network dns-proxies`, `network interface-management-profiles`, `network route-prefix-lists`, `network bgp-route-maps`, `network bgp-route-map-redistributions` and `network logical-routers`, because the vendor's documents and the SDK disagree about their fields. They keep only `list`, `get` and `delete`, unless somebody has seen a real item before 1.0, and not even those if the SDK cannot read one.
 - **`create` and `update` of `ztna subnets`,** because the vendor's documents and the SDK disagree about their fields.
-
-The two commands of `incidents` are not left out: `scm incidents` is not available yet, and comes with step 4 of the [release plan](#9-release-plan).
 
 ## 6. Tenants and local files
 
@@ -480,7 +479,7 @@ sase = "https://api.example.com"
 | `inference.api_key` | Optional. A secret as in section 7 of visible ASCII characters, without white space |
 | `endpoints` | Optional, and so is each endpoint in it. Only endpoints that were set are settings in the file |
 
-The **region** is for the services that need one: `sase insights` with each request, and `sase ztna` with all but [a few](#ztna-connector). `--region` takes its place for one command. With neither, the command stops before any request and names the setting: a region is never guessed, because a wrong one can look like a tenant without data. `scm` checks only its form, because the vendor has no list that `scm` could trust. A file without it says nothing about it, and an older `scm` refuses a file that has it.
+The **region** is for the services that need one: `incidents` and `sase insights` with each request, and `sase ztna` with all but [a few](#ztna-connector). `--region` takes its place for one command. With neither, the command stops before any request and names the setting: a region is never guessed, because a wrong one can look like a tenant without data. `scm` checks only its form, because the vendor has no list that `scm` could trust. A file without it says nothing about it, and an older `scm` refuses a file that has it.
 
 The endpoints are what an SDK client needs, one for each host. Each service adds its own path to the host's endpoint. `token` is a whole URL.
 
@@ -489,7 +488,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 | `token` | Access tokens. `scm iam user-info` uses the same host, with a path of its own | `https://auth.apps.paloaltonetworks.com/oauth2/access_token` |
 | `apps` | AIRS management, AI Gateway, AI Red Team, Model Security, supply chain | `https://api.apps.paloaltonetworks.com` |
 | `sase` | IAM, the list of tenants that `scm doctor` asks for, subscriptions, the Workspace Service of AIRS, Prisma Access Browser, SASE configuration such as remote networks | `https://api.sase.paloaltonetworks.com` |
-| `strata` | Strata Cloud Manager configuration and insights | `https://api.strata.paloaltonetworks.com` |
+| `strata` | Strata Cloud Manager configuration, insights and incidents | `https://api.strata.paloaltonetworks.com` |
 | `dlp` | Enterprise DLP | `https://api.dlp.paloaltonetworks.com` |
 | `scanner` | Runtime scans | `https://service.api.aisecurity.paloaltonetworks.com`, the host in the US |
 | `inference` | AI Gateway inference | None |
@@ -1697,6 +1696,22 @@ If the waiting ends early and a job below is known to have failed, the error nam
 - **`query`** takes any resource with `--resource` and a file with `properties`, `filter`, `count` and `histogram`. Another field is an error, because it may be a misspelled filter. It is no change, so it has no `--dry-run`. JSON has the whole answer, the other formats its rows. A message says if there may be more rows.
 - **A text whose name looks like that of a secret** is hidden in all of these, also inside a text that is whole JSON, as the service sends the context of an alert. JSON that was cut off is not looked at. Other fields that `scm` does not know are shown.
 
+### Incidents
+
+`scm incidents` has `list` and `get`. It is a domain with one resource, so the area and the resource are left out (section 3). `list` is a POST to `/incidents/v1/search` on the `strata` endpoint that only reads, and `get` a GET of `/incidents/v1/details/<id>`. As for Insights, a search is not sent again after an error, an error does not say that something may have changed, there is no `--dry-run`, and texts that look like secrets are hidden, also inside a text that is whole JSON. Both commands worked with a real tenant (2026-12-27), which had 59 incidents of the products NGFW and Posture. More than one page, and a next page, were not seen.
+
+- **An incident is not an alert** of `sase insights`, and not an incident of Enterprise DLP: the three come from different services. The help says so.
+- **The region** is that of the [registered tenant](#files) or `--region`, as for [Insights](#insights).
+- **`list` reads pages of up to 1000,** and each answer says how many incidents there are in all. Fewer than that, or more, are an error, and so is a page with fewer than it counts itself. If the total is missing, or an answer names a next page although the total is reached, `scm` reads on until a page is empty. It does so too if a later page does not say how large the pages are, and would be past the total if all were as large as `scm` asked for: they may be smaller. More than the total is then no error, because all of them were read. An answer without `data` is an error, unless the total is 0.
+- **The service looks back about 180 days.** Each answer has the window that it used, and the vendor's document has no way to ask for another. So older incidents are missing. The help says so.
+- **The filters** `--status`, `--severity` and `--product` can be repeated, and go to the service as typed, but for words that `scm` knows, such as `critical`: those get the capital letters that the service wants. It answers any other form with an empty list and no error, and so it does for a word that it does not know. The rules of one's own that `--filter-rule` and `--file` of prisma-airs-cli took have no new form.
+- **The order** is that of `--sort-by <field>`, from low to high unless `--descending` is given, as in the reports of ADEM. Without it, `scm` asks for the last changed first, which is the order in the vendor's example. The vendor names only `updated_time`. `raised_time` and `severity` worked too, and an unknown field was HTTP 400.
+- **`get` reads a list.** The vendor documents the incident alone, and the SDK expects that. The service sends it as the only entry of `data`, with a header, and an empty `data` for an unknown ID, with HTTP 200. So `scm` reads the answer without the types of the SDK, and takes both forms.
+- **Times** are milliseconds since 1970. `pretty` and `table` show them in UTC, and JSON as they came.
+- **Texts of JSON,** such as `evidences`, `remediations` and `resource_keys`, are shown as JSON in all formats.
+- **The code** is `code` in a list and `incident_code` in the answer to `get`. `pretty` and `table` show either as the code, and JSON has it where the service sent it.
+- **An incident that differs from the SDK's type** does not break the list. If the SDK cannot read an answer, `scm` asks once more without its types, and shows what came.
+
 ### Prisma Access
 
 `scm sase deployment` has `locations`, `bandwidth-allocations`, `internal-dns-servers`, `remote-networks`, `service-connections`, `bgp-routing` and `shared-infrastructure-settings`, and calls `/config/deployment/v1/…` on the `strata` endpoint, but for remote networks: they are at `/sse/config/v1/remote-networks` on the `sase` endpoint. `scm firewalls` does not have them. All but remote networks belongs to the tenant, so only those take a `--folder`. With a real tenant, internal DNS servers, remote networks and service connections were created, changed and deleted (2026-12-26). **Of locations and bandwidth allocations, only the lists were read,** and `bgp-routing reset` and changes of settings of the whole tenant were not tried. The help of the area says so.
@@ -1876,6 +1891,7 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 - `airs gateway audit-logs list` shows who made a change and from which network address, without a flag, because audit logs are for that. The help says so.
 - `firewalls operations local-config download` writes the configuration of a firewall, which can have password hashes and keys in it, only to the file of `--to-file`.
 - `sase ztna packet-captures download` and `tech-support-files download` write the traffic of users and the state of a connector only to the file of `--to-file`.
+- `incidents` shows the sites, addresses and people that an incident names, because that is what was asked for. The help says so.
 - `sase adem` shows the users, computers, addresses and meetings of a report, because that is what was asked for. The help says so.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.

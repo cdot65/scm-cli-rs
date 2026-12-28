@@ -40,6 +40,7 @@ These commands work:
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
 | [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own |
 | [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
+| [`scm incidents`](incidents.md) | Incidents of all products, only to look at |
 
 Nothing else works yet, and no packages are available.
 

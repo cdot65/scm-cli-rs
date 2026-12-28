@@ -30,9 +30,10 @@ Early development. These commands work today:
 | `scm firewalls commit`, `scm sase commit` | Push their changes. Pushes to one firewall were delivered, and one of `Mobile Users` to Prisma Access |
 | `scm sase insights` | Alerts of Prisma Access, and queries of your own |
 | `scm sase adem` | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
+| `scm incidents` | Incidents of all products, only to look at |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
-In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. The domains `dlp`, `browser`, `subscription` and `incidents` are planned: they stop with exit code 2 and say "not available yet".
+In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. The domains `dlp`, `browser` and `subscription` are planned: they stop with exit code 2 and say "not available yet".
 
 **Nearly every command of `firewalls` and `sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](docs-site/docs/firewall-operations.md). [Shared configuration](docs-site/docs/shared-configuration.md) says more. Much of `airs` was not tried.
 

@@ -18,7 +18,7 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 | The client ID and client secret of a service account | A *service account* is a login for programs. `scm` signs in with it |
 | A scanner API key or token | Only for runtime scans of Prisma AIRS. The scanner does not take the service account |
 
-These parts do not work yet: `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`. They stop with exit code
+These parts do not work yet: `scm dlp`, `scm browser` and `scm subscription`. They stop with exit code
 2 and, for example, ``error: `scm dlp` is not available yet``.
 
 ## Build it
@@ -99,7 +99,7 @@ prod  false     1234567891  example@1234567891.iam.panserviceaccount.com  -
 - **`scm` reads no credentials from environment variables.** They are in `~/.config/scm-cli/tenants/<name>.toml`, or
   under `$XDG_CONFIG_HOME`. The file has the secret as plain text. Never commit or share it.
 - **Folders need mode `0700` and files `0600`.** `scm` refuses anything more open and does not repair it.
-- **A region** is needed for `scm sase insights` and `scm sase ztna`: `scm tenant update lab --region americas`. `scm`
+- **A region** is needed for `scm incidents`, `scm sase insights` and `scm sase ztna`: `scm tenant update lab --region americas`. `scm`
   never guesses one.
 - **Tenants of prisma-airs-cli** can be copied: `scm workflows migrate-to-scm-cli --dry-run`, then without `--dry-run`.
 

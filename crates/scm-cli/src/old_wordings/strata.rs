@@ -54,6 +54,7 @@ const ALERTS: Commands = &[
     ("stats statistics", "show-stats"),
     ("timeline", "trend"),
 ];
+const INCIDENT: Commands = &[("get", NAME), ("search", "list")];
 const BGP_ROUTING: Commands = &[("get update reset", NAME)];
 const SETTINGS: Commands = &[
     ("get update", NAME),
@@ -107,6 +108,7 @@ const REPORTS: Commands = &[(
 const SHARED: &[&str] = &["firewalls", "sase"];
 const FIREWALLS: &[&str] = &["firewalls"];
 const SASE: &[&str] = &["sase"];
+/// A domain of its own.
 const INCIDENTS: &[&str] = &[""];
 
 struct Group {
@@ -161,7 +163,7 @@ const GROUPS: &[Group] = &[
     group("identity radius-profiles", "radius-server-profiles radius-profile radius-server-profile", SAME, SHARED, EVERYDAY),
     group("identity saml-profiles", "saml-server-profiles saml-profile saml-server-profile", SAME, SHARED, EVERYDAY),
     group("identity tacacs-profiles", "tacacs-server-profiles tacacs-profile tacacs-server-profile", SAME, SHARED, EVERYDAY),
-    group("incidents", "incident", SAME, INCIDENTS, NONE),
+    group("incidents", "incident", SAME, INCIDENTS, INCIDENT),
     group("insights", "insight", SAME, SASE, NONE),
     group("insights alerts", "alert", SAME, SASE, ALERTS),
     group("insights alerts query", "", "insights query", SASE, NONE),
@@ -840,13 +842,6 @@ mod tests {
         for old in &commands {
             let (row, group) = row_of(&rows, old);
             let forms = row.new_forms(group, &old.name);
-            // Of `incidents` only the domain is known, and it does not work at all yet.
-            let is_domain = row.now.contains("is not decided");
-            let forms = if is_domain {
-                vec!["scm incidents".to_owned()]
-            } else {
-                forms
-            };
             let whole = format!("strata {} {}", old.group, old.name).replace("  ", " ");
             let had = flags.get(&whole);
             let position = if had.is_some_and(|had| had.iter().any(|flag| flag == "--position")) {
@@ -872,9 +867,7 @@ mod tests {
                     let is_right = if forms.is_empty() {
                         !scm.contains("is now") && scm.contains(", because ")
                     } else {
-                        let later = if is_domain {
-                            ", which is not available yet"
-                        } else if forms.iter().all(|form| is_there(&root, form)) {
+                        let later = if forms.iter().all(|form| is_there(&root, form)) {
                             ""
                         } else if row.may_be_left_out() {
                             ", which is still to come or may be left out, because the vendor's documents and the SDK \
@@ -893,10 +886,7 @@ mod tests {
                         error(Program::Airs, &root, &line),
                         error(Program::Scm, &root, &format!("airs {line}")),
                     ];
-                    if !is_whole && !is_domain
-                        || !is_right
-                        || others.iter().any(|other| *other != scm)
-                    {
+                    if !is_whole || !is_right || others.iter().any(|other| *other != scm) {
                         wrong.push(format!("{line}: not {forms:?}: {scm}"));
                     }
                 }
@@ -1103,7 +1093,6 @@ mod tests {
             DISAGREE,
         ),
         ("ztna subnets", "create update", DISAGREE),
-        ("incidents", "", "`scm incidents` is not available yet"),
     ];
     const DISAGREE: &str = "the vendor's documents and the SDK disagree about their fields";
 
@@ -1559,7 +1548,7 @@ mod tests {
             ),
             (
                 "strata incident",
-                "`scm incidents`, which is not available yet".to_owned(),
+                "`scm incidents`, which does not have every command yet".to_owned(),
             ),
         ] {
             let error = error(Program::Scm, &root, typed);
@@ -1586,7 +1575,7 @@ mod tests {
     /// A tree in which little has landed, so that these tests stay the same when more lands in the real one.
     fn made_up() -> Command {
         let mut root = Command::new("scm")
-            .subcommand(Command::new("incidents").allow_external_subcommands(true));
+            .subcommand(Command::new("incidents").subcommand(Command::new("get")));
         for domain in ["firewalls", "sase"] {
             for verb in ["list", "get"] {
                 root = with(root, &[domain, "objects", "tags", verb]);

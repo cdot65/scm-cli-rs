@@ -170,7 +170,7 @@ credentials and endpoints. No environment variable is read for them. An **endpoi
 | `token` | `https://auth.apps.paloaltonetworks.com/oauth2/access_token` | Client ID and client secret | The sign-in. `iam user-info` asks the same host, with the access token |
 | `apps` | `https://api.apps.paloaltonetworks.com` | Access token | `airs`, but for scans, inference and `workspaces` |
 | `sase` | `https://api.sase.paloaltonetworks.com` | Access token | `iam`, `doctor`, `airs workspaces`, and `sase adem`, `ztna` and a part of `mobile-agent` and `deployment` |
-| `strata` | `https://api.strata.paloaltonetworks.com` | Access token | `firewalls`, the shared configuration under `sase`, `sase insights` and the rest of `sase` |
+| `strata` | `https://api.strata.paloaltonetworks.com` | Access token | `firewalls`, `incidents`, the shared configuration under `sase`, `sase insights` and the rest of `sase` |
 | `dlp` | `https://api.dlp.paloaltonetworks.com` | Access token | No command yet. The domain `dlp` is a placeholder |
 | `scanner` | `https://service.api.aisecurity.paloaltonetworks.com`, the host in the US | Scanner API key, token or both | `airs runtime` `scan`, `scan-batches`, `scan-results`, `scan-reports`, `topics eval` |
 | `inference` | None. Each customer has a gateway of its own | Inference API key | `airs gateway inference` |
@@ -188,7 +188,7 @@ The last two do not accept the client secret, so their keys are optional setting
 
 Without a key for the scanner, `scm airs runtime scan` stops before any request and names the flags that set one.
 
-Some services also want a **region** with each request: `sase insights`, and nearly all of `sase ztna`. It comes from
+Some services also want a **region** with each request: `incidents`, `sase insights`, and nearly all of `sase ztna`. It comes from
 the tenant or from `--region`. `scm` never guesses it, because a wrong region can look like a tenant without data.
 
 ## Where files are kept
@@ -322,12 +322,13 @@ A command is `scm <domain> <area> <resource> <verb>`, such as `scm firewalls obj
 | `firewalls`, also `ngfw` | Firewalls | Works |
 | `sase` | Prisma Access | Works |
 | `iam` | Who may do what in a tenant | Works |
+| `incidents` | What is wrong, in any product | Works, only to look at |
 | `tenant`, `doctor`, `workflows` | `scm` itself and tasks of several steps | Work |
-| `browser`, `dlp`, `subscription`, `incidents` | | Placeholders. Every command stops with exit 2 |
+| `browser`, `dlp`, `subscription` | | Placeholders. Every command stops with exit 2 |
 
-There are 1547 commands to type that work, counted by walking through `--help` on 2026-12-27: 592 under `sase`, 545
-under `firewalls`, 358 under `airs`, 40 under `iam` and 12 others. `sase` and `firewalls` have 378 of them in common, so
-1169 are different ones.
+There are 1549 commands to type that work, counted by walking through `--help` on 2026-12-27: 592 under `sase`, 545
+under `firewalls`, 358 under `airs`, 40 under `iam`, 2 under `incidents` and 12 others. `sase` and `firewalls` have 378 of them in common, so
+1171 are different ones.
 
 **Why these domains.** A product domain is something that a customer can buy by itself. People who work only with
 firewalls should find everything in `firewalls`. But firewalls and Prisma Access share much of their configuration:

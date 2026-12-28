@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm tenant`, `scm doctor`, `scm iam`, all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. `scm dlp`, `scm browser`, `scm subscription` and `scm incidents` are planned.
+`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. `scm dlp`, `scm browser` and `scm subscription` are planned.
 
 :::
 
@@ -206,6 +206,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 - `backup` of `airs strata setup devices`, because an import could not create a device. `scm firewalls setup devices list --all --output json` has the data, with the secrets hidden.
 - `backup` of `airs strata objects quarantined-devices`, because they are a state and not a definition. `scm firewalls objects quarantined-devices list --all --output json` has the data.
 - `backup` of `airs strata mobile-agent infrastructure-settings`, because the service shows these settings only one at a time, by name. `scm sase mobile-agent infrastructure-settings get <name> --output json` shows one.
+- filters of your own for incidents, `--filter-rule` and `--file` of `airs strata incidents search`. [`scm incidents list`](incidents.md) has only `--status`, `--severity` and `--product`.
 
 These commands of `airs strata` have no new form yet, and may not get one:
 
@@ -214,7 +215,6 @@ These commands of `airs strata` have no new form yet, and may not get one:
 - `update`, `backup` and `load` of [`objects hip-objects`](shared-configuration.md#hip-objects), because nobody has seen how the service takes a change of one.
 - `create`, `update`, `backup` and `load` of [`network dns-proxies`, `network interface-management-profiles`](network.md#interface-management-profiles-and-dns-proxies), [`network route-prefix-lists`, `network bgp-route-maps`, `network bgp-route-map-redistributions` and `network logical-routers`](network.md#only-to-look-at-and-delete), because the vendor's documents and the SDK disagree about their fields.
 - `create` and `update` of [`ztna subnets`](ztna.md#subnets-are-only-to-look-at-and-delete), because the vendor's documents and the SDK disagree about their fields.
-- both of `incidents`, because `scm incidents` is not available yet.
 
 ### Firewalls and Prisma Access
 
@@ -257,7 +257,7 @@ Give `--tag` once for each tag, `--allow-list` once for each user or group, `--l
 | `insights alerts` | The same; `show-stats` for `stats`; `trend` for `timeline` | `scm sase` |
 | `insights alerts query` | `insights query` | `scm sase` |
 | `adem` | The same; `<name> get` for each report, such as `agent-score` | `scm sase` |
-| `incidents` | `incidents`; what its commands will be called is not decided | `scm` |
+| `incidents` | The same; `list` for `search` | `scm` |
 
 These flags changed for all of `airs strata`:
 
@@ -337,6 +337,8 @@ For `objects quarantined-devices`, `--host-id` is now `--name`, and `--serial-nu
 The flags of `setup snippets` and `setup variables` keep their names. `disassociate` now asks first, so a script needs `--force`. scm changes only [your own snippets](shared-configuration.md#folders-snippets-and-labels), and `export` leaves out the others. `--type` of a variable takes only the types that `--help` lists; a file can have another one.
 
 For [`insights`](insights.md), a region is always needed: `--region`, or [`region` of the registered tenant](tenants.md#the-region). It was `americas` if left out. For `insights alerts list`, `--start-time` and `--end-time` are now `--start` and `--end`, `--max-results` is `--limit`, and `--folder` is `--in-folder`. Without a window it now shows the last 30 days. Repeat `--severity` and `--status` instead of commas. For `show-stats` and `trend`, `--time-range` is now `--days`, and `--exclude-notifications false` is `--with-notifications`. For `trend`, `--status` is now `--state`, and `--all-statuses` is `--state all`. `insights query` takes a file: `--property`, `--filter`, `--count` and `--histogram` are its fields `properties`, `filter`, `count` and `histogram`, and `--set`, `--set-string` and `--clear` are gone.
+
+For [`incidents`](incidents.md), a region is always needed too, from `--region` or the registered tenant. `--severity`, `--status` and `--product` keep their names, but repeat them instead of commas. `--order-by` is now `--sort-by`, with `--descending`. `--page-size` is `--limit`, and `--page-number` is gone: `--all` reads every page. `--filter-rule` and `--file`, for filters of your own, are gone too.
 
 For [`adem`](insights.md#digital-experience):
 

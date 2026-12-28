@@ -43,7 +43,7 @@ pub fn without_spellings() -> Command {
             group("dlp", [resource("patterns", &[])]),
             group("iam", [resource("roles", &[]), resource("scopes", &[])]),
             group("subscription", [placeholder("instances")]),
-            placeholder("incidents"),
+            resource("incidents", &[]),
             tenant(),
             leaf("doctor"),
             group(

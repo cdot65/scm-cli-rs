@@ -72,14 +72,14 @@ is six hours later. Within a day the commits are not always in the order of thei
 
 ### Step by step
 
-The [release plan](../DESIGN.md#9-release-plan) has four steps. Three are built.
+The [release plan](../DESIGN.md#9-release-plan) has four steps. Three are built, and the fourth is begun.
 
 | Step | Built | What it brought | Commits to look at |
 |---|---|---|---|
 | 1. The foundation | 12-21 | One output for people (`pretty`, `table`) and one for programs (`json`). Secrets hidden everywhere. A test that walks the command tree and fails on any command that breaks the grammar. `tenant`, `doctor`, `iam` | `d8a1ed49`, `25ba40b5`, `6ca4bb85`, `39a85d34` |
 | 2. `airs` | 12-22 to 12-24 | `workspaces`, `runtime`, `redteam`, `model-security`, `supplychain`, `gateway`, and the workflows `workspace-bootstrap` and `gateway-provider-onboard` | `514d9535`, `f569c52d`, `ca6e376e`, `d64b1d73` |
 | 3. Shared configuration, `firewalls`, `sase` | 12-24 to 12-26 | `objects`, `identity`, `security`, `network`, `setup`, `commit`, `jobs`. For firewalls also `operations`. For Prisma Access also `deployment`, `mobile-agent`, `ztna`, `insights` and `adem`. And `workflows deploy` | `127193d5`, `61e7764c`, `6ff1535e`, `e3fd63c6` |
-| 4. `browser`, `dlp`, `subscription`, `incidents` | **Not begun** | They are placeholders, see below | none |
+| 4. `browser`, `dlp`, `subscription`, `incidents` | **Begun** | `incidents` works. The others are placeholders, see below | #323 |
 
 ### How an issue was built
 
@@ -111,7 +111,7 @@ More on [page 8](08-sdk-and-releases.md).
 
 ## The state today
 
-Measured on 2026-12-27 at commit `bafe7260`.
+Measured on 2026-12-27 at commit `bafe7260`. Only the commands and placeholders were counted again, with `scm incidents`.
 
 | What | Number | How it was counted |
 |---|---|---|
@@ -119,9 +119,9 @@ Measured on 2026-12-27 at commit `bafe7260`.
 | Crates (Rust packages) in the workspace | 5 | `crates/` |
 | Rust files and lines | 560 and 205,225 | All `.rs` files in git, with tests, comments and empty lines |
 | Tests declared | 3,494 | Lines with `#[test]`. Not a count of tests that ran |
-| Commands that work | 1,547 | Leaves of the tree by `--help`, without short names and placeholders |
-| Different commands | 1,169 | The same, with the 378 shared ones counted once |
-| Placeholders | 4 | `browser`, `dlp`, `subscription`, `incidents` |
+| Commands that work | 1,549 | Leaves of the tree by `--help`, without short names and placeholders |
+| Different commands | 1,171 | The same, with the 378 shared ones counted once |
+| Placeholders | 3 | `browser`, `dlp`, `subscription` |
 | Old commands that get an answer | 1,116 | [401 of AIRS](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
 | Pages of the docs site | 41 | 15 of them are the command reference, which a program writes |
 | Size of a release build | 69.9 MB | Linux with glibc on x86-64, built with `opt-level = "s"` and without symbols |

@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::{airs, doctor, firewalls, iam, sase, shared, tenant, workflows};
+use crate::{airs, doctor, firewalls, iam, incidents, sase, shared, tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -35,7 +35,6 @@ const NOT_AVAILABLE_YET: &[Domain] = &[
     },
     domain("dlp", "Enterprise DLP"),
     domain("subscription", "Subscriptions"),
-    domain("incidents", "Incidents"),
 ];
 
 /// The whole `scm` command tree.
@@ -58,6 +57,7 @@ pub fn command() -> Command {
             .args(flags::global())
             .subcommands([
                 iam::area().command(),
+                incidents::resource().command(),
                 tenant::command(),
                 doctor::command(),
                 workflows::command(),
@@ -98,6 +98,7 @@ pub fn is_available(command: &Command) -> bool {
 pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     match matches.subcommand() {
         Some(("iam", matches)) => iam::area().run(program, matches),
+        Some(("incidents", matches)) => incidents::resource().run(program, matches),
         Some(("airs", matches)) => airs::area().run(program, matches),
         Some(("sase", matches)) => sase::area().run(program, matches),
         Some(("firewalls", matches)) => firewalls::area().run(program, matches),

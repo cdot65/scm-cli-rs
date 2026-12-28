@@ -26,11 +26,12 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 7] = [
+const AVAILABLE: [&str; 8] = [
     "airs",
     "sase",
     "firewalls",
     "iam",
+    "incidents",
     "tenant",
     "doctor",
     "workflows",

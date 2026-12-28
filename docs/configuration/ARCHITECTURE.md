@@ -60,7 +60,7 @@ One new, optional setting (C9):
 region = "americas"
 ```
 
-- It is no credential and no endpoint. Only `insights` and `ztna` use it, and `scm incidents` later. `--region` replaces it for one command. With neither, the command fails before any request and names the setting.
+- It is no credential and no endpoint. Only `insights`, `ztna` and `scm incidents` use it. `--region` replaces it for one command. With neither, the command fails before any request and names the setting.
 - `migrate-to-scm-cli` takes it from `strataRegion`, and adds it to a tenant that is registered already, as it does with the scanner's settings. `strataRegion` leaves `NO_PLACE` in `tenant/old.rs`. `strataDefaultFolder` and `strataBearerToken` stay there.
 - Existing files stay valid. An older `scm` refuses a file that has the setting.
 

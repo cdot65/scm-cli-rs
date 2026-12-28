@@ -92,7 +92,7 @@ checked either.
 | `this needs a confirmation and there is no terminal to ask on` | A script without `--force` | Add `--force` if you are sure. Nothing changed |
 | `a secret is needed and there is no terminal to ask on` | The same for a secret | Use `--client-secret-stdin` or `-file` |
 | `not confirmed; nothing changed` | You answered no | |
-| `this command needs a region, and the registered tenant has none` | `insights` and `ztna` need one | `scm tenant update lab --region americas` |
+| `this command needs a region, and the registered tenant has none` | `incidents`, `insights` and `ztna` need one | `scm tenant update lab --region americas` |
 | `the registered tenant has no API key or token for the scanner` | A scan needs its own key | `scm tenant update lab --scanner-api-key-prompt` |
 | `cannot write a debug trace` | The folder for traces is not usable. The command did not run | Correct the folder that is named |
 

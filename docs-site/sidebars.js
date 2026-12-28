@@ -20,6 +20,7 @@ export default {
     'shared-configuration',
     'security',
     'insights',
+    'incidents',
     'prisma-access',
     'network',
     'firewall-operations',

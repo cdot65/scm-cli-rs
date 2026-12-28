@@ -138,3 +138,4 @@ adem | agent-properties route-hops zoom-participant | --group
 adem | agent-score application-metric application-score internet-metric rum-metric rum-score zoom-qos | --pagination=--page
 adem | nav-traffic rum-metric rum-score zoom-participant zoom-participant-score zoom-qos | --endpoint-type
 adem | route-hops zoom-participant | --response-type
+incidents | search | --file --filter-rule --order-by=--sort-by --page-number --page-size=--limit

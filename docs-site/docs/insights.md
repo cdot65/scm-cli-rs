@@ -5,7 +5,7 @@ description: How to look at the alerts of Prisma Access, count them, and send a 
 
 # Alerts and reports
 
-`scm sase insights` reads what Prisma Access Insights knows about a tenant, and [`scm sase adem`](#digital-experience) what Autonomous Digital Experience Management (ADEM) measured. They change nothing. They use the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/sase.md#scm-sase-insights).
+`scm sase insights` reads what Prisma Access Insights knows about a tenant, and [`scm sase adem`](#digital-experience) what Autonomous Digital Experience Management (ADEM) measured. They change nothing. They use the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/sase.md#scm-sase-insights). An alert here is not one of the [incidents](incidents.md) of `scm incidents`: they come from another service, for all products.
 
 :::note[Tried without data]
 

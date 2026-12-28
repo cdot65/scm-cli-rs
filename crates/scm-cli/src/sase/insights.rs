@@ -313,7 +313,7 @@ pub(super) fn hide(value: &Value) -> Value {
 }
 
 /// A text without such a secret stays as it came. One that is not whole JSON is not looked at.
-fn hide_in_texts(value: &mut Value) {
+pub(crate) fn hide_in_texts(value: &mut Value) {
     match value {
         Value::Array(list) => list.iter_mut().for_each(hide_in_texts),
         Value::Object(fields) => fields.values_mut().for_each(hide_in_texts),

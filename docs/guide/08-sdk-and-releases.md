@@ -51,11 +51,12 @@ scm-sdk = { version = "=0.13.1", default-features = false }
 | HTTPS | `reqwest-transport` |
 | `scm airs` | `agentguard`, `gateway`, `management`, `model-security`, `red-team`, `scan` |
 | `scm iam`, and `scm doctor` | `iam`, `tenancy` |
+| `scm incidents` | `strata-incidents` |
 | `scm firewalls` and `scm sase` | `strata-identity`, `strata-network`, `strata-objects`, `strata-operations`, `strata-security`, `strata-setup` |
 | `scm sase` only | `prisma-access-adem`, `prisma-access-deployment`, `prisma-access-insights`, `prisma-access-mobile-agent`, `prisma-access-ztna` |
 
-The SDK has more, such as `prisma-browser`, `subscription` and `strata-incidents`. They are off, because `scm browser`,
-`scm subscription` and `scm incidents` are placeholders. So is `scm dlp`. The feature `management` brings `dlp` with it,
+The SDK has more, such as `prisma-browser` and `subscription`. They are off, because `scm browser` and
+`scm subscription` are placeholders. So is `scm dlp`. The feature `management` brings `dlp` with it,
 which does not mean that `scm dlp` works.
 
 Cargo merges the features of all crates that it builds together. So no other crate may turn one on, except

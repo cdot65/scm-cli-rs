@@ -11,7 +11,7 @@ const NOT_SENT: &str = "this command needs a region, and the registered tenant h
                         lab --region <REGION>`, or give `--region` for this command alone";
 
 /// The tenant has the region `americas`.
-fn world(sign_ins: usize) -> World {
+pub(crate) fn world(sign_ins: usize) -> World {
     let world = done(World::new(sign_ins));
     let (tenant, fixture) = (&world.tenant, &world.fixture);
     let file = format!(

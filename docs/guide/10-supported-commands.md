@@ -8,6 +8,7 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | Domain | What it is for | Commands |
 |---|---|---|
 | `scm iam` | Identity and access management | 40 |
+| `scm incidents` | Incidents | 2 |
 | `scm tenant` | Registered tenants on this machine | 7 |
 | `scm doctor` | Check that this machine can use the selected tenant | 1 |
 | `scm workflows` | Tasks of several steps | 4 |
@@ -15,10 +16,10 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | `scm sase` | Prisma Access | 592 |
 | `scm firewalls` | Firewalls. Short: `ngfw` | 545 |
 
-These are 1547 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1169 are different
+These are 1549 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1171 are different
 ones.
 
-**Not available yet:** `scm browser`, `scm dlp`, `scm subscription`, `scm incidents`. Every command there stops with exit code 2.
+**Not available yet:** `scm browser`, `scm dlp`, `scm subscription`. Every command there stops with exit code 2.
 
 "Supported" means that the command works against a server in the tests. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
 says what was tried with a real tenant.
@@ -140,6 +141,14 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 | `scm iam user-info` | What the sign-in service knows about the credentials in use | `get` |
 
 [All flags](../../docs-site/docs/commands/iam.md)
+
+## All of `scm incidents`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm incidents` | Incidents | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/incidents.md)
 
 ## All of `scm tenant`
 

@@ -255,6 +255,7 @@ fn only_reads(operation: &str) -> bool {
         "prisma_access.ztna.subnets.filters",
         "prisma_access.ztna.wildcards.filters",
         "red_team.custom_attacks.download_template",
+        "strata.incidents.search",
         "strata.operations.local_config.download",
     ];
     const READ_ONLY_AREAS: [&str; 3] = [
@@ -494,6 +495,7 @@ mod tests {
             "prisma_access.ztna.groups.wildcards",
             "prisma_access.ztna.tenant.status",
             "prisma_access.ztna.wildcards.filters",
+            "strata.incidents.search",
             "strata.operations.local_config.download",
         ] {
             assert!(only_reads(name), "{name}");

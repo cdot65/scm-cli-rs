@@ -20,6 +20,7 @@ mod error;
 mod firewalls;
 pub mod flags;
 mod iam;
+mod incidents;
 mod old_wordings;
 pub mod output;
 mod private;

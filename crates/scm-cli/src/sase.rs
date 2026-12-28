@@ -15,6 +15,7 @@ use crate::error::Error;
 use crate::resource::{Area, Failure};
 use crate::shared;
 
+pub(crate) use insights::hide_in_texts;
 pub(crate) use mobile_agent::has_mobile_users;
 
 pub(crate) fn area() -> Area {
@@ -44,7 +45,7 @@ pub(crate) fn area() -> Area {
 }
 
 /// A request with `body`, for what the types of the SDK cannot say.
-fn request(
+pub(crate) fn request(
     client: &Client,
     method: &str,
     path: &str,

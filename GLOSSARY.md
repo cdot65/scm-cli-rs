@@ -412,6 +412,16 @@ What the service of ZTNA Connector found by itself, listed for each tenant.
 Take traffic away from a connector, which stays there. `activate` lets it work again. The vendor's word.
 _Avoid_: Drain, pause, disable
 
+### Incidents and alerts
+
+**Incident**:
+Something wrong in any product of a tenant that Strata Cloud Manager keeps as one case, with the alerts that belong to it. `scm incidents` shows them. Enterprise DLP has incidents of its own: call one a DLP incident.
+_Avoid_: Alert, event, case, ticket
+
+**Alert**:
+One thing that a product noticed, such as a tunnel that is down. `scm sase insights alerts` shows those of Prisma Access Insights, and `scm incidents get` those that belong to an incident.
+_Avoid_: Incident, notification (which is a severity of an alert)
+
 ### Verbs
 
 **Create / Delete**:

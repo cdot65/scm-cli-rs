@@ -2224,6 +2224,11 @@ impl<C: 'static, K: Key> Resource<C, K> {
     pub fn command(&self) -> Command {
         self.build(Check::Once)
     }
+
+    /// Runs what was typed after its name, for a resource that is a domain by itself and so is in no [`Area`].
+    pub(crate) fn run(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
+        self.start(program, self.spec.names.name, matches)
+    }
 }
 
 /// Which descriptions a debug build checks while it makes the commands. That takes most of its time.
