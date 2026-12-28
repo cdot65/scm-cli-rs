@@ -43,6 +43,7 @@ These commands work:
 | [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 | [`scm incidents`](incidents.md) | Incidents of all products, only to look at |
 | [`scm dlp`](dlp.md) | Enterprise DLP: data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports |
+| [`scm browser`](browser.md) | Prisma Access Browser: users, devices, applications, policies, requests and pending changes, so far only to look at, and not yet tried with a real tenant |
 
 Nothing else works yet, and no packages are available.
 
@@ -96,6 +97,7 @@ target/release/scm --version
 - [Mobile users](mobile-agent.md): how they sign in and connect, and which of their traffic goes through the tunnel.
 - [ZTNA Connector](ztna.md): connectors and their groups, with upgrades, what belongs to them, packet captures and tech support files of a connector, the license and the onboarding.
 - [Enterprise DLP](dlp.md): data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports.
+- [Prisma Access Browser](browser.md): its users, devices, applications, policies, requests of users and pending changes.
 - [Command reference](commands/index.md): every command there is.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Firewall operations](firewall-operations.md): saved configurations of firewalls, and questions to live ones.

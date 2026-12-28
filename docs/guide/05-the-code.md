@@ -161,7 +161,7 @@ Paths without a link start in `crates/scm-cli/src`.
 | Add an action, such as `move` | `.action` in the description | `actions` in `registry.rs` |
 | Add a command that fits no pattern | `.hand_written` in the description or the area | The words in `registry.rs` |
 | Add a common flag | `flags.rs` | `common_flags()` in [`checker.rs`](../../crates/scm-cli/tests/grammar/checker.rs) |
-| Make a placeholder work, such as `browser` | `cli.rs`, `NOT_AVAILABLE_YET` | DESIGN, the skill, the old wordings |
+| Add a change to `browser` | The file of the resource in `browser/` | DESIGN, the skill, and that a test finds the old flags in `old_wordings/browser.rs` |
 | Change how an error of a service reads | `error.rs`, `explain` | Never show text of the service |
 | Change what `commit` checks or says | `shared/commit.rs`, `shared/below.rs` | DESIGN, Commit |
 | Change the waiting for a push | `shared/jobs.rs` | `commit`, `jobs wait` and `workflows deploy` share it |

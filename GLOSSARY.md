@@ -66,6 +66,14 @@ _Avoid_: Position (which is the place of a rule in its list), policy
 The configuration of the firewalls and Prisma Access of a tenant with every change that was made, also those that nobody has pushed yet. A change in it does nothing on a firewall or in Prisma Access before a commit. Whether changes of ZTNA are part of it is not known.
 _Avoid_: Draft, staged changes, running configuration (which is what works now)
 
+**Draft (of the browser)**:
+The configuration of Prisma Access Browser with every change that nobody has published yet. The whole tenant shares one. It is not the candidate configuration: a commit does not touch it, and publishing it does not push anything to a firewall.
+_Avoid_: "Draft" alone where the candidate configuration could be meant
+
+**Pending change**:
+An item that differs between the draft of the browser and what is published.
+_Avoid_: Uncommitted change, staged change
+
 **Configuration job**:
 What a commit starts in Strata Cloud Manager. It has an ID and no name, and can have jobs below it, which deliver what it committed to the firewalls and to Prisma Access. It has ended well only if those have too.
 _Avoid_: Commit job, push job, task. "Job" alone only where the command says it, because a device job is something else.

@@ -44,7 +44,7 @@ scm-sdk = { version = "=0.13.1", default-features = false }
 - [crates/scm-cli/Cargo.toml](../../crates/scm-cli/Cargo.toml) turns on what `scm` calls. Turn one on only in the change
   that first calls it.
 
-`scm` turns on 23 features today:
+`scm` turns on 24 features today:
 
 | For | Features |
 |---|---|
@@ -54,10 +54,11 @@ scm-sdk = { version = "=0.13.1", default-features = false }
 | `scm incidents` | `strata-incidents` |
 | `scm subscription` | `subscription` |
 | `scm dlp` | `dlp` |
+| `scm browser` | `prisma-browser` |
 | `scm firewalls` and `scm sase` | `strata-identity`, `strata-network`, `strata-objects`, `strata-operations`, `strata-security`, `strata-setup` |
 | `scm sase` only | `prisma-access-adem`, `prisma-access-deployment`, `prisma-access-insights`, `prisma-access-mobile-agent`, `prisma-access-ztna` |
 
-The SDK has more, such as `prisma-browser`. That is off, because `scm browser` is a placeholder.
+The SDK has more. What no command calls stays off.
 
 Cargo merges the features of all crates that it builds together. So no other crate may turn one on, except
 `scm-cli-sdk-tests`, which is tested alone. `scripts/ci/check-test-features.sh` compares a release with the tests.

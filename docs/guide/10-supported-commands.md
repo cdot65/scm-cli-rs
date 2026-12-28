@@ -17,11 +17,10 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | `scm sase` | Prisma Access | 592 |
 | `scm firewalls` | Firewalls. Short: `ngfw` | 545 |
 | `scm dlp` | Enterprise DLP | 57 |
+| `scm browser` | Prisma Access Browser. Short: `seb` | 40 |
 
-These are 1608 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1230 are different
+These are 1648 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1270 are different
 ones.
-
-**Not available yet:** `scm browser`. Every command there stops with exit code 2.
 
 "Supported" means that the command works against a server in the tests. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
 says what was tried with a real tenant.
@@ -466,3 +465,132 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 | `scm dlp reports` | Reports of what a scan found | `get`, `content` |
 
 [All flags](../../docs-site/docs/commands/dlp.md)
+
+## All of `scm browser`
+
+### `scm browser users`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser users` | Users | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser user-groups`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser user-groups` | User groups | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser devices`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser devices` | Devices | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser device-groups`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser device-groups` | Device groups | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser applications`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser applications` | Applications | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser application-categories`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser application-categories` | Categories of applications | `list` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser application-groups`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser application-groups` | Application groups | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser application-tags`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser application-tags` | Tags of applications | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser policy`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser policy access-and-data-rules` | Rules of the policy for access to applications and their data | `list`, `get` |
+| `scm browser policy access-and-data-sections` | Sections of the policy for access to applications and their data | `list`, `get` |
+| `scm browser policy customization-rules` | Rules of the policy for how the browser looks and behaves | `list`, `get` |
+| `scm browser policy customization-sections` | Sections of the policy for how the browser looks and behaves | `list`, `get` |
+| `scm browser policy security-rules` | Rules of the policy for the security of the browser itself | `list`, `get` |
+| `scm browser policy security-sections` | Sections of the policy for the security of the browser itself | `list`, `get` |
+| `scm browser policy sign-in-rules` | Rules of the policy for who may sign in to the browser | `list`, `get` |
+| `scm browser policy sign-in-sections` | Sections of the policy for who may sign in to the browser | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser user-requests`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser user-requests` | Requests of users for access | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser screenshots`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser screenshots` | Screenshots that the browser took of what a user did | `list` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser recordings`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser recordings` | Recordings that the browser made of what a user did | `list` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser cloud-storage`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser cloud-storage` | Cloud storage where the browser can save files | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser idp-application-sync`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser idp-application-sync` | Identity providers from which the browser takes applications | `list`, `get` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser pending-changes`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser pending-changes` | Changes in the draft that are not published | `list` |
+
+[All flags](../../docs-site/docs/commands/browser.md)

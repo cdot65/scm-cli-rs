@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[What works today]
 
-The domains `airs`, `firewalls`, `sase`, `iam`, `incidents`, `subscription` and `dlp`, and `tenant`, `doctor` and `workflows`, work. [What scm is](index.md#status) has them all, and [what scm leaves out](migration.md#what-scm-leaves-out) the few commands that are missing. `browser` is planned. `--help` marks it as not available yet.
+The domains `airs`, `firewalls`, `sase`, `iam`, `incidents`, `subscription`, `dlp` and `browser`, and `tenant`, `doctor` and `workflows`, work. [What scm is](index.md#status) has them all, and [what scm leaves out](migration.md#what-scm-leaves-out) the few commands that are missing. Of [`browser`](browser.md), only `list` and `get` are there.
 
 :::
 

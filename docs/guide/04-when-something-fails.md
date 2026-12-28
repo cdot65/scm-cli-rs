@@ -76,7 +76,6 @@ checked either.
 | `` `--name <NAME>` is given more than once or cannot be used with the other arguments`` | Two flags exclude each other, often a flag and `--file` | Put everything into the file |
 | `` `--folder`, `--snippet` or `--device` is required to find an item by its name`` | A name alone is not enough | Add the folder, or give the ID |
 | `nothing to change; give at least one field` | `update` without a change | |
-| `` `scm browser` is not available yet`` | A placeholder for later | Nothing to do |
 | ``only `scm firewalls` has this: use `scm firewalls setup devices` `` | The other domain has it | Use that command |
 | `` `…` from prisma-airs-cli is now `…` `` | [An old wording](#old-wordings-of-prisma-airs-cli) | Use the new one |
 
@@ -356,6 +355,8 @@ Migration guide: https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-sit
 | `runtime dlp patterns`, `runtime dlp dictionaries` | `scm dlp data-patterns`, `scm dlp dictionaries` |
 | `runtime dlp profiles` | `scm dlp data-profiles` |
 | The other groups of `runtime dlp` | `scm dlp` with the same name, such as `scm dlp ocr` |
+| `browser config pending-changes` | `scm browser pending-changes list` |
+| The other groups of `browser` | `scm browser`. If the error says "still to come", there is nothing to type yet |
 | `scm show …`, `scm set …` | Commands no longer start with a verb |
 
 - **A few old flags still work but mean something else.** No error can tell you. They are listed in

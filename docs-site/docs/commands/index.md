@@ -20,7 +20,7 @@ These pages show the text that `--help` prints for each command. A command that 
 | [`scm sase`](sase.md) | Available |
 | [`scm firewalls`](firewalls.md) | Available |
 | [`scm dlp`](dlp.md) | Available |
-| `scm browser` | Not available yet |
+| [`scm browser`](browser.md) | Available |
 
 ## `scm`
 
@@ -40,7 +40,7 @@ Commands:
   sase          Prisma Access
   firewalls     Firewalls [alias: ngfw]
   dlp           Enterprise DLP
-  browser       Prisma Access Browser (not available yet) [alias: seb]
+  browser       Prisma Access Browser [alias: seb]
 
 Options:
   -V, --version          Print the version; takes no other arguments
