@@ -66,6 +66,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have test commands, `resource-probe` is `scm` with made-up resources, and `whole-scm` is `scm` as it is, for tests of its prompts. Never add a hidden test command to `scm`.
 - `tests/debug_formatting.rs` reads the source of every shipped crate and fails on debug formatting. Outside tests, implement `Display` or name the safe fields. A new crate that is not shipped goes in its list.
 - `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference and the list of supported commands in the guide. It asks `scm_cli::is_available` which commands work. What `firewalls` and `sase` share gets one page for each area, such as `shared-objects.md`. It takes that from the tree. An area that also has parts of one product, such as `setup` with the devices, has its help and these parts on the page of each domain, and the rest on the shared page. It stops at a shared resource with such a part.
+- `crates/scm-cli-licences` is a development tool, not shipped, that writes `THIRD-PARTY-LICENSES.txt`: the licence texts of every crate that a release links, of Rust's standard library and of musl. After a change of `Cargo.lock`, run `cargo run --package scm-cli-licences` and commit the file, never edit it by hand. `NOTICE` is written by hand, and the tool fails if it lacks the notice of a linked crate. The tool finds licence files alone: look for licence texts in the source files of a new or updated dependency yourself, and copy those that no licence file has into `NOTICE`. With a new Rust version, the texts in its folder `texts` change too: the README there says how.
 
 ### Describing a resource
 
@@ -198,7 +199,7 @@ Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`.
 - On other systems only the proxy trap is left, which a client can ignore. Do not rely on a test run there.
 - A test that cannot work on macOS is left out there with `#[cfg(...)]` and a comment that says why.
 - Never test `scm-cli-sdk-tests` together with the other crates, as a plain `cargo test --workspace` does. Cargo merges features across the crates it builds together, so `scm` and the probe could pass with an SDK feature that a release lacks. Use the two test commands below, or `--package` for one crate.
-- Only `scm-cli` turns on SDK features for the product. The harness, the probe and the reference tool turn on none; a test that needs one of its own goes in `crates/scm-cli-sdk-tests`. `scripts/ci/check-test-features.sh` fails on any other crate that adds one.
+- Only `scm-cli` turns on SDK features for the product. The harness, the probe, the reference tool and the licence tool turn on none; a test that needs one of its own goes in `crates/scm-cli-sdk-tests`. `scripts/ci/check-test-features.sh` fails on any other crate that adds one.
 
 ## Required checks
 
@@ -208,10 +209,12 @@ CI ([.forgejo/workflows/ci.yml](.forgejo/workflows/ci.yml)) runs these on every 
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 scripts/ci/check-test-features.sh
+scripts/ci/release.test.sh
 cargo test --workspace --exclude scm-cli-sdk-tests --locked
 cargo test --package scm-cli-sdk-tests --locked
 cargo +1.89.0 check --workspace --all-targets --locked
 cargo deny --locked --all-features check
+cargo run --locked --package scm-cli-licences -- --check
 cargo build --release --locked --package scm-cli --target x86_64-unknown-linux-musl
 scripts/ci/check-static-binary.sh target/x86_64-unknown-linux-musl/release/scm
 node --test scripts/ci/check-skill.test.mjs
@@ -232,6 +235,7 @@ It runs directly on the Mac, not in a container. Read [docs/macos-build-host.md]
 
 CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's. The docs job uses the Node.js and pnpm versions in `scripts/ci/install-node.sh`.
 
+- [scripts/release.sh](scripts/release.sh) makes a release, and only the maintainer runs it ([docs/RELEASING.md](docs/RELEASING.md)). It takes the Rust version from `RUST_VERSION` in `ci.yml`. It and its test have to work with bash 3.2.
 - Actions are pinned to commit SHAs, and downloads to versions and checksums. Workflows get no secrets.
 - The `tests` and `musl` jobs cache the downloaded crates and what was built for the dependencies. Never cache anything of this workspace, or the registry index. The key has the job, the Rust version, `Cargo.lock` and the manifests; add what else changes how a dependency is built.
 - Only pull requests use the cache, and only a push to `main` saves one. `main` always builds from nothing, because the runner keeps apart only what pull request runs write: a push to any branch of this repository can write what others read.

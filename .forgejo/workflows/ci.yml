@@ -73,7 +73,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install system packages
-        run: scripts/ci/install-packages.sh ca-certificates curl gcc git libc6-dev
+        run: scripts/ci/install-packages.sh ca-certificates curl gcc git jq libc6-dev
       - name: Install Rust
         run: scripts/ci/install-rust.sh "$RUST_VERSION" --component rustfmt,clippy
       - name: Check formatting
@@ -82,6 +82,9 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Check that scm is tested with the SDK features of a release
         run: scripts/ci/check-test-features.sh
+      # With fake tools: it builds nothing and reaches nothing.
+      - name: Test the release script
+        run: scripts/ci/release.test.sh
 
   msrv:
     name: msrv
@@ -118,6 +121,8 @@ jobs:
         run: scripts/ci/install-cargo-deny.sh
       - name: Check dependency licences, advisories, bans and sources
         run: cargo deny --locked --all-features check
+      - name: Check that the licence texts of a release are complete and up to date
+        run: cargo run --locked --package scm-cli-licences -- --check
 
   # Branch protection asks for this name. It fails if a part failed, was cancelled or was skipped.
   linux:
