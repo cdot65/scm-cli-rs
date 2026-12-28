@@ -22,6 +22,7 @@ export default {
     'security',
     'insights',
     'incidents',
+    'dlp',
     'prisma-access',
     'network',
     'firewall-operations',

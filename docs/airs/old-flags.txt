@@ -2,8 +2,9 @@
 # command has, and those that its help hides, are left out. `redteam --workspace` belongs to every command there.
 # `runtime --workspace` was taken before every command there, but refused by those that act on the whole tenant or scan.
 # `supplychain --workspace` was taken before and after every command of its `groups`, `overrides` and `skills`.
-# `mcp`, and `dlp`, `history`, `jobs`, `receipts`, `schedules` and `sync` of `runtime`, are left out too, because their
-# answer does not depend on the flags. No command had a short flag of its own.
+# `mcp`, and `history`, `jobs`, `receipts`, `schedules` and `sync` of `runtime`, are left out too, because their
+# answer does not depend on the flags. The same is true for the groups of `runtime dlp` that are still to come. No command
+# had a short flag of its own.
 gateway admin-guardrails create: --actions --checks --file --name --organisation --set --set-string --target --workspace
 gateway admin-guardrails delete: --force
 gateway admin-guardrails list: --current-page --page-size --workspace
@@ -194,6 +195,19 @@ runtime dashboard apps-list: --interval --unit
 runtime dashboard top-applications: --interval --unit
 runtime dashboard violations-trend: --interval --unit
 runtime deployment-profiles list: --unactivated
+runtime dlp backup: --file-format --max-pages --output-file --resources --skip-unsupported
+runtime dlp dictionaries create: --category --classification --description --file --include-keywords --metadata-file --name --region
+runtime dlp dictionaries delete: --force
+runtime dlp dictionaries get: --include-keywords --keywords
+runtime dlp dictionaries list: --all --include-keywords --include-predefined --keywords --limit --max --offset --page --size --sort
+runtime dlp dictionaries patch: --body-file --clear --config --set
+runtime dlp dictionaries replace: --category --classification --description --file --force --include-keywords --metadata-file --name --region
+runtime dlp patterns create: --body --body-file --confidence-levels --config --delimiter --description --name --proximity-distance --proximity-keyword --regex --tag --technique --type --weighted-regex
+runtime dlp patterns delete: --force
+runtime dlp patterns list: --all --include-predefined --limit --max --offset --page --size --sort
+runtime dlp patterns patch: --body-file --clear --config --set
+runtime dlp patterns replace: --body --body-file --confidence-levels --config --delimiter --description --force --name --proximity-distance --proximity-keyword --regex --tag --technique --type --weighted-regex
+runtime dlp restore: --allow-other-tenant --dry-run --expect-tsg --force --max-pages --name-prefix --on-conflict --pattern-map --skip-unresolved
 runtime exception-patterns create: --config --description --label --match-type --pattern --performed-by --workspace
 runtime profiles backup: --all --file-format --max-pages --output-file --workspace
 runtime profiles cleanup: --dry-run --force --updated-by --workspace

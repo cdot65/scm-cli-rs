@@ -19,8 +19,8 @@ These pages show the text that `--help` prints for each command. A command that 
 | [`scm airs`](airs.md) | Available |
 | [`scm sase`](sase.md) | Available |
 | [`scm firewalls`](firewalls.md) | Available |
+| [`scm dlp`](dlp.md) | Available |
 | `scm browser` | Not available yet |
-| `scm dlp` | Not available yet |
 
 ## `scm`
 
@@ -39,8 +39,8 @@ Commands:
   airs          Prisma AIRS
   sase          Prisma Access
   firewalls     Firewalls [alias: ngfw]
+  dlp           Enterprise DLP
   browser       Prisma Access Browser (not available yet) [alias: seb]
-  dlp           Enterprise DLP (not available yet)
 
 Options:
   -V, --version          Print the version; takes no other arguments

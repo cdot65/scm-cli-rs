@@ -136,14 +136,6 @@ fn an_airs_command_is_the_scm_airs_command() {
     }
 }
 
-#[test]
-fn what_has_not_landed_is_spelled_as_airs_reaches_it() {
-    assert_eq!(
-        usage_error(&["dlp"]),
-        "error: `airs dlp` is not available yet\n"
-    );
-}
-
 /// Clap reads no command after `--`, not even a forwarded one.
 #[test]
 fn a_word_after_two_dashes_is_no_command() {
@@ -237,7 +229,7 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
     let cases: &[(&[&str], &[&str])] = &[
         (
             &["runtime", "dlp", "incidents"],
-            &["`airs dlp`, which is not available yet"],
+            &["`airs dlp incidents`, which is still to come"],
         ),
         (&["scopes", "list"], &["`airs iam scopes`"]),
         (&["gateway", "scopes", "list"], &["`airs iam scopes`"]),

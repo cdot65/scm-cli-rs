@@ -41,7 +41,7 @@ export default {
     ({
       announcementBar: {
         id: 'under-construction',
-        content: 'scm is under construction, and there is no release yet. The domains iam, incidents, subscription, airs, firewalls and sase work.',
+        content: 'scm is under construction, and there is no release yet. The domains iam, incidents, subscription, airs, firewalls and sase work, and data patterns and dictionaries of dlp.',
         isCloseable: false,
       },
       navbar: {

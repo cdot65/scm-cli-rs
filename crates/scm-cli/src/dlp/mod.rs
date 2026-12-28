@@ -1,0 +1,61 @@
+//! `scm dlp`: Enterprise DLP. The plan is `docs/dlp-and-browser/dlp.md`, and `live.md` next to it has what a real
+//! tenant answered.
+
+mod data_patterns;
+mod dictionaries;
+mod page;
+
+use serde_json::Value;
+
+use crate::resource::Area;
+
+/// What a user cannot change, in one text for both reasons.
+const ONE_OF_OTHERS: &str = "one of Palo Alto Networks or of a parent tenant";
+const SEVERAL_OF_OTHERS: &str = "ones of Palo Alto Networks or of a parent tenant";
+
+/// The most bytes in one answer: a dictionary can have more keywords than the SDK reads by itself.
+const LARGEST_ANSWER: usize = 32 << 20;
+
+/// What `list` starts from.
+const OWN_FIRST: &str =
+    "`list --type custom` leaves out those of Palo Alto Networks, which can be most of the list.";
+
+const NOT_TRIED: &str = "No change was tried with a real tenant.";
+
+pub(crate) fn area() -> Area {
+    Area::new("dlp", "Enterprise DLP")
+        .resource(data_patterns::data_patterns())
+        .resource(dictionaries::dictionaries())
+}
+
+/// Whether `item` belongs to somebody else. A type that is missing or not one of `own` counts as that.
+fn is_of_others(item: &Value, own: &[&str]) -> bool {
+    let kind = item["type"].as_str();
+    item["is_parent_managed"] == true || kind.is_none_or(|kind| !own.contains(&kind))
+}
+
+/// Takes out what is null, at any depth. The service writes null for what is not set, and does not take it back in
+/// a whole item.
+fn without_nulls(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            fields.retain(|_, value| !value.is_null());
+            fields.values_mut().for_each(without_nulls);
+        }
+        Value::Array(list) => list.iter_mut().for_each(without_nulls),
+        _ => {}
+    }
+}
+
+/// Puts what the item has into a change that needs it although it stays as it is.
+fn complete(body: &mut Value, current: &Value, fields: &[&str]) {
+    let Some(body) = body.as_object_mut() else {
+        return;
+    };
+    for field in fields {
+        let now = current.get(*field).filter(|now| !now.is_null());
+        if let Some(now) = now {
+            body.entry(*field).or_insert_with(|| now.clone());
+        }
+    }
+}

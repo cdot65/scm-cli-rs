@@ -42,6 +42,12 @@ const ALSO_DROPPED: &[(&[&str], &str)] = &[
         RESUME,
         "a batch that prisma-airs-cli started cannot go on in scm",
     ),
+    (DLP_BACKUP, "that of data profiles is still to come"),
+    (
+        DLP_RESTORE,
+        "that of data profiles is still to come, and no `import` reads a backup of prisma-airs-cli, so export again \
+         with scm",
+    ),
 ];
 
 /// What became of a flag of a command in [`MOVED`], if the new command does not have it like that. The error says
@@ -432,6 +438,97 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
 
 /// The same for each command of an area.
 const FLAGS_OF_MOVED_EVERYWHERE: &[(&[&str], &str, &str)] = &[
+    (DLP_PATTERNS, "--body", IN_FILE),
+    (DLP_PATTERNS, "--body-file", IN_FILE),
+    (DLP_PATTERNS, "--config", IN_FILE),
+    (DLP_PATTERNS, "--set", ITS_FLAG),
+    (DLP_PATTERNS, "--clear", WITHOUT_FIELD),
+    (DLP_PATTERNS, "--include-predefined", ALWAYS_SHOWN),
+    (DLP_PATTERNS, "--sort", SORTED),
+    (DLP_PATTERNS, "--max", MOST),
+    (DLP_PATTERNS, "--size", MOST),
+    (DLP_PATTERNS, "--page", WHOLE_LIST),
+    (DLP_PATTERNS, "--offset", WHOLE_LIST),
+    (DLP_DICTIONARIES, "--body", IN_FILE),
+    (DLP_DICTIONARIES, "--body-file", IN_FILE),
+    (DLP_DICTIONARIES, "--config", IN_FILE),
+    (DLP_DICTIONARIES, "--set", ITS_FLAG),
+    (DLP_DICTIONARIES, "--clear", WITHOUT_FIELD),
+    (DLP_DICTIONARIES, "--include-predefined", ALWAYS_SHOWN),
+    (DLP_DICTIONARIES, "--sort", SORTED),
+    (DLP_DICTIONARIES, "--max", MOST),
+    (DLP_DICTIONARIES, "--size", MOST),
+    (DLP_DICTIONARIES, "--page", WHOLE_LIST),
+    (DLP_DICTIONARIES, "--offset", WHOLE_LIST),
+    (
+        DLP_PATTERNS,
+        "--regex",
+        "is now `--regexes-file`, a file with one in each line",
+    ),
+    (DLP_PATTERNS, "--weighted-regex", IN_FILE),
+    (DLP_PATTERNS, "--tag", IN_FILE),
+    (
+        DLP_PATTERNS,
+        "--confidence-levels",
+        "is now `--confidence-level`, once for each",
+    ),
+    (
+        DLP_DICTIONARIES,
+        "--file",
+        "with the keywords is now `--keywords-file`, and `--file` takes a definition of the whole dictionary",
+    ),
+    (DLP_DICTIONARIES, "--metadata-file", IN_FILE),
+    (DLP_DICTIONARIES, "--region", "is now `--region-name`"),
+    (
+        DLP_DICTIONARIES,
+        "--classification",
+        "is gone, because the service has no such field",
+    ),
+    (DLP_DICTIONARIES, "--keywords", KEYWORDS_IN_JSON),
+    (DLP_DICTIONARIES, "--include-keywords", KEYWORDS_IN_JSON),
+    (PATTERNS_REPLACE, "--force", REPLACE_DOES_NOT_ASK),
+    (DICTIONARIES_REPLACE, "--force", REPLACE_DOES_NOT_ASK),
+    (DLP_BACKUP, "--output-file", TO_FILE),
+    (DLP_BACKUP, "--file-format", "is now `--output json`"),
+    (
+        DLP_BACKUP,
+        "--resources",
+        "is gone, because each resource has a file of its own",
+    ),
+    (DLP_BACKUP, "--max-pages", NO_BOUND),
+    (
+        DLP_BACKUP,
+        "--skip-unsupported",
+        "is gone: each `export` says what it leaves out",
+    ),
+    (
+        DLP_RESTORE,
+        "--expect-tsg",
+        "is gone, because `import` takes a file from any tenant",
+    ),
+    (
+        DLP_RESTORE,
+        "--allow-other-tenant",
+        "is gone, because `import` takes a file from any tenant",
+    ),
+    (
+        DLP_RESTORE,
+        "--force",
+        "is gone, because `import` does not ask",
+    ),
+    (
+        DLP_RESTORE,
+        "--name-prefix",
+        "is gone: change the names in the file",
+    ),
+    (
+        DLP_RESTORE,
+        "--on-conflict",
+        "is gone, because `import` always changes what is there",
+    ),
+    (DLP_RESTORE, "--pattern-map", ONLY_PROFILES),
+    (DLP_RESTORE, "--skip-unresolved", ONLY_PROFILES),
+    (DLP_RESTORE, "--max-pages", NO_BOUND),
     (ARTIFACTS, "--max", MOST),
     (ARTIFACTS, "--sort-field", NO_SORT),
     (ARTIFACTS, "--sort-order", NO_SORT),
@@ -537,6 +634,22 @@ const AGENTGUARD_SCANS_LIST: &[&str] = &["supplychain", "scans", "list"];
 const AGENTGUARD_RULES_LIST: &[&str] = &["agentguard", "rules", "list"];
 const STATS: &[&str] = &["supplychain", "stats"];
 const TELEMETRY: &[&str] = &["gateway", "telemetry"];
+const DLP_PATTERNS: &[&str] = &["runtime", "dlp", "patterns"];
+const DLP_DICTIONARIES: &[&str] = &["runtime", "dlp", "dictionaries"];
+const PATTERNS_REPLACE: &[&str] = &["runtime", "dlp", "patterns", "replace"];
+const DICTIONARIES_REPLACE: &[&str] = &["runtime", "dlp", "dictionaries", "replace"];
+const REPLACE_DOES_NOT_ASK: &str = "is gone, because `replace` does not ask";
+const DLP_BACKUP: &[&str] = &["runtime", "dlp", "backup"];
+const DLP_RESTORE: &[&str] = &["runtime", "dlp", "restore"];
+const ITS_FLAG: &str = "is now the flag of the field, or `replace --file`";
+const WITHOUT_FIELD: &str = "is now `replace --file` with a definition that lacks the field";
+const ALWAYS_SHOWN: &str =
+    "is gone, because `list` always shows them; `--type custom` leaves them out";
+const SORTED: &str = "is gone, because `list` is always sorted by the name";
+const WHOLE_LIST: &str = "is gone: `--limit` and `--all` show the rest";
+const KEYWORDS_IN_JSON: &str =
+    "is gone, because `get --output json` always has them and `list` never does";
+const ONLY_PROFILES: &str = "is gone, because only data profiles need it, which are still to come";
 const PLUGIN_CREATE: &[&str] = &["gateway", "plugins", "create"];
 
 const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
@@ -563,6 +676,81 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["runtime", "dlp"],
         new: &["dlp"],
+    },
+    Moved {
+        old: DLP_PATTERNS,
+        new: &["dlp data-patterns"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "patterns", "patch"],
+        new: &["dlp data-patterns update"],
+    },
+    Moved {
+        old: DLP_DICTIONARIES,
+        new: &["dlp dictionaries"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "dictionaries", "patch"],
+        new: &["dlp dictionaries update"],
+    },
+    Moved {
+        old: PATTERNS_REPLACE,
+        new: &["dlp data-patterns replace"],
+    },
+    Moved {
+        old: DICTIONARIES_REPLACE,
+        new: &["dlp dictionaries replace"],
+    },
+    Moved {
+        old: DLP_BACKUP,
+        new: &["dlp data-patterns export", "dlp dictionaries export"],
+    },
+    Moved {
+        old: DLP_RESTORE,
+        new: &[
+            "dlp dictionaries import --file",
+            "dlp data-patterns import --file",
+        ],
+    },
+    Moved {
+        old: &["runtime", "dlp", "profiles"],
+        new: &["dlp data-profiles"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "filtering-profiles"],
+        new: &["dlp filtering-profiles"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "document-types"],
+        new: &["dlp document-types"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "edm-datasets"],
+        new: &["dlp edm-datasets"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "endpoint-policies"],
+        new: &["dlp endpoint-policies"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "ocr"],
+        new: &["dlp ocr"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "peripherals"],
+        new: &["dlp peripherals"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "reports"],
+        new: &["dlp reports"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "incidents"],
+        new: &["dlp incidents"],
+    },
+    Moved {
+        old: &["runtime", "dlp", "legacy-incidents"],
+        new: &["dlp incidents"],
     },
     Moved {
         old: PROFILES_BACKUP,
@@ -3305,6 +3493,27 @@ mod tests {
             || command.get_arguments().any(|arg| arg.get_long() == name)
     }
 
+    /// What the plan of DLP names and no version has yet. One that lands has to leave this list.
+    const PLANNED: &[&str] = &[
+        "dlp data-profiles",
+        "dlp filtering-profiles",
+        "dlp document-types",
+        "dlp edm-datasets",
+        "dlp endpoint-policies",
+        "dlp ocr",
+        "dlp peripherals",
+        "dlp reports",
+        "dlp incidents",
+    ];
+
+    #[test]
+    fn what_is_planned_is_not_there_yet() {
+        let root = crate::command();
+        for form in PLANNED {
+            assert!(command_of(&root, form).is_none(), "{form}");
+        }
+    }
+
     #[test]
     fn every_new_form_exists_with_its_flags() {
         let root = crate::command();
@@ -3315,7 +3524,7 @@ mod tests {
         let flags = flags.flat_map(|dropped| dropped.instead);
         let forms = moved.chain(dropped).chain(flags);
         let forms = forms.chain(MOVED_FLAGS.iter().map(|moved| &moved.new));
-        for form in forms {
+        for form in forms.filter(|form| !PLANNED.contains(form)) {
             let (command, flags) =
                 command_and_flags(&root, form).unwrap_or_else(|| panic!("no `{form}`"));
             for flag in flags {

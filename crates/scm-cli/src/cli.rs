@@ -7,7 +7,7 @@ use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
 use crate::{
-    airs, doctor, firewalls, iam, incidents, sase, shared, subscription, tenant, workflows,
+    airs, dlp, doctor, firewalls, iam, incidents, sase, shared, subscription, tenant, workflows,
 };
 
 pub(crate) const VERSION: &str = "version";
@@ -18,25 +18,14 @@ struct Domain {
     about: &'static str,
 }
 
-const fn domain(name: &'static str, about: &'static str) -> Domain {
-    Domain {
-        name,
-        short: None,
-        about,
-    }
-}
-
 /// The domains in DESIGN section 2 that have not landed. A domain that lands leaves this list and
 /// adds its own [`Command`] in [`command`] and its own arm in [`dispatch`]. It then has only
 /// the areas with a command that works.
-const NOT_AVAILABLE_YET: &[Domain] = &[
-    Domain {
-        name: "browser",
-        short: Some("seb"),
-        about: "Prisma Access Browser",
-    },
-    domain("dlp", "Enterprise DLP"),
-];
+const NOT_AVAILABLE_YET: &[Domain] = &[Domain {
+    name: "browser",
+    short: Some("seb"),
+    about: "Prisma Access Browser",
+}];
 
 /// The whole `scm` command tree.
 #[must_use]
@@ -66,6 +55,7 @@ pub fn command() -> Command {
                 airs::area().command(),
                 sase::area().command(),
                 firewalls::area().command(),
+                dlp::area().command(),
             ])
             .subcommands(NOT_AVAILABLE_YET.iter().map(|domain| {
                 placeholder(domain.name, domain.about).visible_aliases(domain.short)
@@ -105,6 +95,7 @@ pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Err
         Some(("airs", matches)) => airs::area().run(program, matches),
         Some(("sase", matches)) => sase::area().run(program, matches),
         Some(("firewalls", matches)) => firewalls::area().run(program, matches),
+        Some(("dlp", matches)) => dlp::area().run(program, matches),
         Some(("tenant", matches)) => tenant::run(program, matches),
         Some(("doctor", matches)) => doctor::run(program, matches),
         Some(("workflows", matches)) => workflows::run(program, matches),

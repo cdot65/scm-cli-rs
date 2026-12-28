@@ -73,7 +73,7 @@ fn is_time(text: &str) -> bool {
 }
 
 /// Refuses a `body` that the SDK would not send, so that a dry run does too. `one` is what it describes.
-fn refuse_wrong(schema: &str, one: &str, body: &Value) -> Result<(), Error> {
+pub(crate) fn refuse_wrong(schema: &str, one: &str, body: &Value) -> Result<(), Error> {
     let checked = validation::parse(schema, body.clone(), Mode::Request);
     checked.map(drop).map_err(|error| refused(one, &error))
 }

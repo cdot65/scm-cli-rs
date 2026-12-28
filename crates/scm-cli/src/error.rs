@@ -300,6 +300,18 @@ const GATEWAY: &str = "airs.gateway.";
 const ZTNA: &str = "prisma_access.ztna.";
 const STRATA: &str = "strata.";
 const PRISMA_ACCESS: &str = "prisma_access.";
+const DLP: &str = "dlp.";
+
+const NO_DLP: &str = "; Enterprise DLP may not be licensed for the tenant, or not be allowed for this service account";
+
+/// The requests that send the region of a dictionary.
+const WITH_A_REGION: [&str; 3] = [
+    "dlp.dictionaries.create",
+    "dlp.dictionaries.patch",
+    "dlp.dictionaries.replace",
+];
+const WRONG_REGION: &str = "; one known cause is `region_name`, which has to be a name as the web interface shows it, \
+                            such as `United States`: `us` and `GLOBAL` failed";
 
 /// The services that refuse a tenant without their license like one with wrong credentials, by how the SDK names their
 /// requests.
@@ -325,6 +337,13 @@ pub(crate) fn has_ungranted_code(error: &scm_sdk::Error) -> bool {
 /// What is known of the code that came with a refusal. In another service, or for another request, the same one could
 /// mean anything.
 fn meaning(error: &scm_sdk::Error, operation: &str) -> Option<String> {
+    if error.kind() == ErrorKind::Http && operation.starts_with(DLP) {
+        return match error.status()? {
+            403 => Some(NO_DLP.into()),
+            400 | 415 if WITH_A_REGION.contains(&operation) => Some(WRONG_REGION.into()),
+            _ => None,
+        };
+    }
     if operation.starts_with(GATEWAY) && has_ungranted_code(error) {
         let is_new_provider = operation == "airs.gateway.providers.create";
         let more = if is_new_provider { NOT_ENABLED } else { "" };

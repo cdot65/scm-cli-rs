@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), [`scm subscription`](subscription.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. `scm dlp` and `scm browser` are planned.
+`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), [`scm subscription`](subscription.md), two resources of [`scm dlp`](dlp.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. The rest of `scm dlp`, and `scm browser`, are planned.
 
 :::
 
@@ -20,7 +20,23 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | prisma-airs-cli | scm |
 |---|---|
 | `airs strata …`, also typed as `scm strata …` | `scm firewalls …` or `scm sase …`, [group by group](#firewalls-and-prisma-access) |
-| `airs runtime dlp …` | `scm dlp …`, which is not available yet |
+| `airs runtime dlp patterns list`, `get`, `create`, `delete` | `scm dlp data-patterns` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp patterns replace` | `scm dlp data-patterns replace`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp patterns patch` | `scm dlp data-patterns update`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp dictionaries list`, `get`, `create`, `delete` | `scm dlp dictionaries` with the same verb, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp dictionaries replace` | `scm dlp dictionaries replace`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp dictionaries patch` | `scm dlp dictionaries update`, with [other flags](#enterprise-dlp) |
+| `airs runtime dlp backup` | `scm dlp data-patterns export` and `scm dlp dictionaries export`, with [other flags](#enterprise-dlp). That of data profiles is still to come |
+| `airs runtime dlp restore` | `scm dlp dictionaries import --file` and then `scm dlp data-patterns import --file`, with [other flags](#enterprise-dlp). That of data profiles is still to come. No `import` reads a backup of prisma-airs-cli |
+| `airs runtime dlp profiles` | `scm dlp data-profiles`, which is still to come |
+| `airs runtime dlp filtering-profiles` | `scm dlp filtering-profiles`, which is still to come |
+| `airs runtime dlp document-types` | `scm dlp document-types`, which is still to come |
+| `airs runtime dlp edm-datasets` | `scm dlp edm-datasets`, which is still to come |
+| `airs runtime dlp endpoint-policies` | `scm dlp endpoint-policies`, which is still to come |
+| `airs runtime dlp ocr` | `scm dlp ocr`, which is still to come |
+| `airs runtime dlp peripherals` | `scm dlp peripherals`, which is still to come |
+| `airs runtime dlp reports` | `scm dlp reports`, which is still to come |
+| `airs runtime dlp incidents`, `airs runtime dlp legacy-incidents` | `scm dlp incidents`, which is still to come |
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
 | `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import`, with [other flags](#runtime-security) |
 | `airs runtime profiles cleanup` | `scm airs runtime profiles prune`, with [other flags](#runtime-security) |
@@ -735,6 +751,33 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `deployment-profiles list`, which prints the auth codes | `deployment-profiles list`, which shows `[redacted]` instead. JSON has the names of the API, such as `dp_name` for `name` |
 | `exception-patterns create --config <path>` | `exception-patterns create --file <path>` |
 | `--workspace <id>` of `topics`, `api-keys`, `customer-apps` and `exception-patterns` | [`--workspace <name>`](runtime.md#workspaces), or a UUID or slug. For `workspace_default`, leave it out. `profiles` has it too |
+
+### Enterprise DLP
+
+These are the flags of `airs runtime dlp patterns` and `dictionaries`. The groups that are still to come are not here.
+
+| prisma-airs-cli | [scm](dlp.md) |
+|---|---|
+| `--body <json>`, `--body-file <path>`, `--config <path>` | `--file <path>`, with a definition in YAML or JSON |
+| `patch --set <key>=<value>` | `update` with the flag of the field, or `replace --file <path>` |
+| `patch --clear <key>` | `replace --file <path>` with a definition that lacks the field |
+| `list --include-predefined` | None: `list` always shows them. `--type custom` leaves them out |
+| `list --sort <field>` | None: the list is sorted by the name |
+| `list --max <n>`, `--size <n>` | `list --limit <n>` |
+| `list --page <n>`, `--offset <n>` | None: `--limit` and `--all` show the rest |
+| `replace --force` | None: `replace` does not ask |
+| `patterns create` or `replace` with `--regex <regex>` | `data-patterns create --regexes-file <path>`, a file with one regular expression in each line. Each gets the weight 1 |
+| `patterns create` or `replace` with `--weighted-regex` or `--tag` | `--file <path>` |
+| `patterns create` or `replace` with `--confidence-levels <list>` | `--confidence-level <level>`, once for each |
+| `dictionaries create` or `replace` with `--file <path>`, a file of keywords | `--keywords-file <path>`, a text file with one keyword in each line and not a CSV file. `--file` now takes a definition of the whole dictionary |
+| `dictionaries create` or `replace` with `--metadata-file <path>` | `--file <path>`, and the keywords are in that file too |
+| `dictionaries create` or `replace` with `--region <region>` | `--region-name <name>`, such as `United States` |
+| `dictionaries create` or `replace` with `--classification` | None: the service has no such field |
+| `dictionaries` with `--keywords` or `--include-keywords` | None: `get --output json` always has them, and `list` never does |
+| `backup --output-file <path> --file-format json` | `export --to-file <path> --output json` |
+| `backup` with `--resources`, `--max-pages` or `--skip-unsupported` | None: each resource has a file of its own, and `export` says what it leaves out |
+| `restore` with `--force`, `--expect-tsg`, `--allow-other-tenant` or `--on-conflict` | None: `import` does not ask, takes a file from any tenant and always changes what is there. Look at `--dry-run` first |
+| `restore` with `--name-prefix`, `--pattern-map`, `--skip-unresolved` or `--max-pages` | None: change the names in the file. The others are for data profiles, which are still to come |
 
 ### AI Red Teaming
 

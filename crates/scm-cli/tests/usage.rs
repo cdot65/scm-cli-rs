@@ -26,10 +26,11 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 9] = [
+const AVAILABLE: [&str; 10] = [
     "airs",
     "sase",
     "firewalls",
+    "dlp",
     "iam",
     "incidents",
     "subscription",
@@ -69,7 +70,7 @@ fn help_goes_to_standard_output_and_lists_every_domain() {
 #[test]
 fn a_domain_has_its_own_help() {
     // One that works, and one that is still to come.
-    for domain in ["sase", "dlp"] {
+    for domain in ["sase", "browser"] {
         let output = scm(&[domain, "--help"]).unwrap();
 
         assert_eq!(output.code(), Some(0));
@@ -124,7 +125,7 @@ fn help_marks_no_area_of_airs_as_not_available() {
 #[test]
 fn a_command_that_does_nothing_writes_no_debug_trace() {
     let sandbox = Sandbox::new().unwrap();
-    for args in [&["--debug", "dlp"][..], &["browser", "--debug"]] {
+    for args in [&["--debug", "browser"][..], &["browser", "--debug"]] {
         let output = Runner::new(&sandbox, SCM).args(args).run().unwrap();
         assert_eq!(output.code(), Some(2));
         assert!(!output.stderr_text().contains("debug trace"));
@@ -169,8 +170,8 @@ fn the_word_help_points_to_the_help_flag() {
 
 #[test]
 fn the_version_flag_cannot_be_combined_with_a_command() {
-    assert!(usage_error(&["--version", "dlp"]).contains("--version"));
-    usage_error(&["dlp", "--version"]);
+    assert!(usage_error(&["--version", "browser"]).contains("--version"));
+    usage_error(&["browser", "--version"]);
     usage_error(&["--quiet", "--version"]);
 }
 
@@ -194,8 +195,8 @@ fn usage_errors_never_repeat_what_was_typed() {
         &["--version", "s3cret"],
         &["--version=s3cret"],
         &["sase", "s3cret"],
-        &["dlp", "s3cret"],
-        &["dlp", "--key=s3cret"],
+        &["browser", "s3cret"],
+        &["browser", "--key=s3cret"],
         &[
             "sase", "objects", "tags", "list", "--folder", "s3cret", "--s3cret",
         ],
@@ -370,7 +371,10 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
 #[test]
 fn an_old_wording_names_its_new_form() {
     let cases: &[(&[&str], &[&str])] = &[
-        (&["runtime", "dlp", "incidents"], &["`scm dlp`"]),
+        (
+            &["runtime", "dlp", "incidents"],
+            &["`scm dlp incidents`, which is still to come"],
+        ),
         (
             &["runtime", "dashboard", "applications", "--interval", "7"],
             &["`scm airs runtime applications list`"],
@@ -1770,9 +1774,9 @@ const NO_ARCHIVE: &str = "Strata Cloud Manager manages the workspaces, and nothi
 
 #[test]
 fn a_flag_value_is_not_mistaken_for_an_old_wording() {
-    let stderr = usage_error(&["--tenant", "strata", "dlp"]);
+    let stderr = usage_error(&["--tenant", "strata", "browser"]);
     assert!(
-        stderr.contains("`scm dlp` is not available yet"),
+        stderr.contains("`scm browser` is not available yet"),
         "{stderr}"
     );
     let listed = scm(&["--tenant", "strata", "tenant", "list"]).unwrap();

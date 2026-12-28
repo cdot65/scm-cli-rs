@@ -1,6 +1,6 @@
 # Every runtime command of prisma-airs-cli with its flags, without the word `runtime`. The form is that of gateway.txt.
-# Everything in `dlp`, `history`, `jobs`, `schedules`, `receipts` and `sync` has one answer, whatever its flags are, so
-# those are left out.
+# Everything in `history`, `jobs`, `schedules`, `receipts` and `sync` has one answer, whatever its flags are, so
+# those are left out. So are the flags of the groups of `dlp` that are still to come.
 
 api-keys list --limit 5 --offset 5 --workspace bay
 api-keys list --all
@@ -145,79 +145,79 @@ schedules set | the commands of the MCP service
 schedules disable | the commands of the MCP service
 sync | the commands of the MCP service
 
-dlp backup | dlp`, which is not available yet
-dlp dictionaries create | dlp`, which is not available yet
-dlp dictionaries delete | dlp`, which is not available yet
-dlp dictionaries rm | dlp`, which is not available yet
-dlp dictionaries get | dlp`, which is not available yet
-dlp dictionaries list | dlp`, which is not available yet
-dlp dictionaries ls | dlp`, which is not available yet
-dlp dictionaries patch | dlp`, which is not available yet
-dlp dictionaries replace | dlp`, which is not available yet
-dlp document-types create | dlp`, which is not available yet
-dlp document-types delete | dlp`, which is not available yet
-dlp document-types rm | dlp`, which is not available yet
-dlp document-types get | dlp`, which is not available yet
-dlp document-types list | dlp`, which is not available yet
-dlp document-types ls | dlp`, which is not available yet
-dlp document-types patch | dlp`, which is not available yet
-dlp document-types replace | dlp`, which is not available yet
-dlp edm-datasets delete | dlp`, which is not available yet
-dlp edm-datasets rm | dlp`, which is not available yet
-dlp edm-datasets get | dlp`, which is not available yet
-dlp edm-datasets list | dlp`, which is not available yet
-dlp edm-datasets ls | dlp`, which is not available yet
-dlp endpoint-policies create | dlp`, which is not available yet
-dlp endpoint-policies delete | dlp`, which is not available yet
-dlp endpoint-policies rm | dlp`, which is not available yet
-dlp endpoint-policies get | dlp`, which is not available yet
-dlp endpoint-policies list | dlp`, which is not available yet
-dlp endpoint-policies ls | dlp`, which is not available yet
-dlp endpoint-policies patch | dlp`, which is not available yet
-dlp endpoint-policies replace | dlp`, which is not available yet
-dlp filtering-profiles get | dlp`, which is not available yet
-dlp filtering-profiles list | dlp`, which is not available yet
-dlp filtering-profiles ls | dlp`, which is not available yet
-dlp filtering-profiles replace | dlp`, which is not available yet
-dlp incidents export | dlp`, which is not available yet
-dlp incidents get | dlp`, which is not available yet
-dlp incidents query | dlp`, which is not available yet
-dlp incidents results | dlp`, which is not available yet
-dlp incidents update | dlp`, which is not available yet
-dlp legacy-incidents delete-notes | dlp`, which is not available yet
-dlp legacy-incidents get | dlp`, which is not available yet
-dlp legacy-incidents get-assignee | dlp`, which is not available yet
-dlp legacy-incidents list | dlp`, which is not available yet
-dlp legacy-incidents ls | dlp`, which is not available yet
-dlp legacy-incidents list-assignees | dlp`, which is not available yet
-dlp legacy-incidents save-assignee | dlp`, which is not available yet
-dlp legacy-incidents set-assignee | dlp`, which is not available yet
-dlp legacy-incidents set-notes | dlp`, which is not available yet
-dlp legacy-incidents set-resolution-status | dlp`, which is not available yet
-dlp ocr get | dlp`, which is not available yet
-dlp ocr update | dlp`, which is not available yet
-dlp patterns create | dlp`, which is not available yet
-dlp patterns delete | dlp`, which is not available yet
-dlp patterns rm | dlp`, which is not available yet
-dlp patterns get | dlp`, which is not available yet
-dlp patterns list | dlp`, which is not available yet
-dlp patterns ls | dlp`, which is not available yet
-dlp patterns patch | dlp`, which is not available yet
-dlp patterns replace | dlp`, which is not available yet
-dlp peripherals create | dlp`, which is not available yet
-dlp peripherals delete | dlp`, which is not available yet
-dlp peripherals rm | dlp`, which is not available yet
-dlp peripherals get | dlp`, which is not available yet
-dlp peripherals list | dlp`, which is not available yet
-dlp peripherals ls | dlp`, which is not available yet
-dlp peripherals replace | dlp`, which is not available yet
-dlp profiles create | dlp`, which is not available yet
-dlp profiles delete | dlp`, which is not available yet
-dlp profiles rm | dlp`, which is not available yet
-dlp profiles get | dlp`, which is not available yet
-dlp profiles list | dlp`, which is not available yet
-dlp profiles ls | dlp`, which is not available yet
-dlp profiles patch | dlp`, which is not available yet
-dlp profiles replace | dlp`, which is not available yet
-dlp reports get | dlp`, which is not available yet
-dlp restore | dlp`, which is not available yet
+dlp backup --output-file X --resources X --max-pages X --skip-unsupported --file-format X | dlp data-patterns export` or ` ; data profiles is still to come ; is now `--to-file` ; `--resources` is gone ; `--max-pages` is gone ; `--skip-unsupported` is gone ; is now `--output json` | scm dlp data-patterns export
+dlp dictionaries create --file X --name X --category X --region X --description X --classification X --metadata-file X --include-keywords | dlp dictionaries` ; `--file` with the keywords is now `--keywords-file` ; `--region` is now `--region-name` ; `--classification` is gone ; `--metadata-file` is now `--file` ; `--include-keywords` is gone | scm dlp dictionaries create --name X --category Legal --region-name X --keywords-file -
+dlp dictionaries delete ID --force | dlp dictionaries` | scm dlp dictionaries delete ID
+dlp dictionaries rm ID | dlp dictionaries` | scm dlp dictionaries rm ID
+dlp dictionaries get ID --keywords --include-keywords | dlp dictionaries` ; `--keywords` is gone ; `--include-keywords` is gone | scm dlp dictionaries get ID
+dlp dictionaries list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X --include-predefined --keywords --include-keywords | dlp dictionaries` ; `--offset` is gone ; `--max` is now `--limit` ; `--size` is now `--limit` ; `--page` is gone ; `--sort` is gone ; `--type custom` leaves them out ; `--keywords` is gone ; `--include-keywords` is gone | scm dlp dictionaries list
+dlp dictionaries ls | dlp dictionaries` | scm dlp dictionaries ls
+dlp dictionaries patch ID --body-file X --config X --set X --clear X | dlp dictionaries update` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--set` is now the flag of the field ; `--clear` is now `replace --file` | scm dlp dictionaries update ID --description X
+dlp dictionaries replace ID --file X --name X --category X --region X --description X --classification X --metadata-file X --include-keywords --force | dlp dictionaries replace` ; `--file` with the keywords is now `--keywords-file` ; `--region` is now `--region-name` ; `--classification` is gone ; `--metadata-file` is now `--file` ; `--include-keywords` is gone ; `--force` is gone | scm dlp dictionaries replace ID --file -
+dlp document-types create | dlp document-types`, which is still to come
+dlp document-types delete | dlp document-types`, which is still to come
+dlp document-types rm | dlp document-types`, which is still to come
+dlp document-types get | dlp document-types`, which is still to come
+dlp document-types list | dlp document-types`, which is still to come
+dlp document-types ls | dlp document-types`, which is still to come
+dlp document-types patch | dlp document-types`, which is still to come
+dlp document-types replace | dlp document-types`, which is still to come
+dlp edm-datasets delete | dlp edm-datasets`, which is still to come
+dlp edm-datasets rm | dlp edm-datasets`, which is still to come
+dlp edm-datasets get | dlp edm-datasets`, which is still to come
+dlp edm-datasets list | dlp edm-datasets`, which is still to come
+dlp edm-datasets ls | dlp edm-datasets`, which is still to come
+dlp endpoint-policies create | dlp endpoint-policies`, which is still to come
+dlp endpoint-policies delete | dlp endpoint-policies`, which is still to come
+dlp endpoint-policies rm | dlp endpoint-policies`, which is still to come
+dlp endpoint-policies get | dlp endpoint-policies`, which is still to come
+dlp endpoint-policies list | dlp endpoint-policies`, which is still to come
+dlp endpoint-policies ls | dlp endpoint-policies`, which is still to come
+dlp endpoint-policies patch | dlp endpoint-policies`, which is still to come
+dlp endpoint-policies replace | dlp endpoint-policies`, which is still to come
+dlp filtering-profiles get | dlp filtering-profiles`, which is still to come
+dlp filtering-profiles list | dlp filtering-profiles`, which is still to come
+dlp filtering-profiles ls | dlp filtering-profiles`, which is still to come
+dlp filtering-profiles replace | dlp filtering-profiles`, which is still to come
+dlp incidents export | dlp incidents`, which is still to come
+dlp incidents get | dlp incidents`, which is still to come
+dlp incidents query | dlp incidents`, which is still to come
+dlp incidents results | dlp incidents`, which is still to come
+dlp incidents update | dlp incidents`, which is still to come
+dlp legacy-incidents delete-notes | dlp incidents`, which is still to come
+dlp legacy-incidents get | dlp incidents`, which is still to come
+dlp legacy-incidents get-assignee | dlp incidents`, which is still to come
+dlp legacy-incidents list | dlp incidents`, which is still to come
+dlp legacy-incidents ls | dlp incidents`, which is still to come
+dlp legacy-incidents list-assignees | dlp incidents`, which is still to come
+dlp legacy-incidents save-assignee | dlp incidents`, which is still to come
+dlp legacy-incidents set-assignee | dlp incidents`, which is still to come
+dlp legacy-incidents set-notes | dlp incidents`, which is still to come
+dlp legacy-incidents set-resolution-status | dlp incidents`, which is still to come
+dlp ocr get | dlp ocr`, which is still to come
+dlp ocr update | dlp ocr`, which is still to come
+dlp patterns create --body X --body-file X --config X --name X --description X --type X --technique X --regex X --weighted-regex X --confidence-levels X --delimiter X --proximity-distance X --proximity-keyword X --tag X | dlp data-patterns` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--regex` is now `--regexes-file` ; `--weighted-regex` is now `--file` ; is now `--confidence-level` ; `--tag` is now `--file` | scm dlp data-patterns create --name X
+dlp patterns delete ID --force | dlp data-patterns` | scm dlp data-patterns delete ID
+dlp patterns rm ID | dlp data-patterns` | scm dlp data-patterns rm ID
+dlp patterns get ID | dlp data-patterns` | scm dlp data-patterns get ID
+dlp patterns list --limit 5 --offset 5 --all --max 5 --size 5 --page 5 --sort X --include-predefined | dlp data-patterns` ; `--offset` is gone ; `--max` is now `--limit` ; `--size` is now `--limit` ; `--page` is gone ; `--sort` is gone ; `--type custom` leaves them out | scm dlp data-patterns list
+dlp patterns ls | dlp data-patterns` | scm dlp data-patterns ls
+dlp patterns patch ID --body-file X --config X --set X --clear X | dlp data-patterns update` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--set` is now the flag of the field ; `--clear` is now `replace --file` | scm dlp data-patterns update ID --description X
+dlp patterns replace ID --body X --body-file X --config X --name X --description X --type X --technique X --regex X --weighted-regex X --confidence-levels X --delimiter X --proximity-distance X --proximity-keyword X --tag X --force | dlp data-patterns replace` ; `--body` is now `--file` ; `--body-file` is now `--file` ; `--config` is now `--file` ; `--regex` is now `--regexes-file` ; `--weighted-regex` is now `--file` ; is now `--confidence-level` ; `--tag` is now `--file` ; `--force` is gone | scm dlp data-patterns replace ID --file -
+dlp peripherals create | dlp peripherals`, which is still to come
+dlp peripherals delete | dlp peripherals`, which is still to come
+dlp peripherals rm | dlp peripherals`, which is still to come
+dlp peripherals get | dlp peripherals`, which is still to come
+dlp peripherals list | dlp peripherals`, which is still to come
+dlp peripherals ls | dlp peripherals`, which is still to come
+dlp peripherals replace | dlp peripherals`, which is still to come
+dlp profiles create | dlp data-profiles`, which is still to come
+dlp profiles delete | dlp data-profiles`, which is still to come
+dlp profiles rm | dlp data-profiles`, which is still to come
+dlp profiles get | dlp data-profiles`, which is still to come
+dlp profiles list | dlp data-profiles`, which is still to come
+dlp profiles ls | dlp data-profiles`, which is still to come
+dlp profiles patch | dlp data-profiles`, which is still to come
+dlp profiles replace | dlp data-profiles`, which is still to come
+dlp reports get | dlp reports`, which is still to come
+dlp restore FILE --dry-run --force --expect-tsg X --allow-other-tenant --name-prefix X --on-conflict X --pattern-map X --skip-unresolved --max-pages X | dlp dictionaries import --file` or ` ; data profiles is still to come ; `--expect-tsg` is gone ; `--allow-other-tenant` is gone ; `--name-prefix` is gone ; `--on-conflict` is gone ; `--pattern-map` is gone ; `--skip-unresolved` is gone ; `--max-pages` is gone | scm dlp dictionaries import --file -

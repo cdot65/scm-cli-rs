@@ -15,6 +15,7 @@ mod airs;
 mod child;
 mod cli;
 pub mod connection;
+mod dlp;
 mod doctor;
 mod error;
 mod firewalls;

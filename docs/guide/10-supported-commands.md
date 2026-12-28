@@ -16,11 +16,12 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | `scm airs` | Prisma AIRS | 358 |
 | `scm sase` | Prisma Access | 592 |
 | `scm firewalls` | Firewalls. Short: `ngfw` | 545 |
+| `scm dlp` | Enterprise DLP | 16 |
 
-These are 1551 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1173 are different
+These are 1567 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1189 are different
 ones.
 
-**Not available yet:** `scm browser`, `scm dlp`. Every command there stops with exit code 2.
+**Not available yet:** `scm browser`. Every command there stops with exit code 2.
 
 "Supported" means that the command works against a server in the tests. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
 says what was tried with a real tenant.
@@ -447,3 +448,12 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 | `scm firewalls operations local-config` | Saved configurations of a firewall | `list`, `download` |
 
 [All flags](../../docs-site/docs/commands/firewalls.md)
+
+## All of `scm dlp`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm dlp data-patterns` | Data patterns | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `scm dlp dictionaries` | Dictionaries of keywords | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+
+[All flags](../../docs-site/docs/commands/dlp.md)
