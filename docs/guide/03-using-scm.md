@@ -457,7 +457,7 @@ More: [Deploy a folder of files](../../docs-site/docs/deploy.md).
 
 ## Work with Prisma AIRS
 
-`scm airs` has `runtime`, `gateway`, `redteam`, `model-security`, `supplychain` and `workspaces`. The grammar is the
+`scm airs` has `runtime`, `gateway`, `redteam`, `supplychain` and `workspaces`. The grammar is the
 same, but items belong to a workspace or to the tenant, not to a folder. They are not part of the candidate
 configuration, so there is no commit.
 

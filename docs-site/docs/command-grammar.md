@@ -60,7 +60,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 
 ## Parent items
 
-Some items belong to an item of another resource, as a prompt belongs to a prompt set. Their commands require a flag that is named after it and takes its name or its ID, such as `--group` of [`rule-instances`](model-security.md#change-the-rules-of-a-group). If the service has marked that item as deleted, you can still look at what belongs to it, and a message says so, but nothing can be changed. If the flag ends in `-id`, it takes only an ID, as in `scm airs model-security scan-violations list --scan-id <id>` ([what a scan found](model-security.md#see-what-a-scan-found)). These items have no `export` and no `import`.
+Some items belong to an item of another resource, as a prompt belongs to a prompt set. Their commands require a flag that is named after it and takes its name or its ID, such as `--model-group` of [`model-rule-instances`](model-security.md#change-the-rules-of-a-group). If the service has marked that item as deleted, you can still look at what belongs to it, and a message says so, but nothing can be changed. If the flag ends in `-id`, it takes only an ID, as in `scm airs supplychain model-scan-violations list --model-scan-id <id>` ([what a scan found](model-security.md#see-what-a-scan-found)). These items have no `export` and no `import`.
 
 ## Files
 

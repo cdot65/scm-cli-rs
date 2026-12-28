@@ -149,7 +149,7 @@ answers it.
 |---|---|---|
 | `sase` | 592 | `objects` 135, `security` 100, `mobile-agent` 83, `ztna` 68, `network` 57 |
 | `firewalls` | 545 | `network` 211, `objects` 135, `security` 100, `identity` 48, `setup` 36 |
-| `airs` | 358 | `gateway` 175, `redteam` 69, `runtime` 48, `model-security` 30, `supplychain` 29 |
+| `airs` | 358 | `gateway` 175, `redteam` 69, `supplychain` 59, `runtime` 48 |
 | `iam` | 40 | |
 | `tenant` | 7 | |
 | `workflows` | 4 | |

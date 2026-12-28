@@ -25,8 +25,7 @@ These commands work:
 | [`scm airs gateway`](gateway.md) | The AI Gateway, with its [telemetry](gateway-telemetry.md) and [requests to models](gateway-inference.md) |
 | [`scm airs runtime`](runtime.md) | Runtime security |
 | [`scm airs redteam`](redteam.md) | AI Red Teaming |
-| [`scm airs model-security`](model-security.md) | AI model security |
-| [`scm airs supplychain`](supplychain.md) | Security of AI skills: scans, groups with the rules, overrides, and the scans by AgentGuard |
+| [`scm airs supplychain`](supplychain.md) | Security of [AI models](model-security.md) and [AI skills](supplychain.md): scans, groups with the rules, overrides, and the scans by AgentGuard |
 | [`scm firewalls objects`, `scm sase objects`](shared-configuration.md) | Addresses, services, applications and filters for them, schedules, regions, external dynamic lists, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices, tags and groups of firewalls and Prisma Access |
 | [`scm firewalls identity`, `scm sase identity`](shared-configuration.md#authentication-and-server-profiles) | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+ |
 | [`scm firewalls security`, `scm sase security`](security.md) | Security, decryption, application override and authentication rules and their order, URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption |

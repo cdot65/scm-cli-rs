@@ -5,16 +5,19 @@ description: How to scan the skills of AI agents with Prisma AIRS before you use
 
 # Supply chain
 
-`scm airs supplychain` is for the skills of AI agents: it scans them, shows what was found, and decides what may pass. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
+`scm airs supplychain` is for AI models and for the skills of AI agents: it scans them, shows what was found, and decides what may pass. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
+
+This page is about skills, and about the groups with the rules for both. The page [AI model security](model-security.md) is about models.
 
 **Two products of Prisma AIRS scan skills, and neither knows the scans of the other:**
 
 | Product | Commands |
 |---|---|
-| AI model security | `scan`, `skills`, `skill-scans`, `skill-scan-evaluations`, `skill-scan-violations`, `groups`, `group-members`, `rule-instances`, `overrides` |
+| AI model security, for skills | `scan`, `skills`, `skill-scans`, `skill-scan-evaluations`, `skill-scan-violations`, `groups`, `group-members`, `rule-instances`, `overrides` |
+| AI model security, for models | [`models`, `rules`, `install`, `pypi-auth`, and what starts with `model-`](model-security.md) |
 | [AgentGuard](#agentguard) | `agentguard-scans`, `agentguard-vulnerabilities`, `agentguard-rules`, `agentguard-stats` |
 
-The rules for skills that a group uses are in [`scm airs model-security rules list --artifact-type SKILL`](model-security.md#rules).
+The rules for skills that a group uses are in [`scm airs supplychain rules list --artifact-type SKILL`](model-security.md#rules).
 
 :::note[Only a part was tried with a real tenant]
 

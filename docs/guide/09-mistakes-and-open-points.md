@@ -132,8 +132,7 @@ error: a command is required
 | `airs runtime` | `scan`, `scan-batches start`, topics, API keys | Many single points, on [its page](../../docs-site/docs/runtime.md) |
 | `airs gateway` | Reading, telemetry, and some changes of integrations, providers, guardrails, API keys and configs | **Requests to a model (`inference`, #271).** Limits, sign-in settings, plugins, and changes of MCP servers and deployments |
 | `airs redteam` | Some lists, and reading prompt sets | **Any scan (#271),** and everything that changes something |
-| `airs model-security` | Lists | Everything that changes or starts something |
-| `airs supplychain` | `scan` of a small skill, and lists | Changes of groups and overrides. **AgentGuard (#271):** the service account got HTTP 403, so nobody has seen a real answer |
+| `airs supplychain` | `scan` of a small skill, and lists | Everything about models that changes or starts something. Changes of groups and overrides. **AgentGuard (#271):** the service account got HTTP 403, so nobody has seen a real answer |
 | `workflows workspace-bootstrap`, `gateway-provider-onboard` | At most dry runs | Real runs |
 
 Sources: the 122 of 130 lists are in the head of the [PRD](../configuration/PRD.md). The pushes are in

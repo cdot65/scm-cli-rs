@@ -14,7 +14,7 @@ A crate is a Rust package. The [workspace](../../Cargo.toml) has five, and only 
 
 | Crate | What it is | Lines in `src` | Lines in `tests` |
 |---|---|---|---|
-| [`scm-cli`](../../crates/scm-cli) | The program `scm`: a library, and a `main.rs` of 8 lines | 85,061 in 310 files | 102,634 in 178 files |
+| [`scm-cli`](../../crates/scm-cli) | The program `scm`: a library, and a `main.rs` of 8 lines | 85,276 in 309 files | 102,639 in 177 files |
 | [`scm-cli-probe`](../../crates/scm-cli-probe) | Programs for tests of behaviour that no shipped command has yet, such as made-up resources | 1,988 | 10,652 |
 | [`scm-cli-test-harness`](../../crates/scm-cli-test-harness) | Starts `scm` in a test, plays the service, and stops the test if the program tries to leave this machine | 2,926 | 1,185 |
 | [`scm-cli-reference`](../../crates/scm-cli-reference) | Writes the command reference of the docs site from the command tree | 469 | In `src` |
@@ -50,12 +50,11 @@ A crate is a Rust package. The [workspace](../../Cargo.toml) has five, and only 
 
 | Part | What is in it | Files | Lines |
 |---|---|---|---|
-| [`airs/`](../../crates/scm-cli/src/airs) | The domain `airs` | 112 | 33,806 |
+| [`airs/`](../../crates/scm-cli/src/airs) | The domain `airs` | 111 | 33,813 |
 | - `gateway/` | AI Gateway, with inference and telemetry | 41 | 16,253 |
 | - `redteam/` | AI Red Teaming | 18 | 6,448 |
 | - `runtime/` | Runtime security: profiles, topics, scans | 21 | 6,134 |
-| - `supplychain/` | Security of AI skills | 12 | 2,834 |
-| - `model_security/` | Security of models | 17 | 1,856 |
+| - `supplychain/` | Security of AI models and skills | 28 | 4,699 |
 | [`shared/`](../../crates/scm-cli/src/shared) | Shared configuration, with `jobs.rs` and `commit.rs` | 62 | 6,609 |
 | [`sase/`](../../crates/scm-cli/src/sase) | What only Prisma Access has | 40 | 7,180 |
 | [`firewalls/`](../../crates/scm-cli/src/firewalls) | What only firewalls have | 33 | 3,375 |
@@ -108,11 +107,11 @@ The size has a reason. A rule that is written here once holds for nearly every r
 | [`trace.rs`](../../crates/scm-cli/src/trace.rs) | 265 | The file of `--debug` | `lib.rs`, `transport.rs` |
 | [`private.rs`](../../crates/scm-cli/src/private.rs) | 428 | Folders and files that only the user may read | `tenant/`, `trace.rs`, scan batches |
 | [`wait.rs`](../../crates/scm-cli/src/wait.rs) | 83 | Waits for a job, with a limit and growing pauses | `shared/jobs.rs`, `airs/` and others |
-| [`child.rs`](../../crates/scm-cli/src/child.rs) | 388 | Starts another program. Only `airs model-security install` does so, with `uv` | That command |
+| [`child.rs`](../../crates/scm-cli/src/child.rs) | 388 | Starts another program. Only `airs supplychain install` does so, with `uv` | That command |
 | [`upload.rs`](../../crates/scm-cli/src/upload.rs) | 221 | Sends an archive to a signed address, without a credential | `airs supplychain scan` |
 | [`doctor.rs`](../../crates/scm-cli/src/doctor.rs) | 214 | `scm doctor` | |
 | [`shortcut.rs`](../../crates/scm-cli/src/shortcut.rs) | 165 | The program under the name `airs` | `lib.rs` |
-| [`old_wordings.rs`](../../crates/scm-cli/src/old_wordings.rs) | 3,261 | Names the new command for each old one of prisma-airs-cli. `old_wordings/strata.rs` has 1,667 more | `lib.rs` |
+| [`old_wordings.rs`](../../crates/scm-cli/src/old_wordings.rs) | 3,469 | Names the new command for each old one of prisma-airs-cli. `old_wordings/strata.rs` has 1,667 more | `lib.rs` |
 
 ### An area of shared configuration, from the outside in
 
