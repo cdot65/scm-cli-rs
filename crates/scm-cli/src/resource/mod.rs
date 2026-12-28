@@ -167,6 +167,8 @@ struct Spec {
     /// What the help of `delete` says at its end.
     delete_help: Option<&'static str>,
     get_help: Option<&'static str>,
+    /// See [`Resource::get_note`].
+    get_note: Option<fn(&Value) -> Option<String>>,
     /// What the user should know before a change.
     change_note: Option<&'static str>,
     /// See [`Resource::change_help`].
@@ -1244,6 +1246,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 update_from_file: false,
                 delete_help: None,
                 get_help: None,
+                get_note: None,
                 change_note: None,
                 change_help: None,
                 done_note: None,
@@ -1835,6 +1838,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn get_help(mut self, note: &'static str) -> Self {
         self.spec.get_help = Some(note);
+        self
+    }
+
+    /// What the user should know of the item that `get` shows, such as that the service did not send all of it. It is
+    /// a message.
+    #[must_use]
+    pub fn get_note(mut self, note: fn(&Value) -> Option<String>) -> Self {
+        self.spec.get_note = Some(note);
         self
     }
 

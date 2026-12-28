@@ -671,6 +671,9 @@ impl<'a> Call<'a> {
         {
             self.output.status(&note);
         }
+        if let Some(note) = self.spec.get_note.and_then(|note| note(&found.item)) {
+            self.output.status(&note);
+        }
         self.show(&found.item)
     }
 
@@ -2954,15 +2957,15 @@ impl<'a> Call<'a> {
                 item::set(&mut result, pointer, now.clone());
             }
         }
-        self.refuse_other(current, definition)?;
-        for container in self.containers_of(current) {
-            item::set(&mut result, container.kind.pointer(), container.name.into());
         for field in self.spec.fields.iter().filter(|field| field.must_stay) {
             match current.pointer(&field.pointer) {
                 Some(now) => item::set(&mut result, &field.pointer, now.clone()),
                 None => item::remove(&mut result, &field.pointer),
             }
         }
+        self.refuse_other(current, definition)?;
+        for container in self.containers_of(current) {
+            item::set(&mut result, container.kind.pointer(), container.name.into());
         }
         self.leave_out_folder(&mut result);
         let key = self.spec.identity.map(|identity| identity.key);

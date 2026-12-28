@@ -134,7 +134,7 @@ fn the_keywords_are_only_in_json() {
 #[test]
 fn a_new_dictionary_is_an_upload() {
     let world = World::new(1);
-    let file = world.file("list.txt", &format!("{PRIVATE}\r\n\ngreenfinch"));
+    let file = world.file("list.txt", &format!("\u{feff}{PRIVATE}\r\n\ngreenfinch"));
     let metadata = json!({
         "category": "Confidential", "name": "projects 007", "original_file_name": "keywords.txt",
         "region_name": "United States",
@@ -257,6 +257,151 @@ fn an_upload_that_clears_the_tags_is_a_failure() {
     world.done();
 }
 
+fn count(mut item: Value, number: usize) -> Value {
+    item["dictionary_metadata"]["number_of_keywords"] = number.into();
+    item
+}
+
+/// `tags` cannot be sent, so a definition need not have them, and the dictionary has to keep them all the same.
+#[test]
+fn a_replacement_without_tags_has_to_keep_them() {
+    let mut definition = metadata("projects.txt");
+    definition["keywords"] = json!(["redstart"]);
+    definition["original_file_name"].take();
+    for (tags, code) in [(json!({"team": ["legal"]}), 0), (Value::Null, 1)] {
+        let world = World::new(1);
+        let file = world.file("projects.json", &definition.to_string());
+        let mut after = count(whole(7), 1);
+        after["keywords"] = json!(["redstart"]);
+        after["tags"] = tags;
+        world.expect(get(7), 200, whole(7));
+        let expect = form(
+            Expect::put(path(7)),
+            &metadata("projects.txt"),
+            "projects.txt",
+            "redstart\n",
+        );
+        world.reply(expect, Reply::empty(204));
+        world.expect(get(7), 200, after);
+        let run = world.run("dictionaries replace --file", &[&file, &id(7)]);
+        let status = run.stderr_text();
+        assert_eq!(run.code(), Some(code), "{status}");
+        assert_eq!(status.contains("`tags`"), code == 1, "{status}");
+        assert!(status.contains("goes from 2 to 1"), "{status}");
+        world.done();
+    }
+}
+
+#[test]
+fn the_same_keywords_in_another_order_are_no_change() {
+    let world = World::new(1);
+    let file = world.file("list.txt", &format!("greenfinch\n{PRIVATE}\ngreenfinch\n"));
+    world.expect(get(7), 200, whole(7));
+    let words = "dictionaries update --keywords-file";
+    let run = world.run(words, &[&file, &id(7)]);
+    let status = run.stderr_text();
+    assert_eq!(run.code(), Some(0), "{status}");
+    assert!(status.contains("no change needed"), "{status}");
+    world.done();
+}
+
+/// The dictionary has more keywords than the service sent, so the list of the user is a change although it has just
+/// what was read.
+#[test]
+fn keywords_that_were_not_read_are_never_taken_for_equal() {
+    let world = World::new(3);
+    let list = format!("{PRIVATE}\ngreenfinch\n");
+    let file = world.file("list.txt", &list);
+    let partial = count(whole(7), 5);
+    world.expect(get(7), 200, partial.clone());
+    let expect = form(
+        Expect::put(path(7)),
+        &metadata("projects.txt"),
+        "projects.txt",
+        &list,
+    );
+    world.reply(expect, Reply::empty(204));
+    world.expect(get(7), 200, whole(7));
+    let words = "dictionaries update --keywords-file";
+    let run = world.run(words, &[&file, &id(7)]);
+    let status = run.stderr_text();
+    assert_eq!(run.code(), Some(0), "{status}");
+    assert!(status.contains("goes from 5 to 2"), "{status}");
+
+    // `get` says that it is not whole, and so does a replacement with what it showed.
+    world.expect(get(7).times(2), 200, partial);
+    let run = world.run("dictionaries get --output json", &[&id(7)]);
+    assert_eq!(data(&run)["keywords"][0], PRIVATE);
+    let status = run.stderr_text();
+    assert!(status.contains("not the whole list"), "{status}");
+    assert!(
+        status.contains("2 keywords") && status.contains("has 5"),
+        "{status}"
+    );
+    assert!(!status.contains(PRIVATE), "{status}");
+    let file = world.file("projects.json", &run.stdout_text());
+    let words = "dictionaries replace --dry-run --file";
+    let run = world.run(words, &[&file, &id(7)]);
+    let status = run.stderr_text();
+    assert_eq!(run.code(), Some(0), "{status}");
+    assert!(status.contains("goes from 5 to 2"), "{status}");
+    world.done();
+}
+
+#[test]
+fn a_file_name_that_cannot_be_sent_is_replaced() {
+    let world = World::new(1);
+    let file = world.file("list.txt", "redstart\n");
+    let mut item = whole(7);
+    item["dictionary_metadata"]["original_file_name"] = "a\"b.csv".into();
+    let mut after = count(item.clone(), 1);
+    after["keywords"] = json!(["redstart"]);
+    world.expect(get(7), 200, item);
+    let expect = form(
+        Expect::put(path(7)),
+        &metadata("keywords.txt"),
+        "keywords.txt",
+        "redstart\n",
+    );
+    world.reply(expect, Reply::empty(204));
+    world.expect(get(7), 200, after);
+    let words = "dictionaries update --keywords-file";
+    let run = world.run(words, &[&file, &id(7)]);
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}
+
+#[test]
+fn what_is_too_large_is_refused_before_it_is_sent() {
+    let words = "dictionaries create --dry-run --category Legal --region-name x --name birds --keywords-file";
+    let long = "x".repeat(8 << 20);
+    let many: String = (0..=399_000).map(|number| format!("{number}\n")).collect();
+    for (text, said) in [(long, "up to 8 MiB"), (many, "has 399001 texts")] {
+        let world = World::new(0);
+        let file = world.file("list.txt", &text);
+        let error = failure(&world.run(words, &[&file]), 1);
+        assert!(error.contains(said), "{error}");
+        world.done();
+    }
+}
+
+/// The most keywords that `scm` uploads, in an answer of more than the 8 MiB that the SDK reads by itself.
+#[test]
+fn a_dictionary_as_large_as_scm_makes_one_can_be_read() {
+    let world = World::new(1);
+    let mut item = count(whole(7), 399_000);
+    let keywords = (0..399_000).map(|number| format!("keyword number {number:09}"));
+    item["keywords"] = keywords.collect();
+    assert!(item.to_string().len() > 8 << 20);
+    world.expect(get(7), 200, item);
+    let run = world.run("dictionaries get --output table", &[&id(7)]);
+    let status = run.stderr_text();
+    assert_eq!(run.code(), Some(0), "{status}");
+    assert!(!status.contains("not the whole list"), "{status}");
+    assert!(run.stdout_text().contains("399000"));
+    world.done();
+}
+
 /// Without the name of a file the PATCH is impossible, and then the keywords have to go back.
 #[test]
 fn keywords_go_back_only_if_all_of_them_were_read() {
@@ -331,6 +476,8 @@ fn an_export_without_all_keywords_is_none() {
     world.expect(get(7), 200, item);
     let error = failure(&world.run("dictionaries export", &[]), 1);
     assert!(error.contains("nothing was exported"), "{error}");
+    assert!(error.contains("projects 007"), "{error}");
+    assert!(!error.contains("--keywords-file"), "{error}");
     world.done();
 }
 
@@ -343,5 +490,18 @@ fn a_refused_upload_names_the_region() {
         "dictionaries create --category Legal --region-name us --name birds --keywords-file";
     let error = failure(&world.run(words, &[&file]), 1);
     assert!(error.contains("`United States`"), "{error}");
+    world.done();
+}
+
+/// It did not send one.
+#[test]
+fn a_refused_change_of_the_description_does_not_name_the_region() {
+    let world = World::new(1);
+    world.expect(get(7), 200, whole(7));
+    world.expect(Expect::patch(path(7)).any_body(), 400, json!({}));
+    let words = "dictionaries update --description x";
+    let error = failure(&world.run(words, &[&id(7)]), 1);
+    assert!(error.contains("HTTP 400"), "{error}");
+    assert!(!error.contains("region"), "{error}");
     world.done();
 }

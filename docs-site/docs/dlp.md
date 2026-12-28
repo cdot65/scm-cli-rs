@@ -51,6 +51,7 @@ scm dlp dictionaries create --name projects --category Confidential \
 ```
 
 - `--keywords-file` is a text file with one keyword in each line. A CSV file is refused, because the service would take its first line for a heading and lose that keyword.
+- One dictionary can have up to 399,000 keywords and an upload of 8 MiB. `scm` refuses more before it sends anything.
 - `--region-name` is the name that the web interface shows. `us` and `GLOBAL` failed.
 - In a definition for `--file`, `keywords` is a list of texts.
 
@@ -64,6 +65,7 @@ scm dlp dictionaries update projects --keywords-file keywords.txt
 - `update` changes only what you name. `--keywords-file` replaces all keywords. To take a field away, use `replace --file` with a definition that lacks it.
 - After each change `scm` reads the item again. If something was lost or is not what you asked for, the exit code is 1, although the change was made.
 - A dictionary can have a file name that the service does not show. Then `update` has to send all keywords back, and stops if it could not read all of them.
+- If the service sends fewer keywords than it counts, `get` says so, and `export` stops. Do not use such an answer as a definition for `replace`: that would delete the rest. `scm` says how many keywords there are before and after a change, also with `--dry-run`.
 
 ## Delete one
 

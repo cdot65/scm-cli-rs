@@ -326,7 +326,7 @@ Options:
       --category <VALUE>          What the keywords are about [possible values: Academic, Confidential, Employment, Financial, Government, Healthcare, Legal, Marketing, "Source Code"]
       --tenant <NAME>             Use this registered tenant for this command
       --region-name <TEXT>        The region as the web interface shows it, such as `United States`; `us` and `GLOBAL` failed
-      --keywords-file <PATH>      Read all keywords, one in each line and not as CSV, from this file
+      --keywords-file <PATH>      Read all keywords, one in each line, at most 399,000 and not as CSV, from this file
       --case-sensitive <BOOLEAN>  Whether capital letters matter [possible values: true, false]
   -h, --help                      Print help
 
@@ -353,7 +353,7 @@ Options:
       --debug                     Write a redacted debug trace to a private file and print its path
       --region-name <TEXT>        The region as the web interface shows it, such as `United States`; `us` and `GLOBAL` failed
       --tenant <NAME>             Use this registered tenant for this command
-      --keywords-file <PATH>      Read all keywords, one in each line and not as CSV, from this file
+      --keywords-file <PATH>      Read all keywords, one in each line, at most 399,000 and not as CSV, from this file
       --case-sensitive <BOOLEAN>  Whether capital letters matter [possible values: true, false]
   -h, --help                      Print help
 

@@ -5,18 +5,18 @@ use std::path::Path;
 
 use clap::Arg;
 use scm_sdk::ErrorKind;
-use scm_sdk::dlp::models::{DictionaryPatchRequest, DictionaryRequest};
+use scm_sdk::dlp::models::{BinaryFile, DictionaryPatchRequest, DictionaryRequest};
 use scm_sdk::dlp::{DictionariesClient, DictionaryListParams, DictionaryUpload, DlpClient};
 use serde_json::{Map, Value};
 
 use super::{
     LARGEST_ANSWER, NOT_TRIED, ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, complete, is_of_others,
-    page, without_nulls,
+    page, read_lines, without_nulls,
 };
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Failure, Field, FirstPage, IdForm, Identity, Names, Resource, read_input};
+use crate::resource::{Failure, Field, FirstPage, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
 const ONE: &str = "dictionary";
@@ -34,6 +34,13 @@ const CATEGORIES: &[&str] = &[
 const COUNT: &str = "/dictionary_metadata/number_of_keywords";
 const FILE_NAME: &str = "/dictionary_metadata/original_file_name";
 const NEW_FILE_NAME: &str = "keywords.txt";
+
+/// With more, the SDK could not read the dictionary again: it takes 400,000 JSON values in an answer of
+/// [`LARGEST_ANSWER`].
+const MOST_KEYWORDS: usize = 399_000;
+
+/// The most bytes that the SDK sends, without some for what the form has around its two parts.
+const LARGEST_UPLOAD: usize = (8 << 20) - 4096;
 
 /// What an upload has beside the keywords.
 const METADATA: &[&str] = &[
@@ -71,7 +78,7 @@ pub(super) fn dictionaries() -> Resource<DictionariesClient> {
         Field::from_file(
             "keywords-file",
             read_keywords,
-            "all keywords, one in each line and not as CSV,",
+            "all keywords, one in each line, at most 399,000 and not as CSV,",
         )
         .at("/keywords")
         .required()
@@ -93,6 +100,7 @@ pub(super) fn dictionaries() -> Resource<DictionariesClient> {
     ])
     .help_note(OWN_FIRST)
     .get_help("Only `--output json` has the keywords. The other formats have their number.")
+    .get_note(|item| Some(format!("{}, so this is not the whole list", missing(item)?)))
     .create_note(NOT_TRIED)
     .change_help(NOT_TRIED)
     .own_filter(
@@ -117,7 +125,17 @@ pub(super) fn dictionaries() -> Resource<DictionariesClient> {
         let words = if count == 1 { "keyword" } else { "keywords" };
         Some(format!("the dictionary has {count} {words} in this definition"))
     })
-    .check_export(|item| refuse_fewer(item, "nothing was exported"))
+    .difference_note(|before, after| {
+        let count = |item: &Value| item.pointer(COUNT).and_then(Value::as_u64);
+        let (had, has) = (count(before)?, count(after)?);
+        (had != has).then(|| format!("the number of keywords goes from {had} to {has}"))
+    })
+    .check_export(|item| match missing(item) {
+        Some(missing) => Err(Error::Operational(format!(
+            "nothing was exported: {missing}, so an import of the file would delete the rest"
+        ))),
+        None => Ok(()),
+    })
     .export_note("The file has the keywords of the dictionaries, so take care who gets it.")
     .list_by_page_checked(FirstPage::Zero, page::SIZE, async |dictionaries, query, number| {
         let mut params = DictionaryListParams::default();
@@ -172,21 +190,34 @@ fn read_keywords(path: &Path) -> Result<Value, Error> {
                 .into(),
         ));
     }
-    let text = read_input(path)?;
-    let lines = text.trim_start_matches('\u{feff}').lines();
-    let lines = lines.filter(|line| !line.trim().is_empty());
-    let keywords: Vec<Value> = lines.map(Value::from).collect();
+    let keywords = read_lines(path)?;
     if keywords.is_empty() {
         return Err(Error::Operational("the file has no keyword in it".into()));
     }
     Ok(keywords.into())
 }
 
-/// The same keywords in another order are no change.
-fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error> {
-    if before["keywords"].is_array() && sorted(&before["keywords"]) == sorted(&after["keywords"]) {
-        after["keywords"] = before["keywords"].clone();
+/// The same keywords in another order are no change, but only if all that there are were read. Otherwise the item
+/// after the change gets their new number, for what a dry run says.
+fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
+    let Some(new) = given["keywords"].as_array().filter(|_| !before.is_null()) else {
+        return Ok(());
+    };
+    if before["keywords"].is_array() {
+        if missing(before).is_some() {
+            before["keywords"] = Value::Null;
+        } else if sorted(&before["keywords"]) == sorted(&after["keywords"]) {
+            for field in ["keywords", "dictionary_metadata"] {
+                after[field] = before[field].clone();
+            }
+            return Ok(());
+        }
     }
+    let metadata = &mut after["dictionary_metadata"];
+    if !metadata.is_object() {
+        *metadata = Value::Object(Map::new());
+    }
+    metadata["number_of_keywords"] = new.len().into();
     Ok(())
 }
 
@@ -221,7 +252,11 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
             return refuse_wrong(DictionaryPatchRequest::SCHEMA, ONE, body);
         }
         if body.get("keywords").is_none() {
-            refuse_fewer(current, "nothing changed")?;
+            if let Some(missing) = missing(current) {
+                return Err(Error::Operational(format!(
+                    "nothing changed: {missing}, so some would be lost; `--keywords-file` gives all of them anew"
+                )));
+            }
             complete(body, current, &["keywords"]);
         }
         complete(body, current, METADATA);
@@ -233,7 +268,17 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
         metadata.remove("keywords");
         metadata.insert("original_file_name".into(), NEW_FILE_NAME.into());
     }
-    refuse_wrong(DictionaryRequest::SCHEMA, ONE, &metadata)
+    refuse_wrong(DictionaryRequest::SCHEMA, ONE, &metadata)?;
+    let keywords = body["keywords"].as_array().into_iter().flatten();
+    let bytes: usize = keywords
+        .filter_map(|text| Some(text.as_str()?.len() + 1))
+        .sum();
+    if bytes + metadata.to_string().len() > LARGEST_UPLOAD {
+        return Err(Error::Operational(
+            "the keywords are too large: scm can upload up to 8 MiB with one dictionary".into(),
+        ));
+    }
+    Ok(())
 }
 
 /// No message says which keyword it is, because they can be private.
@@ -242,6 +287,12 @@ fn check_keywords(keywords: &Value) -> Result<(), Error> {
     let Some(keywords) = keywords.as_array().filter(|list| !list.is_empty()) else {
         return refused("must be a list with at least one text");
     };
+    if keywords.len() > MOST_KEYWORDS {
+        return refused(&format!(
+            "has {} texts, and scm could not read a dictionary with more than {MOST_KEYWORDS} again",
+            keywords.len()
+        ));
+    }
     for keyword in keywords {
         match keyword.as_str() {
             None => return refused("must have only texts in it"),
@@ -255,28 +306,36 @@ fn check_keywords(keywords: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-/// Fails if the service sent fewer keywords than it says that there are: to send these back would delete the rest.
-fn refuse_fewer(item: &Value, nothing: &str) -> Result<(), Error> {
+/// Says so if the service did not send all keywords that it counts. To send these back would delete the rest.
+fn missing(item: &Value) -> Option<String> {
     let read = item["keywords"].as_array().map_or(0, Vec::len);
     let all = item.pointer(COUNT).and_then(Value::as_u64);
-    match all {
-        Some(all) if u64::try_from(read).is_ok_and(|read| read >= all) => Ok(()),
-        _ => Err(Error::Operational(format!(
-            "{nothing}: the service sent {read} keywords of a dictionary and says that it has {}, so some would be \
-             lost; `--keywords-file` gives all of them anew",
-            all.map_or("no known number".into(), |all| all.to_string())
-        ))),
+    if all.is_some_and(|all| u64::try_from(read).is_ok_and(|read| read >= all)) {
+        return None;
     }
+    let text = |field: &str| item[field].as_str().unwrap_or_default();
+    let count = match all {
+        Some(all) => format!("says that it has {all}"),
+        None => "does not say how many it has".into(),
+    };
+    Some(format!(
+        "the service sent {read} keywords of the {ONE} {} ({}) and {count}",
+        text("name"),
+        text("id")
+    ))
 }
 
-/// The name of the file that the dictionary has, for the text that `scm` sends.
+/// The name of the file that the dictionary has, for the text that `scm` sends. The SDK does not send every name.
 fn text_file_name(item: &Value) -> String {
     let name = item.pointer(FILE_NAME).and_then(Value::as_str);
     let stem = name.and_then(|name| Path::new(name).file_stem()?.to_str());
-    match stem.map(str::trim).filter(|stem| !stem.is_empty()) {
-        Some(stem) => format!("{stem}.txt"),
-        None => NEW_FILE_NAME.into(),
-    }
+    let stem = stem.map(str::trim).filter(|stem| !stem.is_empty());
+    let name = stem.map(|stem| format!("{stem}.txt"));
+    let can_be_sent = |name: &String| {
+        let file = BinaryFile::new(Vec::new());
+        file.and_then(|file| file.with_filename(name)).is_ok()
+    };
+    name.filter(can_be_sent).unwrap_or(NEW_FILE_NAME.into())
 }
 
 fn upload(mut body: Map<String, Value>, file_name: String) -> scm_sdk::Result<DictionaryUpload> {

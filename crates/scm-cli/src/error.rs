@@ -304,12 +304,8 @@ const DLP: &str = "dlp.";
 
 const NO_DLP: &str = "; Enterprise DLP may not be licensed for the tenant, or not be allowed for this service account";
 
-/// The requests that send the region of a dictionary.
-const WITH_A_REGION: [&str; 3] = [
-    "dlp.dictionaries.create",
-    "dlp.dictionaries.patch",
-    "dlp.dictionaries.replace",
-];
+/// The requests that always send the region of a dictionary. The PATCH sends it only if it changes.
+const WITH_A_REGION: [&str; 2] = ["dlp.dictionaries.create", "dlp.dictionaries.replace"];
 const WRONG_REGION: &str = "; one known cause is `region_name`, which has to be a name as the web interface shows it, \
                             such as `United States`: `us` and `GLOBAL` failed";
 
