@@ -4,7 +4,7 @@ use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{
     NO_ID, changing_calls, only_names_tried, page_without_limit, reading_calls,
 };
-use crate::shared::sent::Sent;
+use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::tenant::Service;
 
 /// From the vendor's specification, whose names the service has. The SDK (scm-sdk-rs 0.13.1) has no `type`.
@@ -53,7 +53,10 @@ pub(super) fn route_prefix_lists() -> Resource<RoutePrefixListClient> {
     ])
     .untyped("/type/ipv4/ipv4_entry")
     .settle(|before, after, _| SENT.refuse_change(before, after))
-    .prepare(|body, _| SENT.refuse_others(body))
+    .prepare(|body, _| {
+        SENT.refuse_others(body)?;
+        refuse_other_than_objects(body, "/type/ipv4/ipv4_entry")
+    })
     .create_note(concat!(
         "The entries come only from a file. Without one, the list has none. ",
         names!()

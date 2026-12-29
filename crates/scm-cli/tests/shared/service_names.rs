@@ -445,13 +445,25 @@ fn an_item_of_a_device_or_a_snippet_goes_back_to_it() {
 #[test]
 fn permitted_addresses_are_objects() {
     let world = done(World::new(1));
-    let file = with(MANAGEMENT, "/permitted_ip", json!(["192.0.2.0/24"]));
-    let create = words(MANAGEMENT, "create --file - --dry-run");
-    let error = failure(&world.run_with(&create, &sent(&file).to_string()), 1);
-    assert!(
-        error.contains("`permitted_ip` needs objects with a `name`"),
-        "{error}"
-    );
+    for wrong in [
+        json!(["192.0.2.0/24"]),
+        json!("192.0.2.0/24"),
+        json!({"name": "192.0.2.0/24"}),
+        json!([{}]),
+        json!([{"name": " "}]),
+        json!([{"name": 5}]),
+        json!([{"name": "192.0.2.0/24"}, {"name": null}]),
+    ] {
+        let file = sent(&with(MANAGEMENT, "/permitted_ip", wrong.clone())).to_string();
+        for dry in ["", " --dry-run"] {
+            let create = words(MANAGEMENT, &format!("create --file -{dry}"));
+            let error = failure(&world.run_with(&create, &file), 1);
+            assert!(
+                error.contains("`permitted_ip` needs a list of objects with a `name`"),
+                "{wrong}: {error}"
+            );
+        }
+    }
 
     // Whoever leaves them out opens the services to everybody.
     let mut file = item(MANAGEMENT);
@@ -464,6 +476,69 @@ fn permitted_addresses_are_objects() {
         said.contains("takes out `permitted_ip`, which had `192.0.2.0/24`"),
         "{said}"
     );
+    world.done();
+}
+
+/// The SDK has no type for these, so it would send anything.
+#[test]
+fn what_comes_only_from_a_file_is_a_list_of_objects() {
+    let world = done(World::new(0));
+    for (resource, at, field) in [
+        (DNS, "/domain_servers", "domain_servers"),
+        (DNS, "/static_entries", "static_entries"),
+        (PREFIXES, "/type/ipv4/ipv4_entry", "type.ipv4.ipv4_entry"),
+        // What is around the list.
+        (PREFIXES, "/type/ipv4", "type.ipv4.ipv4_entry"),
+        (PREFIXES, "/type", "type.ipv4.ipv4_entry"),
+    ] {
+        for wrong in [json!("a"), json!({"name": 1}), json!(["a"])] {
+            // An object around the list with another field has an error of its own.
+            if wrong.is_object() && !at.ends_with(field.rsplit('.').next().unwrap()) {
+                continue;
+            }
+            let file = sent(&with(resource, at, wrong.clone())).to_string();
+            for dry in ["", " --dry-run"] {
+                let create = words(resource, &format!("create --file -{dry}"));
+                let error = failure(&world.run_with(&create, &file), 1);
+                assert!(
+                    error.contains(&format!("`{field}` needs a list of objects")),
+                    "{at} {wrong}: {error}"
+                );
+            }
+        }
+    }
+    world.done();
+}
+
+/// prisma-airs-cli took `source=ethernet1/1` or JSON there.
+#[test]
+fn default_inheritance_takes_only_the_name_of_an_interface() {
+    let world = done(World::new(0));
+    for old in ["source=ethernet1/1", r#"{"source":"ethernet1/1"}"#] {
+        let create = format!(
+            "create --name office --folder Texas --default-primary inherited --default-inheritance {old} --dry-run"
+        );
+        let error = failure(&world.run(&words(DNS, &create)), 1);
+        assert!(
+            error.contains("needs only the name of an interface, such as `ethernet1/1`"),
+            "{error}"
+        );
+    }
+    world.done();
+}
+
+/// Only the SDK has it, and it stops every change.
+#[test]
+fn get_shows_snmp_if_the_service_has_it() {
+    let world = done(World::new(2));
+    let there = with(MANAGEMENT, "/snmp", json!(true));
+    world.expect(one(MANAGEMENT), there.clone());
+    world.expect(one(MANAGEMENT), there);
+    let update = words(MANAGEMENT, &format!("update {} --ssh false", id(1)));
+    let error = failure(&world.run(&update), 1);
+    assert!(error.contains("has `snmp`"), "{error}");
+    let get = world.run(&words(MANAGEMENT, &format!("get {}", id(1))));
+    assert!(get.stdout_text().contains("SNMP"), "{get:?}");
     world.done();
 }
 

@@ -114,3 +114,26 @@ impl Sent {
         })
     }
 }
+
+/// For `.prepare`: refuses anything but a list of objects at `at`, and anything but an object around it. The SDK has no
+/// type for such a list, so it would send whatever a file has.
+pub(crate) fn refuse_other_than_objects(body: &Value, at: &str) -> Result<(), Error> {
+    let mut place = body;
+    let mut is_right = true;
+    for name in at.split('/').skip(1) {
+        is_right &= place.is_object() || place.is_null();
+        place = &place[name];
+    }
+    is_right &= match place {
+        Value::Null => true,
+        Value::Array(entries) => entries.iter().all(Value::is_object),
+        _ => false,
+    };
+    if is_right {
+        return Ok(());
+    }
+    Err(Error::Operational(format!(
+        "{} needs a list of objects",
+        spell_all([at], "and")
+    )))
+}

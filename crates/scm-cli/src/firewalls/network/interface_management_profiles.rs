@@ -76,6 +76,8 @@ pub(super) fn interface_management_profiles() -> Resource<InterfaceManagementPro
             .heading("HTTP")
             .in_list(),
         Field::boolean("telnet", "Whether it offers Telnet, which is not encrypted").in_list(),
+        // Only the SDK has it, and `SENT` refuses it. A read-only field would be taken out of a file without a word.
+        Field::only_in_file("snmp").heading("SNMP").only_if_there(),
         Field::boolean("http-ocsp", "Whether it offers OCSP over HTTP").heading("HTTP OCSP"),
         Field::boolean("response-pages", "Whether it shows response pages"),
         Field::boolean("userid-service", "Whether it offers the User-ID service")
@@ -121,15 +123,24 @@ pub(super) fn interface_management_profiles() -> Resource<InterfaceManagementPro
         .delete_warning(async |_, found| Ok(SENT.cannot_make_again(&found.item)))
 }
 
-/// The SDK has a list of texts, which the service refuses.
+/// The SDK has a list of texts, which the service refuses. Nobody knows what it does with another form, and without an
+/// address the profile limits nobody.
 fn refuse_texts(body: &Value) -> Result<(), Error> {
-    let mut entries = body[PERMITTED].as_array().into_iter().flatten();
-    if entries.all(Value::is_object) {
+    let has_name = |entry: &Value| {
+        entry["name"]
+            .as_str()
+            .is_some_and(|name| !name.trim().is_empty())
+    };
+    let is_right = match &body[PERMITTED] {
+        Value::Null => true,
+        Value::Array(entries) => entries.iter().all(has_name),
+        _ => false,
+    };
+    if is_right {
         return Ok(());
     }
     Err(Error::Operational(
-        "`permitted_ip` needs objects with a `name`, such as `[{\"name\": \"192.0.2.0/24\"}]`, because the service \
-         refuses texts"
+        "`permitted_ip` needs a list of objects with a `name`, such as `[{\"name\": \"192.0.2.0/24\"}]`"
             .into(),
     ))
 }

@@ -309,8 +309,8 @@ scm firewalls network dns-proxies create --name office --interface '$lan' --defa
 
 **Nobody has tried `create`, `update`, `replace`, `delete`, `export` or `import` of these with a real tenant yet.** What is known comes from requests of their own on 2026-12-28, not from these commands: the service keeps the names of fields with underscores, and drops those with hyphens without an error.
 
-- **In a file, every name has underscores,** such as `http_ocsp` and `domain_servers`. Any field that `scm` does not know is an error, also inside another one, and the error names the right one if there is one. An old backup has hyphens, so change them first. An item that already has such a field is shown and not changed.
-- **The addresses that may use the services come only from a file.** Without `permitted_ip`, the profile limits nobody. Each address is an object with a `name`:
+- **In a file, every name has underscores,** such as `http_ocsp` and `domain_servers`. Any field that `scm` does not know is an error, also inside another one, and the error names the right one if there is one. An old backup has hyphens, so change them first. An item that already has such a field is not changed. `get` shows it with `--output json`.
+- **The addresses that may use the services come only from a file.** Without `permitted_ip`, the profile limits nobody. Each address is an object with a `name`, in a list, and any other form is an error:
 
   ```yaml
   name: office
@@ -321,9 +321,9 @@ scm firewalls network dns-proxies create --name office --interface '$lan' --defa
     - name: 192.0.2.0/24
   ```
 
-- **There is no `snmp`.** Only the SDK has that field, so `scm` refuses it.
+- **There is no `snmp`.** Only the SDK has that field, so `scm` refuses it in a file. `get` shows it if the service has it.
 - **A changed or deleted management profile can cut you off.** An interface may then no longer answer to HTTPS, SSH or ping, which can be the way to the firewall itself. `scm` does not check which interfaces name a profile.
-- **A DNS proxy needs `--default-primary`,** an address or `inherited`. Then `--default-inheritance` names the interface from which the servers come. `cache`, `cache.max_ttl` and `tcp_queries` each need `enabled`, so give `--cache-enabled` with `--cache-edns`, `--cache-max-ttl-enabled` with `--cache-max-ttl`, and `--tcp-queries-enabled` with `--tcp-max-pending-requests`.
+- **A DNS proxy needs `--default-primary`,** an address or `inherited`. Then `--default-inheritance` names the interface from which the servers come, such as `ethernet1/1`. `cache`, `cache.max_ttl` and `tcp_queries` each need `enabled`, so give `--cache-enabled` with `--cache-edns`, `--cache-max-ttl-enabled` with `--cache-max-ttl`, and `--tcp-queries-enabled` with `--tcp-max-pending-requests`.
 - **The servers for single domains and the static entries come from a file,** which has each whole list:
 
   ```yaml

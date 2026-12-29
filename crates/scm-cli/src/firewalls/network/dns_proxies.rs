@@ -5,7 +5,7 @@ use super::{is_set, spell};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, only_names_tried, reading_calls, with_cause};
-use crate::shared::sent::Sent;
+use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::tenant::Service;
 
 /// From the vendor's specification, whose names the service has. Those of the SDK (scm-sdk-rs 0.13.1) have hyphens.
@@ -169,6 +169,9 @@ pub(super) fn dns_proxies() -> Resource<DnsProxyClient> {
     .settle(|before, after, _| SENT.refuse_change(before, after))
     .prepare(|body, _| {
         SENT.refuse_others(body)?;
+        refuse_other_than_objects(body, "/domain_servers")?;
+        refuse_other_than_objects(body, "/static_entries")?;
+        refuse_old_inheritance(body)?;
         refuse_without_switch(body)
     })
     .help_note(only_names_tried!())
@@ -183,6 +186,20 @@ pub(super) fn dns_proxies() -> Resource<DnsProxyClient> {
         read.map_err(|error| with_cause(error.into(), CAUSE))
     }))
     .delete_warning(async |_, found| Ok(SENT.cannot_make_again(&found.item)))
+}
+
+/// The flag of prisma-airs-cli took `source=ethernet1/1` or JSON, which would be sent as the name of an interface.
+fn refuse_old_inheritance(body: &Value) -> Result<(), Error> {
+    let source = body.pointer("/default/inheritance/source");
+    let source = source.and_then(Value::as_str).unwrap_or_default();
+    if !source.starts_with("source=") && !source.starts_with('{') {
+        return Ok(());
+    }
+    Err(Error::Operational(
+        "`default.inheritance.source`, for which there is `--default-inheritance`, needs only the name of an \
+         interface, such as `ethernet1/1`"
+            .into(),
+    ))
 }
 
 /// The vendor's specification requires `enabled` in each of these, and the SDK cannot read a cache without it.
