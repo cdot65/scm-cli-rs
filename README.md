@@ -22,7 +22,7 @@ This program answers with the bare number `0.1.0`. A number such as `9.10.0`, or
 
 ## Install
 
-The archives are on the [releases page](https://github.com/cdot65/scm-cli-rs/releases). You can also [build `scm`](#build).
+The archives are on the [releases page](https://github.com/cdot65/scm-cli-rs/releases). You can also [build `scm`](#build). If no release is on that page yet, that is the only way.
 
 | Your computer | `uname -sm` prints | Archive |
 |---|---|---|
@@ -124,7 +124,7 @@ If you use prisma-airs-cli, `scm workflows migrate-to-scm-cli --dry-run` shows w
 
 In `firewalls` and `sase`, [a few commands](https://github.com/cdot65/scm-cli-rs/blob/main/docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree.
 
-Nearly every command of `firewalls` and `sase`, and most of `dlp` and `browser`, worked with one real tenant in December 2026, though not with every flag. Pushes to one firewall were delivered, and one of `Mobile Users` to Prisma Access. [The guide](https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) has the whole table.
+Nearly every command of `firewalls` and `sase`, and most of `dlp` and `browser`, worked with one real tenant in December 2026, though not with every flag. Pushes to one firewall and to Prisma Access were delivered. [The guide](https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) has the whole table.
 
 ## Never tried with a real tenant
 

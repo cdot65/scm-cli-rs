@@ -5,7 +5,7 @@ description: How to download, check, install, upgrade and remove scm.
 
 # Install scm
 
-`scm` is an early preview. It comes as an archive, on the [releases page](https://github.com/cdot65/scm-cli-rs/releases) on GitHub. You can also [build it yourself](index.md#try-the-build).
+`scm` is an early preview. It comes as an archive, on the [releases page](https://github.com/cdot65/scm-cli-rs/releases) on GitHub. You can also [build it yourself](index.md#try-the-build). If no release is on that page yet, that is the only way.
 
 This site describes the newest state of the source, which can be [ahead of the last release](index.md#status).
 
