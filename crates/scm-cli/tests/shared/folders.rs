@@ -530,16 +530,28 @@ fn a_folder_that_is_still_there_was_not_deleted() {
 /// The service does not delete it then, so the question says that something is there.
 #[test]
 fn a_deletion_says_what_is_right_below() {
-    let world = done(World::new(5));
+    let world = done(World::new(6));
     world.find(2);
     world.read_all();
     let run = world.run("firewalls setup folders delete Texas --dry-run");
     let said = run.stderr_text();
     assert_eq!(run.code(), Some(0), "{said}");
     assert!(
-        said.contains("with 1 folder and 1 firewall right below it"),
+        said.contains(
+            "with 1 folder and 1 firewall right below it, and the service does not delete a folder"
+        ),
         "{said}"
     );
+
+    // Nobody has seen what the service does with only a firewall below it.
+    let mut without_austin = tree();
+    without_austin.remove(2);
+    world.find(2);
+    world.expect(whole(PATH, "200"), page(0, &without_austin, 4));
+    let run = world.run("firewalls setup folders delete Texas --dry-run");
+    let said = run.stderr_text();
+    assert!(said.contains("with 1 firewall right below it"), "{said}");
+    assert!(!said.contains("does not delete a folder"), "{said}");
 
     world.find(4);
     world.read_all();

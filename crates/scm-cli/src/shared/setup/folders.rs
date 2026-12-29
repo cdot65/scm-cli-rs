@@ -197,10 +197,19 @@ fn what_is_below(all: &[Value], folder: &Value) -> Result<Option<String>, Error>
         *kinds.entry(text(entry, "name")).or_default() |= is_firewall(entry);
     }
     let firewalls = kinds.values().filter(|is_firewall| **is_firewall).count();
-    let counts = [(kinds.len() - firewalls, "folder"), (firewalls, "firewall")];
+    let folders = kinds.len() - firewalls;
+    let stays = if folders > 0 {
+        ", and the service does not delete a folder that has another one below it"
+    } else {
+        ""
+    };
+    let counts = [(folders, "folder"), (firewalls, "firewall")];
     let counts = counts.into_iter().filter(|(count, _)| *count > 0);
     let counts: Vec<_> = counts
         .map(|(count, one)| format!("{count} {one}{}", if count == 1 { "" } else { "s" }))
         .collect();
-    Ok((!counts.is_empty()).then(|| format!("with {} right below it", counts.join(" and "))))
+    Ok(
+        (!counts.is_empty())
+            .then(|| format!("with {} right below it{stays}", counts.join(" and "))),
+    )
 }
