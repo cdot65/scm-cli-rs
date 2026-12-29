@@ -1,13 +1,13 @@
 // @ts-check
-const repository = 'https://git.cdot.io/cdot.io/scm-cli-rs';
+const repository = 'https://github.com/cdot65/scm-cli-rs';
 
 /** @type {import('@docusaurus/types').Config} */
 export default {
   title: 'scm CLI',
   tagline: 'One command line for everything managed through Strata Cloud Manager',
 
-  // Where docs/DESIGN.md section 8 places the site with the first public release. Nothing is
-  // published there yet, and no workflow deploys it.
+  // .github/workflows/docs.yml publishes the site there. The errors of scm about old wordings link to
+  // its migration page (crates/scm-cli/src/old_wordings.rs).
   url: 'https://cdot65.github.io',
   baseUrl: '/scm-cli-rs/',
 

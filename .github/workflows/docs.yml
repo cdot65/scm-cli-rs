@@ -1,0 +1,65 @@
+# Publishes the docs site on GitHub Pages. The repository on GitHub is a mirror, and this is all that
+# runs there: every check is in .forgejo/workflows. Forgejo does not look into this folder, because
+# .forgejo/workflows is there, and the condition of the first job would stop it too.
+name: Docs
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: pages
+  # A deployment that has begun is not cut off. Of those that wait, only the newest stays.
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build
+    if: github.repository == 'cdot65/scm-cli-rs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install system packages
+        run: scripts/ci/install-packages.sh ca-certificates curl libatomic1
+      - name: Install Node.js and pnpm
+        run: scripts/ci/install-node.sh
+      - name: Install the docs site's dependencies
+        working-directory: docs-site
+        run: pnpm install --frozen-lockfile
+      - name: Build the docs site
+        working-directory: docs-site
+        run: pnpm build
+      - name: Keep the site for the next job
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs-site/build
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      # Proves to GitHub Pages which workflow the site comes from.
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
