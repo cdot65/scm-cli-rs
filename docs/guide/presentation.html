@@ -1004,7 +1004,7 @@ ip_netmask: "192.0.2.10"</i></pre></div>
   --before <b>deny-all</b> --folder <b>Texas</b> \
   --rulebase pre --dry-run</pre></div>
       <ul class="list">
-        <li><code>--after</code>, <code>--top</code> and <code>--bottom</code> work too. Not the last two if the list has places of snippets: nobody knows what happens then.</li>
+        <li><code>--after</code>, <code>--top</code> and <code>--bottom</code> work too. If the list has places of snippets, <code>--top</code> can end up below some of them: look at the list again.</li>
         <li><code>move</code> asks nothing, because another <code>move</code> can undo it. Note the old place first.</li>
         <li>NAT and PBF rules have no <code>move</code>.</li>
         <li>Nobody has tried rules with real traffic yet.</li>
@@ -1838,7 +1838,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
       <h3>Why <code>scm</code> does not repeat it</h3>
       <p>The request went out, and no clear answer came back. Perhaps the service did it. Reads never say this, because they change nothing.</p>
       <h3>Find your push again</h3>
-      <p>Without <code>--all</code>, a new job can be missing from the list. Look at the start time and the user. A description such as “ticket 4711” may help too, but the table does not show it: use <code>--output json</code>. Nobody knows whether a job has the description of its push.</p>
+      <p>Without <code>--all</code>, a new job can be missing from the list. Look at the start time and the user. The job has the description of its push, such as “ticket 4711”, but the table does not show it: use <code>--output json</code>.</p>
       <h3>Did it make a secret?</h3>
       <p>Then the secret is lost, but the item may exist. Find it, and delete it or give it a new secret.</p>
       <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md#the-answer-was-lost">Page 4: The answer was lost</a></p>
@@ -2510,8 +2510,8 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <tbody>
         <tr><th>Lists of firewalls and sase</th><td>122 of 130. 65 of them had items</td><td>8 failed. The 130 do not have all lists of ztna</td></tr>
         <tr><th>Everyday changes there</th><td>Nearly all, most of them in a snippet</td><td>Not with every flag</td></tr>
-        <tr><th>commit</th><td>A folder with one firewall, <code>Mobile Users</code>, both together</td><td>Several firewalls, <code>Remote Networks</code>, <code>--admin all</code></td></tr>
-        <tr><th>Rules on a firewall</th><td>Security and NAT rules, enabled</td><td><strong>A rule that matches traffic</strong></td></tr>
+        <tr><th>commit</th><td>A folder with one firewall, all folders of Prisma Access</td><td>Several firewalls, <code>--admin all</code></td></tr>
+        <tr><th>Rules on a firewall</th><td>All kinds, enabled</td><td><strong>A rule that matches traffic</strong></td></tr>
         <tr><th>sase ztna, adem</th><td>12 of 13 reports of <code>adem</code>, without data</td><td><strong>All of <code>ztna</code>:</strong> HTTP 424</td></tr>
         <tr><th>incidents, subscription, dlp</th><td>All commands</td><td>No real license or DLP incident seen</td></tr>
         <tr><th>airs runtime</th><td>Scans, scan batches, topics, API keys</td><td>Many single points</td></tr>
@@ -2527,7 +2527,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
   <header><h2>Four open points that you may meet</h2></header>
   <div class="body cols">
 <dl class="notes wide">
-      <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/309">#309</a>: encrypted secrets</dt><dd>Some services give a secret back encrypted. May <code>scm</code> send that text back in a change? Today it never does, so you type the secret again. If a service took it for a new password, a tunnel would break with the next push. <strong>It needs a decision. Do not relax it on your own.</strong></dd></div>
+      <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/309">#309</a>: encrypted secrets</dt><dd>Some services give a secret back encrypted. May <code>scm</code> send that text back in a change? Today it never does, so you type the secret again. In a test, ten kinds of secrets stayed the same with it. <strong>It needs a decision. Do not relax it on your own.</strong></dd></div>
       <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/271">#271</a>: parts of AIRS were never run</dt><dd>Requests to a model, red team scans and AgentGuard. Red team scans use quota. <strong>It needs the owner,</strong> and for AgentGuard a role that nobody knows.</dd></div>
     </dl>
     <div>

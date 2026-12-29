@@ -132,8 +132,7 @@ These commands have only talked to test servers, so they can fail or do somethin
 
 | Domain | Never tried | Issue |
 |---|---|---|
-| `firewalls`, `sase` | A rule that matches traffic. Enabled rules of other kinds than security and NAT. A push of `Remote Networks`, with `--admin all`, or to several firewalls. Turning on mobile users. Changes of locations, of bandwidth and of the settings of the whole tenant. `sase deployment bgp-routing reset`, which can cut off sites and users | [#270](https://git.cdot.io/cdot.io/scm-cli-rs/issues/270) |
-| `firewalls`, `sase`, also | With `scm` itself: changes, export and import of HIP objects, and the ports, most switches, timeouts, signatures, subcategories and tags of applications and their filters. The service took them in requests of their own | [#234](https://git.cdot.io/cdot.io/scm-cli-rs/issues/234) |
+| `firewalls`, `sase` | A rule that matches traffic. A push with `--admin all` or to several firewalls. Turning on mobile users. Changes of locations, of bandwidth and of the settings of the whole tenant. `sase deployment bgp-routing reset`, which can cut off sites and users | [#270](https://git.cdot.io/cdot.io/scm-cli-rs/issues/270) |
 | `sase insights` | `alerts get`: the tenant had no alerts | |
 | `sase ztna` | Everything. The tenant had no ZTNA Connector, and every list was refused | [#273](https://git.cdot.io/cdot.io/scm-cli-rs/issues/273) |
 | `airs` | Requests to a model (`gateway inference`), red team scans, and AgentGuard, which refused the service account | [#271](https://git.cdot.io/cdot.io/scm-cli-rs/issues/271) |
@@ -142,7 +141,7 @@ These commands have only talked to test servers, so they can fail or do somethin
 | `browser` | `get` and the actions of a device and of a user request, `get`, `update` and `delete` of cloud storage, `get` of an IdP application sync | [#341](https://git.cdot.io/cdot.io/scm-cli-rs/issues/341) |
 | `iam` | Everything but `roles list` | |
 | `subscription` | `licenses list` with a real license: the list was empty | |
-| `workflows` | `workspace-bootstrap` and `gateway-provider-onboard`, but for dry runs. `deploy` with a push to Prisma Access, and `deploy --retarget` without `--dry-run` | |
+| `workflows` | `workspace-bootstrap` and `gateway-provider-onboard`, but for dry runs. `deploy` with a push to Prisma Access | |
 
 This list is short. [The guide](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) has more, and so has the help of many commands.
 

@@ -196,8 +196,7 @@ pub(super) fn applications() -> Resource<ApplicationClient> {
     .prepare(|body, _| SENT.refuse_others(body))
     .help_note(concat!(
         tried!(),
-        " The service took the ports, the other switches, the timeouts and a signature there on 2026-12-28, in requests \
-         of their own and not from these commands. A list there had more than 5000 applications, nearly all \
+        " With ports, switches, timeouts and a signature, every command worked there on 2026-12-28. A list there had more than 5000 applications, nearly all \
          of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a \
          request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. \
          `export` leaves out what the vendor made, so it shows only your own."

@@ -323,9 +323,8 @@ fn help_says_what_a_push_of_prisma_access_needs_and_what_that_takes_along() {
             &[
                 "the first push of Prisma Access, and each that brings in mobile users or remote networks",
                 "`Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`",
-                "nobody has tried",
-                "one of `Mobile Users` to Prisma Access",
-                "Not tried: the folder `Remote Networks`, `--admin all`, another administrator, and several firewalls in one push",
+                "the three together were delivered without `--admin`, but not as its first push. So try it without first",
+                "Not tried: `--admin all`, another administrator, and several firewalls in one push",
                 "`--admin all` also pushes what others have not finished yet",
                 "`jobs list --all`",
             ],

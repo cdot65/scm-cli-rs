@@ -210,8 +210,8 @@ pub(super) fn move_command(about: &'static str) -> Command {
         "The other rule has to be in the same container and rulebase, and no place of a snippet. In a snippet, scm \
          cannot see whether it is in the same rulebase, and says so. This asks no \
          question, because another `move` can undo it. What the rules do depends on their order, so look first with \
-         `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and \
-         nobody knows what the service does then.",
+         `--dry-run`. If the list has places of snippets, look at the list afterwards too: on one tenant, `--top` \
+         put a rule only before the last of four places, and the other three stayed above it.",
     )
 }
 
@@ -260,8 +260,8 @@ pub(crate) const NO_ID: &str = "one known cause is an item without an ID, such a
 /// only that the service takes the request. A macro, because `concat!` takes no constant.
 macro_rules! only_listed {
     () => {
-        "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
-         yet, such as a change."
+        "With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried \
+         anything else with scm yet, such as a deletion."
     };
 }
 pub(crate) use only_listed;
@@ -281,8 +281,8 @@ pub(crate) const TRIED: &str = tried!();
 macro_rules! rules_tried {
     () => {
         "On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for \
-         disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this \
-         kind was not tried."
+         disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. So was one with an \
+         enabled rule of this kind on 2026-12-28, but nobody has seen that rule on the firewall."
     };
 }
 pub(crate) use rules_tried;

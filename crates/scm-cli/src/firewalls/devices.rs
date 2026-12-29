@@ -1,5 +1,6 @@
 //! `setup devices`: the firewalls themselves. The SDK and the vendor's specification name some fields in
-//! different ways (scm-sdk-rs #40), so `scm` knows both. Changes wait until somebody has compared them with a real one.
+//! different ways, so `scm` knows both. A real one has those of the specification, and changes wait until the SDK has
+//! them too (scm-sdk-rs #40).
 
 use scm_sdk::strata::setup::DeviceClient;
 use serde_json::Value;

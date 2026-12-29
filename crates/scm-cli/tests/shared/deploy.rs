@@ -882,7 +882,7 @@ fn help_says_what_was_tried_and_what_it_does_not_do() {
         &[
             "this worked with one real tenant",
             "Not tried with this command: a push of mobile users, remote networks or service connections",
-            "the delivery of one of `Service Connections` failed",
+            "a push of these three folders together was delivered",
             "HTTP 400",
             "HTTP 500",
             "Rules are not put in order",

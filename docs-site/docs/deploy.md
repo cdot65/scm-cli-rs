@@ -9,7 +9,7 @@ description: How to import a folder of configuration files in the right order wi
 
 :::note[Tried with one real tenant]
 
-In December 2026, files of every area were deployed, most of them to a snippet, and files of `objects` and `security` to a folder with one firewall and `--commit`. The push was delivered. Not tried: `--commit` for mobile users, remote networks or service connections. `--retarget` was tried only with `--dry-run`. From single commands it is known that a [push](shared-configuration.md#push-the-changes) of `Mobile Users` was delivered, that [the delivery of one of `Service Connections` failed](shared-configuration.md#when-the-delivery-fails), that a push of a folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500. Start with `--dry-run`, and with a folder that has only a test firewall.
+In December 2026, files of every area were deployed, most of them to a snippet, and files of `objects` and `security` to a folder with one firewall and `--commit`. The push was delivered. Not tried: `--commit` for mobile users, remote networks or service connections. `--retarget` worked with an address and a group. From single commands it is known that a [push](shared-configuration.md#push-the-changes) of these three folders together was delivered, that a push of a folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500. Start with `--dry-run`, and with a folder that has only a test firewall.
 
 :::
 
@@ -88,6 +88,6 @@ scm workflows deploy --dir config --commit --commit-folder Texas --description "
 
 - **It is the push of [`scm firewalls commit`](shared-configuration.md#push-the-changes),** with the same checks, the same text before the question, and the same `--admin`, `--no-wait` and `--wait-timeout`. Read there what a push may reach. Nothing takes it back.
 - **It comes also if every item was `unchanged`,** because an earlier run may have stopped before its push.
-- **A push of mobile users may need more:** by the guide of prisma-airs-cli, which nobody has tried, the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. That also pushes what others have not finished yet. The dry run, the question and, with `--force` or without a push, a message say so, and `scm` adds none of it by itself.
+- **A push of mobile users may need more:** by the guide of prisma-airs-cli, the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. That also pushes what others have not finished yet. One tenant without mobile users took the three folders without it. The dry run, the question and, with `--force` or without a push, a message say so, and `scm` adds none of it by itself.
 - **Standard output has only the report of the import.** The job of the push is in the messages.
 - **After an error of the push, do not run it again before you have looked.** The message says whether something may have been pushed, and how to look.

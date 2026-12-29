@@ -20,8 +20,8 @@ const ROUTERS: &str = "logical-routers";
 /// Those of decision C8, which nothing creates or changes yet.
 const HELD_BACK: [&str; 4] = [MAPS, MAP_REDISTRIBUTIONS, PREFIXES, ROUTERS];
 
-const ONLY_LISTED: &str = "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
-     yet, such as a change.";
+const ONLY_LISTED: &str = "With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried \
+     anything else with scm yet, such as a deletion.";
 
 const TRIED: &str = "On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.";
 
@@ -663,7 +663,7 @@ fn sase_names_the_command_of_firewalls() {
             let help = world.run(&format!("firewalls network {resource}{words} --help"));
             let help = help.stdout_text().replace('\n', " ");
             let says = match resource {
-                PREFIXES => "With a real tenant, only an empty list was seen",
+                PREFIXES => "With a real tenant, scm has seen only an empty list",
                 _ if HELD_BACK.contains(&resource) => ONLY_LISTED,
                 _ => TRIED,
             };

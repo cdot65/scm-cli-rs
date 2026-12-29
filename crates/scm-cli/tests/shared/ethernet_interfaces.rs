@@ -761,7 +761,7 @@ fn management_profiles_and_dns_proxies_have_nothing_that_writes_a_field() {
             .collect::<Vec<_>>()
             .join(" ");
         for says in [
-            "are held back until somebody has seen a real one",
+            "are held back until the SDK has the forms that the service takes",
             "in different ways",
             "only lists were read so far",
         ] {

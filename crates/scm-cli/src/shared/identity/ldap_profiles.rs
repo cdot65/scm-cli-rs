@@ -59,7 +59,7 @@ pub(super) fn ldap_profiles() -> Resource<LdapServerProfileClient> {
     .settle(settle)
     .help_note(concat!(
         tried!(),
-        " The service gave the bind password back as another text, probably encrypted."
+        " The service gave the bind password back as another text, which is encrypted."
     ))
     .update_note(
         "The servers come from a file, which has the whole list: use `replace` or `import`. Each change needs the \

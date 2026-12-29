@@ -272,7 +272,7 @@ error: the service could not be reached; the service may already have acted on i
    | It was | Look with |
    |---|---|
    | `create`, `update`, `delete` | `list --name <name>` or `get <name>` |
-   | `commit` | `scm firewalls jobs list --all`. Look at the start time and the user. The table does not show descriptions, `--output json` does, but nobody knows whether a job has the description of its push |
+   | `commit` | `scm firewalls jobs list --all`. Look at the start time and the user. The job has the description of its push: the table does not show it, `--output json` does |
    | A scan | Nothing. A new scan is a second scan |
    | A question to a firewall (`operations device`) | Nothing. Ask again: it changes nothing |
 

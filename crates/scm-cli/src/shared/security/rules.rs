@@ -128,8 +128,8 @@ pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
     .settle_export(drop_odd_device)
     .help_note(
         "On 2026-12-26, every command here worked with one real tenant, though not with every flag. Rules of both \
-         rulebases reached a firewall with a push, and so did changes and each form of `move`. A move past the places \
-         of snippets, and a rule that matches traffic were not tried.",
+         rulebases reached a firewall with a push, and so did changes and each form of `move`. On 2026-12-28, \
+         `move --top` put a rule before the last of four places of snippets. A rule that matches traffic was not tried.",
     )
     .create_note(
         "The flags make an ordinary rule. For one, the vendor's documents ask for `--action`, `--from`, `--to`, \

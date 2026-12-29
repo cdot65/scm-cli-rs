@@ -11,9 +11,9 @@ description: How to look at security, decryption, application override and authe
 
 **On 2026-12-26, every command for security rules worked with one real tenant,** though not with every flag. New rules of `pre` and `post` reached a firewall with one push, and so did changes and each form of `move` with the next. The firewall [listed](firewall-operations.md#ask-live-firewalls) the rules of `pre` first, and no rule that was disabled.
 
-[NAT rules](#zones-of-a-nat-rule) were created, changed and deleted on that firewall too. The other kinds of rules on this page were created, changed and deleted there only while they were disabled, and each of these pushes was delivered.
+[NAT rules](#zones-of-a-nat-rule) were created, changed and deleted on that firewall too. The other kinds of rules on this page were created, changed and deleted there while they were disabled, and one push with an enabled rule of each kind was delivered on 2026-12-28. Nobody has seen these on the firewall itself.
 
-Nobody has tried a rule that matches traffic, a move past the places of snippets, or an enabled rule of these other kinds. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
+Nobody has tried a rule that matches traffic. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
 
 :::
 
@@ -45,10 +45,10 @@ A name can be there only once in both rulebases of a snippet together. In a fold
 
 ## Entries that are no rules
 
-On one real tenant, each list of the rulebase `pre` of the two folders that were looked at began with entries that have an ID, a name and a folder, but no settings. All had the name of a snippet, so they are probably the places of attached snippets in the order of the rules. This holds for every kind of rule on this page. The list of a new snippet had none. Nobody knows what the service does if one is changed or deleted, and it could affect everything that the snippet brings.
+On one real tenant, each list of the rulebase `pre` of the two folders that were looked at began with entries that have an ID, a name and a folder, but no settings. All had the name of a snippet, and a new folder got one for each snippet that was attached to it. So they are the places of attached snippets in the order of the rules. This holds for every kind of rule on this page. The list of a new snippet had none. Nobody knows what the service does if one is changed or deleted, and it could affect everything that the snippet brings.
 
 - **`list` and `get` show them,** and a message says how many there are.
-- **`scm` changes, deletes and moves none of them,** also with an ID or `--force`, and moves no rule to the place before or after one. But `move --top` and `move --bottom` can move a rule of yours past them, and nobody knows what the service does then.
+- **`scm` changes, deletes and moves none of them,** also with an ID or `--force`, and moves no rule to the place before or after one. `move --top` is not always the very top: on one tenant, the rule went before the last of four places, and the other three stayed above it. So look at the list afterwards.
 - **`export` of a folder, snippet or device leaves them out** and says how many. `export` of one alone is an error. A file that has one, such as an older export, is refused by `import` and [`workflows deploy`](deploy.md) before anything changes: take the entry out of the file. If a rule has the same name as one, the file needs the ID of the rule.
 
 A rule with only one setting, such as an `action`, is an ordinary rule.
@@ -173,7 +173,7 @@ They have the same everyday commands as security rules, and what this page says 
 
 :::warning[Look before you change them]
 
-**With a real tenant, QoS and PBF rules were only tried while they were disabled.** NAT rules had a translation only with `dynamic_ip_and_port` and an address, and PBF rules only `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
+**With a real tenant, QoS and PBF rules were created, changed and deleted while they were disabled.** A push with an enabled one of each was delivered on 2026-12-28, but nobody has seen them on the firewall. NAT rules had a translation only with `dynamic_ip_and_port` and an address, and PBF rules only `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
 
 :::
 
@@ -194,7 +194,7 @@ scm firewalls network pbf-rules create --file pbf.yaml --folder Texas --dry-run
 
 Name a zone in `from` and in `to`, and one that has a kind, such as a zone with layer 3 interfaces. On 2026-12-26, this came of an enabled rule, for addresses without traffic, in a folder with one real firewall:
 
-- **`any` in both was refused** with HTTP 400, although the vendor's documents have that as an example. Whether one `any` works is not known.
+- **`any` in both was refused** with HTTP 400, although the vendor's documents have that as an example. On 2026-12-28 the service took `any` in `from` with a zone in `to`, and refused `any` in `to` with a zone in `from`.
 - **A zone with nothing but a name was not enough.** The service took the rule and committed it, but the delivery failed: the firewall said that a zone "of type unknown" does not fit in a NAT rule. `commit` names the [job](shared-configuration.md#push-the-changes) that shows such a reason.
 - **What was committed stays,** also if its delivery failed. Correct the rule or delete it: after either, the next push was delivered. A disabled rule with such a zone does not stop a push.
 - **With two layer 3 zones, each with an interface, the push was delivered.** So were the pushes after the rule was changed and deleted: `update --destination` and `--disabled true` kept its translation. `firewalls operations device rules` [did not show the rule](firewall-operations.md#ask-live-firewalls), and nobody looked at the firewall itself. To see whether a NAT rule is there, look in the web interface of the firewall.

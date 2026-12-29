@@ -50,7 +50,7 @@ one step has to do. The PRD of `airs` has the decisions D1 to D10, that of share
 | A registered tenant can also hold a scanner key and an inference key | Two services do not accept the usual credential | More secrets in one private file | [ADR 0007](../adr/0007-a-registered-tenant-can-hold-more-credentials.md) |
 | `scm` never creates, changes or deletes a tenant in the cloud (D7) | Decided by the owner, without a reason in the documents. `scm tenancy` was built late on 12-21 and removed seven hours later | `scm` cannot even show the tenants in the cloud | [PRD](../airs/PRD.md#7-decisions) |
 | `commit` asks before it pushes, and waits (C3) | It changes live firewalls, and nothing takes it back | Old scripts stop until they get `--force` | [PRD](../configuration/PRD.md#7-decisions) |
-| `commit` pushes only the changes of the service account. Everybody's need `--admin all` (C2) | `all` also pushes what a colleague has not finished | The first push of Prisma Access may need `all`, by the old guide. Nobody has tried it | same |
+| `commit` pushes only the changes of the service account. Everybody's need `--admin all` (C2) | `all` also pushes what a colleague has not finished | The first push of Prisma Access may need `all`, by the old guide. Our tenant took the three folders without it, but not as its first push, and with none of them in use | same |
 | `import` moves no rule (C5) | Nobody knows for sure that a list has the order that a firewall uses | The order has to be set with `move` | same |
 | What the vendor's documents and the SDK describe in different ways is held back (C8) | A change could write a wrong field without an error | Some old commands have no new form yet | same, and [page 9](09-mistakes-and-open-points.md#what-is-held-back) |
 

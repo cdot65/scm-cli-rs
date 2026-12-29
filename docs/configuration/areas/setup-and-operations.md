@@ -141,7 +141,7 @@ It cannot name a snippet, a device, one item, a version, or an answer to "what w
 1. It reads the folders, and refuses a name that is not there or that several have. It sends the exact name as the service has it. This is worth a request, because nobody knows what a push of an unknown folder does.
 2. It shows the tenant, the folders, the admins and the description.
 3. For each folder it names the folders below it, by following `parent`, and counts the firewalls in them, from the entries of type `on-prem`. It says "may reach", never "will change".
-4. It shows configuration jobs that are not finished. What a second push does while one runs is UNKNOWN.
+4. It shows configuration jobs that are not finished. Of two pushes of one folder at the same time, the service took both and delivered one after the other (2026-12-28).
 
 It says what a dry run says everywhere: nothing was sent. It never prints "no changes".
 
@@ -466,6 +466,15 @@ Ask the maintainer before each, with the exact commands. Start with a tenant tha
 **On 2026-12-26** (#308), `devices get` worked, a push of `Mobile Users` was delivered to Prisma Access, one of two folders was delivered with a job for each, and the service took its own client ID as `--admin`.
 
 Read 2 is open but for `get`, and the rest of 5, 7 and 9: a serial number that does not exist and a firewall that is not connected. Read 8 and the other questions were done on 2026-12-26 with a firewall that has advanced routing. The state of a failed device job is `fail`, not `failed` as in the vendor's specification. The XML of 11 KB had password hashes, and no private key and no encrypted secret.
+
+**On 2026-12-28** (#220), with everything deleted again:
+
+- **A folder with another one below it is not deleted,** although the service answers HTTP 200 (11). `scm` looks afterwards (#348).
+- **PUT without `description`:** a label and a snippet lose it, a folder keeps it (10).
+- **Snippets:** `associate` works by name and by ID, and the folder names them in that order (12). One that is attached cannot be deleted: HTTP 400.
+- **Variables:** 17 types work in a folder; `link-tag` with the value `x` is HTTP 400. An empty text removes the description, and the folder below shows the variable with the folder that it is from (3, 13).
+- **Fields of a device** have underscores, such as `display_name` and `serial_number` (2, in part). A change was not tried (14).
+- **Pushes:** without changes (16), two at the same time, which were delivered one after the other (18), `Remote Networks`, and all three folders of Prisma Access without `--admin all`. Open: 19.
 
 **Only reading**
 

@@ -46,7 +46,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Nearly all of these commands worked with one real tenant in December 2026, though not with every flag, and most of them in a snippet. The [quarantined devices](#quarantined-devices) failed there, and two lists in [`network`](network.md) are special. Of what has only `list`, `get` and `delete` in `network`, only the lists were read. Pushes to [a firewall and to Prisma Access](#push-the-changes) were delivered.
+Nearly all of these commands worked with one real tenant in December 2026, though not with every flag, and most of them in a snippet. The [quarantined devices](#quarantined-devices) failed there, and two lists in [`network`](network.md) are special. Of what has only `list`, `get` and `delete` in `network`, `scm` has read only the lists. Pushes to [a firewall and to Prisma Access](#push-the-changes) were delivered.
 
 `scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
@@ -293,7 +293,7 @@ server:
 ```
 
 - **The servers come from a file,** which has the whole list, so `create` needs a file. The address of a server is `ip_address` for RADIUS and `address` for LDAP and TACACS+.
-- **The bind password and the secret of each server are never shown.** On a real tenant, the service gave a bind password back as another text, probably encrypted. Nobody knows whether it takes that text for the same password, or how the other secrets come back. So `scm` never sends back what came: **each change needs them again,** for every server that stays, also if only its order, name or address changes. Null says that there is none. An export has a mark in their place, which `import` refuses until you put the secrets in. Keep such a file private.
+- **The bind password and the secret of each server are never shown.** On a real tenant, the service gave them back encrypted, and took that text for the same secret. Whether `scm` may send it back is [not decided](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309). Until then it never does: **each change needs them again,** for every server that stays, also if only its order, name or address changes. Null says that there is none. An export has a mark in their place, which `import` refuses until you put the secrets in. Keep such a file private.
 - **A new profile needs them too,** or null where there is none: the secret of each server, and the bind password if there is a `bind_dn`. If the service leaves them out of its answers, an export has neither the secrets nor a mark, and `import --retarget` refuses to make a copy without them.
 - **`update` of an LDAP profile** needs `--bind-password-stdin` or `--bind-password-file` each time. For a profile without a password, use `import` with `bind_password: null`. `update` refuses a RADIUS or TACACS+ profile that has a server: use `import` or `replace`.
 - **`protocol` of RADIUS has exactly one of** `CHAP`, `EAP_TTLS_with_PAP`, `PAP`, `PEAP_MSCHAPv2` and `PEAP_with_GTC`, such as `PAP: {}`. If a file for `import` has another one than the service, nothing of the old one stays. For TACACS+ it is the text `CHAP` or `PAP`. `ldap_type` of LDAP is `active-directory`, `e-directory`, `sun` or `other`. Any other word is an error, unless the service has it there already.
@@ -440,7 +440,7 @@ disk_encryption:
 ```
 
 - **To change the criteria,** save the HIP object with `export`, edit the file and give it to `replace` or `import`. The file has the whole HIP object: what it leaves out is gone. `update` changes only the name and the description.
-- **The request of a change was tried** on one real tenant on 2026-12-28, but not yet from `update`, `replace` or `import`. The HIP object stayed in its place.
+- **Every command worked** with one real tenant on 2026-12-28. The HIP object stayed in its place.
 - **Before a deletion,** `scm` does not check whether a HIP profile still names the HIP object, and nobody knows whether the service does.
 - **The criteria come only from the file.** The categories are `host_info`, `network_info`, `patch_management`, `data_loss_prevention`, `firewall`, `anti_malware`, `disk_backup`, `disk_encryption`, `mobile_device`, `certificate` and `custom_checks`, each with its `criteria`.
 - **A misspelled category is an error,** because the service could ignore it. Inside a category, `scm` sends a word that it does not know as it is, so look for typos there.
@@ -525,7 +525,7 @@ scm firewalls setup snippets export --to-file snippets.yaml
 - **The snippets of a folder** have no flag. `update` keeps them, [`setup snippets associate` and `disassociate`](#attach-a-snippet-to-a-folder) change one of them, and a file for `replace` or `import` can have the whole list.
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
 - **A new folder directly below `All` may be refused.** On the one tenant where it was tried, the service answered HTTP 500, and made one below `ngfw-shared`.
-- **A change of a snippet reaches every folder that has it,** and so does a deletion. Before a deletion, the question and `--dry-run` say so, and name the folders if the service sends them. `setup folders get` shows the snippets of a folder. Nobody has seen yet whether the service deletes a snippet that a folder still has, or what becomes of the items in it.
+- **A change of a snippet reaches every folder that has it,** and so does a deletion. Before a deletion, the question and `--dry-run` say so, and name the folders if the service sends them. `setup folders get` shows the snippets of a folder. On one real tenant, the service refused to delete a snippet that a folder still had, with HTTP 400: detach it first.
 - **Only your own snippets can be changed.** The vendor's have the `type` `predefined` or `readonly`. `list` and `get` show them, `export` leaves them out and says how many, and every change is refused. The same goes for a `type` that `scm` does not know. A snippet without a `type` counts as yours. `create` and `import` make no new snippet from a definition with such a `type`: remove `type` to make one of your own.
 - **The file of a snippet has only the snippet itself.** Export the addresses, tags, groups and variables in it with `--snippet`.
 
@@ -582,7 +582,7 @@ scm firewalls setup devices list --all --output json
 
 :::
 
-- **You can only look.** `update` and `replace` are held back until somebody has compared the fields with those of a real device. Nothing here can create or delete one, so there is no `export` and no `import`.
+- **You can only look.** `update` and `replace` are held back until the SDK has the names that the fields of a real device have. Nothing here can create or delete one, so there is no `export` and no `import`.
 - **An auth code is never shown.** Of a licence you see the feature and the dates, with `--output json`. A field that `scm` does not know has `[redacted]` in its place, because it could be a secret.
 - **`get` takes the name or the ID.** By one document of the vendor the ID is the serial number, and by another a UUID. For the one real firewall it was the serial number. `list` shows both the ID and the serial number.
 
@@ -590,7 +590,7 @@ scm firewalls setup devices list --all --output json
 
 :::danger[Nothing takes a push back]
 
-A push changes live firewalls and Prisma Access. On one tenant, pushes of a folder with one firewall were delivered in December 2026, in about 3 minutes, and one of `Mobile Users` to Prisma Access in about 70 seconds. Both folders in one push were delivered too, each with a job of its own below the push. That of `Service Connections` was committed, but [its delivery failed](#when-the-delivery-fails). That of a new folder without a firewall below it was [refused with HTTP 400](#when-a-push-is-refused). **Nobody has tried** the folder `Remote Networks`, `--admin all` or another administrator, or several firewalls in one push. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
+A push changes live firewalls and Prisma Access. On one tenant, pushes of a folder with one firewall were delivered in December 2026, in about 3 minutes, and one of `Mobile Users` to Prisma Access in about 70 seconds. Both folders in one push were delivered too, each with a job of its own below the push. So were `Remote Networks`, in 95 seconds, and the three folders of Prisma Access together. One of `Service Connections` alone was committed, but [its delivery failed](#when-the-delivery-fails). Two pushes at the same time were delivered one after the other. That of a new folder without a firewall below it was [refused with HTTP 400](#when-a-push-is-refused). **Nobody has tried** `--admin all` or another administrator, or several firewalls in one push. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
 
 :::
 
@@ -605,7 +605,7 @@ scm firewalls commit --folder Texas --description "ticket 4711" --no-wait
 - **The push may reach everything below the folder,** and for a folder of Prisma Access the users there. It cannot be for one item, one snippet or one firewall.
 - **`--folder` is the exact name of a folder in `setup folders list`.** Repeat it for each, but give none twice. `scm` looks before it sends anything, also with `--force`. `Shared` was not in the list of the one tenant that was looked at, so it cannot be pushed there.
 - **Only your own changes go,** those of the service account that `scm` signs in with. `--admin <who>` pushes those of somebody else instead; repeat it for each. `--admin all` pushes those of everybody, also what a colleague has not finished yet. The service took the client ID of a service account here on the one tenant where it was tried.
-- **A push of Prisma Access may need three folders and everybody's changes.** By the guide of prisma-airs-cli, which nobody has tried, the first push of Prisma Access, and each that brings in mobile users or remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. Beware: `--admin all` also pushes what others have not finished yet, so ask them first.
+- **A push of Prisma Access may need three folders and everybody's changes.** By the guide of prisma-airs-cli, the first push of Prisma Access, and each that brings in mobile users or remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. On one tenant, which had none of these in use, the three together were delivered without `--admin`, but not as its first push. So try it without first. Beware: `--admin all` also pushes what others have not finished yet, so ask them first.
 - **Without a terminal it stops,** unless you give `--force`, which leaves out the question.
 - **It waits until the push has ended,** and shows the job. The exit code is 0 only if the job and all below it ended with `OK`, as with [`jobs wait`](#follow-a-configuration-job). `--wait-timeout` sets the limit. `--no-wait` only starts the push and prints the ID of its job: that does not mean that it worked.
 - **After an error, do not push again before you have looked.** The message says if nothing was pushed. If it says that the service may have pushed, look at `jobs list --all`: without `--all` the new job may be missing. If it names the job, use the command in it to wait for it. Ctrl-C stops only the waiting, not the push.

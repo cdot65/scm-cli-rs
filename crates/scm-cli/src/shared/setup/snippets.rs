@@ -41,8 +41,9 @@ pub(super) fn snippets() -> Resource<SnippetClient> {
     .settle(refuse_new_of_vendor)
     .change_help("A change reaches every folder that has the snippet.")
     .delete_help(
-        "This reaches every folder that has the snippet, and `setup folders get` shows the snippets of a folder. What \
-         the service does with a snippet that folders still have, and with the items in it, is not known.",
+        "This reaches every folder that has the snippet, and `setup folders get` shows the snippets of a folder. On \
+         one real tenant, the service refused to delete a snippet that a folder still had, with HTTP 400: detach it \
+         first, with `setup snippets disassociate`.",
     )
     .delete_warning(async |_, found| Ok(Some(whom_it_reaches(&found.item))));
     with_commands(changing_calls!(reading_calls!(resource)))

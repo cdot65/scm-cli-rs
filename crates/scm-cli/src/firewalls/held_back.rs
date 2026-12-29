@@ -7,7 +7,8 @@ macro_rules! held_back {
     () => {
         "\
 The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and \
-`import` are held back until somebody has seen a real one: a change could write fields that the service does not know. \
+`import` are held back until the SDK has the forms that the service takes: a change could write fields that the service \
+does not know. \
 `list --folder <folder> --all --output json` has the data, with secrets hidden."
     };
 }

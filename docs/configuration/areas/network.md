@@ -240,7 +240,7 @@ The SDK keeps a field that it does not know and sends it again, so an `update` d
 
 ### 5.7 Inherited and predefined items
 
-- The lists of QoS, NAT and PBF rules also have entries that are probably the places of snippets: [security-and-rules](security-and-rules.md), 5.6.
+- The lists of QoS, NAT and PBF rules also have entries that are the places of snippets: [security-and-rules](security-and-rules.md), 5.6.
 - An item says in which container it is. A list of a folder also has what the folder inherits: seen for objects of a real tenant ([foundation-changes](foundation-changes.md), section 10). For this area nobody has looked, and no spec says it.
 - The old `backup` wrote inherited items too, and its `load` then made copies of them in the folder. `export` leaves them out. Only the old CLI's code shows this (oldsrc:src/strata/bulk.rs).
 - Which predefined items there are, such as crypto profiles called `default`, in which container they show, and whether they can be changed is UNKNOWN.
@@ -412,6 +412,8 @@ On the same day, QoS, NAT and PBF rules were made, changed and deleted, as [secu
 **Tried on 2026-12-26** (#308): every command of what is not held back, in a snippet. DESIGN has what the service refused. The most that it takes: a pre-shared key of 255 characters, an OSPF password of 8 and an OSPF MD5 key of 16. A BGP secret of 64 is refused. A device that is not there is HTTP 400.
 
 How a secret comes back (4) and the names of the fields (3) are still open.
+
+**On 2026-12-28,** with raw requests in a snippet: the vendor's document was right in all that was tried of the six resources that are held back (3), and scm-sdk-rs #35 has each field. BGP peers of a logical router are not settled: both tries were HTTP 400. Names with hyphens are dropped without an error in interface management profiles and DNS proxies. The secrets of IKE gateways, of BGP and OSPF authentication profiles and of OSPF in a logical router come back encrypted, and the service takes that text back as the same secret (4, 11). A PUT without the `secret` of BGP or the `password` of OSPF removes it. A PPPoE interface was not tried.
 
 **Only reading**
 

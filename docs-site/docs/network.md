@@ -30,7 +30,7 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 
 :::note[Tried with one real tenant]
 
-Every command of what can be created here worked in a snippet, though not with every flag. Of [what has only `list`, `get` and `delete`](#only-to-look-at-and-delete), only the lists were read.
+Every command of what can be created here worked in a snippet, though not with every flag. Of [what has only `list`, `get` and `delete`](#only-to-look-at-and-delete), `scm` has read only the lists.
 
 :::
 
@@ -82,7 +82,7 @@ scm firewalls network ike-gateways update branch-gateway --passive-mode true --p
 These rules hold for IKE gateways and for the two kinds of authentication profiles below:
 
 - **No key ever shows.** Output and an `export` have `[redacted]` in its place, also for any text that `scm` does not know.
-- **Each change needs every key again,** because nobody knows in which form the service sends them. A flag that ends in `-stdin` or `-file` gives the pre-shared key, the secret or the password. The command line itself never takes one.
+- **Each change needs every key again,** because `scm` never sends back what the service shows. On one real tenant, pre-shared keys and the secrets of BGP and OSPF came back encrypted, and the service took that text back. Whether `scm` may send it is [not decided](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309). A flag that ends in `-stdin` or `-file` gives the pre-shared key, the secret or the password. The command line itself never takes one.
 - **Post-quantum keys and MD5 keys come only from a file,** so `update` refuses an item that has one, unless a password takes the place of the MD5 keys. Use `replace` or `import` with a file that has them all:
 
   ```yaml
@@ -306,7 +306,7 @@ scm firewalls network interface-management-profiles list --folder Texas
 scm firewalls network dns-proxies get office --folder Texas
 ```
 
-Both have only `list`, `get` and `delete`. The vendor's documents and the SDK describe them in different ways, such as `permitted_ip` and `permitted-ip`, and nobody has seen a real one. A change could write fields that the service does not know, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has.
+Both have only `list`, `get` and `delete`. The vendor's documents and the SDK describe them in different ways, such as `permitted_ip` and `permitted-ip`. On one real tenant, the service had the names of the vendor's documents and dropped the others without an error. So `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the right ones.
 
 - **`list` and `get` show either form,** as the service sends it. `list --folder <folder> --all --output json` has all the data.
 - **`delete` asks, and `scm` cannot make a deleted one again.** It does not check which interfaces still name it. An interface without its management profile may no longer answer to HTTPS, SSH or ping.
@@ -395,7 +395,7 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
 
 ### Only to look at and delete
 
-The vendor's documents and the SDK describe route maps, their redistributions, prefix lists and logical routers in different ways, in the names or the types of their fields. A change could write fields that the service does not know, without an error. So `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one. `list --folder <folder> --all --output json` has the data, with secrets hidden.
+The vendor's documents and the SDK describe route maps, their redistributions, prefix lists and logical routers in different ways, in the names or the types of their fields. A change could write fields that the service does not know, without an error. So `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes. `list --folder <folder> --all --output json` has the data, with secrets hidden.
 
 - **`delete` asks first,** and `scm` cannot make the item again. It does not check what still names it.
 - **If a field has the form of the vendor's documents where the SDK has another one,** `scm` cannot read the item. The whole list is then an error that names this cause, and so is `get` with an ID. So is an item without an ID.

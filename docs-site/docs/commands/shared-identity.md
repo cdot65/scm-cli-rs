@@ -536,7 +536,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service gave the bind password back as another text, probably encrypted.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service gave the bind password back as another text, which is encrypted.
 
 The same commands: `scm firewalls identity ldap-profiles`, `scm sase identity ldap-profiles`.
 The folder decides what it touches, not the domain.
@@ -564,7 +564,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service gave the bind password back as another text, probably encrypted.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service gave the bind password back as another text, which is encrypted.
 
 The same command: `scm firewalls identity ldap-profiles list`, `scm sase identity ldap-profiles list`.
 The folder decides what it touches, not the domain.

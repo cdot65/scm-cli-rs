@@ -1133,7 +1133,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. So was one with an enabled rule of this kind on 2026-12-28, but nobody has seen that rule on the firewall.
 ```
 
 ## `scm firewalls network pbf-rules list`
@@ -1158,7 +1158,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. So was one with an enabled rule of this kind on 2026-12-28, but nobody has seen that rule on the firewall.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
@@ -2096,7 +2096,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network interface-management-profiles list`
@@ -2121,7 +2121,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network interface-management-profiles get`
@@ -2189,7 +2189,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network dns-proxies list`
@@ -2214,7 +2214,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network dns-proxies get`
@@ -4449,7 +4449,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions list`
@@ -4474,7 +4474,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions get`
@@ -4542,7 +4542,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network bgp-route-maps list`
@@ -4567,7 +4567,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network bgp-route-maps get`
@@ -4635,7 +4635,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network logical-routers list`
@@ -4660,7 +4660,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
 ```
 
 ## `scm firewalls network logical-routers get`
@@ -4949,7 +4949,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, scm has seen only an empty list.
 ```
 
 ## `scm firewalls network route-prefix-lists list`
@@ -4974,7 +4974,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, scm has seen only an empty list.
 ```
 
 ## `scm firewalls network route-prefix-lists get`

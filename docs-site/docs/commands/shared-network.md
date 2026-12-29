@@ -1334,7 +1334,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. So was one with an enabled rule of this kind on 2026-12-28, but nobody has seen that rule on the firewall.
 
 The same commands: `scm firewalls network qos-rules`, `scm sase network qos-rules`.
 The folder decides what it touches, not the domain.
@@ -1399,7 +1399,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. So was one with an enabled rule of this kind on 2026-12-28, but nobody has seen that rule on the firewall.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -1801,7 +1801,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase, and no place of a snippet. In a snippet, scm cannot see whether it is in the same rulebase, and says so. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
+The other rule has to be in the same container and rulebase, and no place of a snippet. In a snippet, scm cannot see whether it is in the same rulebase, and says so. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, look at the list afterwards too: on one tenant, `--top` put a rule only before the last of four places, and the other three stayed above it.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 

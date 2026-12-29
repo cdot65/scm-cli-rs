@@ -349,14 +349,14 @@ scm firewalls security rules move allow-web --before deny-all --folder Texas --r
 ```
 
 `move` takes exactly one of `--top`, `--bottom`, `--before <rule>` and `--after <rule>`, and asks nothing, because
-another `move` can undo it. So note which rule stands before it now. If the list has places of snippets, do not use
-`--top` or `--bottom`: they can move the rule past those places, and nobody knows what the service does then. Afterwards
-look at the list again. NAT and PBF rules have no `move`: change their order in the web interface.
+another `move` can undo it. So note which rule stands before it now. If the list has places of snippets,
+`--top` is not the very top: on one tenant the rule went before the last of four places, and three stayed above it. So
+look at the list again afterwards. NAT and PBF rules have no `move`: change their order in the web interface.
 
 **A snippet mixes both lists.** On a real tenant, the service gave the rules of `pre` and `post` of a snippet in one
 list and did not say which is which. `scm` cannot tell them apart either, and says so.
 
-At the start of a list you may see entries with a name but no settings. They are probably the places of attached
+At the start of a list you may see entries with a name but no settings. They are the places of attached
 snippets. `scm` shows them and refuses to change them.
 
 Nobody has tried rules with real traffic yet. More: [Security rules](../../docs-site/docs/security-rules.md).
@@ -406,10 +406,10 @@ first.
 
 **Prisma Access may need more.** By the guide of prisma-airs-cli, the first push, and each that brings in mobile users or
 remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and
-`--admin all`. Nobody has tried that ([source](../../docs-site/docs/shared-configuration.md#push-the-changes)).
+`--admin all`. On our tenant the three were delivered together without `--admin all`, but not as its first push, and nobody
+used any of them there. So try it without first ([source](../../docs-site/docs/shared-configuration.md#push-the-changes)).
 
-**Not tried yet:** `--admin all`, another administrator, the folder `Remote Networks`, and several firewalls in one
-push.
+**Not tried yet:** `--admin all`, another administrator, and several firewalls in one push.
 
 A push starts a *configuration job*, with one job below it for each target. Exit code 0 means that all of them ended
 with `OK`.

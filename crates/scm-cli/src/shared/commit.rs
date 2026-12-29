@@ -40,20 +40,22 @@ They are in the web interface of Strata Cloud Manager. The command shows the sam
 `--folder` takes the exact name of a folder, as `setup folders list` shows it, each only once. Without `--admin`, only \
 the changes of the service account that `scm` signs in with are pushed. `--admin all` pushes those of everybody, also \
 what others have not finished yet.\n\n\
-By the guide of prisma-airs-cli, which nobody has tried, the first push of Prisma Access, and each that brings in \
-mobile users or remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` \
-together and `--admin all`. Beware: `--admin all` also pushes what others have not finished yet.\n\n\
+By the guide of prisma-airs-cli, the first push of Prisma Access, and each that brings in mobile users or remote \
+networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. \
+On one tenant, which had none of these in use, the three together were delivered without `--admin`, but not as its first \
+push. So try it without first: `--admin all` also pushes what others have not finished yet.\n\n\
 The request is sent once. The command then waits until the push and all jobs below it have ended with OK, and shows \
 the job as `jobs get` does. If the delivery fails, the changes are committed all the same, and the error names the \
 command that shows why. The push goes on if the waiting ends or is stopped with Ctrl-C. After an error do not push \
 again before you have looked at `jobs list --all`: without `--all`, a new job may be missing. A \
 description of its own, such as the number of a ticket, may help to find the job there.\n\n\
-On one tenant, pushes of a folder with one firewall were delivered in December 2026, and so were one of \
-`Mobile Users` to Prisma Access, one of both folders, and one with the client ID of the service account itself as \
-`--admin`. That of the folder `Service Connections` was committed, but its delivery failed, because the tenant had no \
-service connection. That of a new folder without a firewall below it was refused with HTTP 400, most likely because it \
-is no valid target. Not tried: the folder `Remote Networks`, `--admin all`, another administrator, and several \
-firewalls in one push.";
+On one tenant, these pushes were delivered in December 2026: of a folder with one firewall, of `Mobile Users`, of \
+`Remote Networks`, of these two with `Service Connections`, of a folder with a firewall together with `Mobile Users`, \
+one without changes, and one with the client ID of the service account itself as `--admin`. Of two at the same time, \
+the service delivered one after the other. One of `Service Connections` alone was committed, but its delivery failed, \
+because the tenant had no service connection. That of a new folder without a firewall below it was refused with HTTP \
+400, most likely because it is no valid target. Not tried: `--admin all`, another administrator, and several firewalls \
+in one push.";
 
 pub(crate) fn command() -> Command {
     Command::new("commit")

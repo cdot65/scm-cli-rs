@@ -29,6 +29,6 @@ pub(super) fn route_prefix_lists() -> Resource<RoutePrefixListClient> {
         held_back!(),
         " ",
         super::in_one_answer!(),
-        " With a real tenant, only an empty list was seen."
+        " With a real tenant, scm has seen only an empty list."
     ))
 }

@@ -384,6 +384,15 @@ All sign-in profiles but the authentication profile were empty, so the lists did
 - `tag_registration: true` of an HTTP profile is refused. An external dynamic list with a user name and a password needs `certificate_profile`. A SAML profile needs a certificate that is there.
 - The most that the service takes: a RADIUS or TACACS+ secret of 64 characters and an LDAP bind password of 121.
 
+**On 2026-12-28** (#234):
+
+- **L1:** `total` is there, a limit of 1 and of 5000 is taken, and an empty folder has `data: []`. Tried with seven resources of all areas.
+- **L3:** `name` finds only the whole name in the same case; else HTTP 404. An item with the name of one in a folder above also has `override_id`, `override_loc` and `override_type`.
+- **L6 and L7:** built with #349, and then tried with `scm`: every command of HIP objects, applications and application filters.
+- **L8:** LDAP, RADIUS and TACACS+ secrets come back encrypted, and the service takes that text back as the same secret (#309). Without its `bind_password`, an LDAP profile loses it.
+- **L9:** every call for auto-tag actions is HTTP 403, also reading.
+- The service drops `description` of an HTTP profile and of a region without an error.
+
 **Read only**
 
 - **L1.** `list` of every resource with a limit of 1 and of 5000: is `total` there, is the page as long as asked, does an empty folder answer with `data: []`?

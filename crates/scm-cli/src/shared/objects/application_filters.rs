@@ -118,9 +118,9 @@ pub(super) fn application_filters() -> Resource<ApplicationFiltersClient> {
     .prepare(|body, _| SENT.refuse_others(body))
     .help_note(concat!(
         tried!(),
-        " The service took a subcategory and tags there on 2026-12-28, in requests of their own and not from these \
-         commands. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` \
-         asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made."
+        " On 2026-12-28, `create`, `update` and `export` worked there with a subcategory, `replace` with a tag, and \
+         `import` with `no_tag`. `list` shows the first 100, `--limit` sets another number, and `--all` reads every \
+         one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made."
     ))
     .create_note(concat!(
         names!(),

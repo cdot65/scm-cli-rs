@@ -413,7 +413,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-This reaches every folder that has the snippet, and `setup folders get` shows the snippets of a folder. What the service does with a snippet that folders still have, and with the items in it, is not known.
+This reaches every folder that has the snippet, and `setup folders get` shows the snippets of a folder. On one real tenant, the service refused to delete a snippet that a folder still had, with HTTP 400: detach it first, with `setup snippets disassociate`.
 
 The same command: `scm firewalls setup snippets delete`, `scm sase setup snippets delete`.
 What it touches does not depend on the domain.

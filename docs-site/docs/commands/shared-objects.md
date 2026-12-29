@@ -558,7 +558,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service took a subcategory and tags there on 2026-12-28, in requests of their own and not from these commands. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. On 2026-12-28, `create`, `update` and `export` worked there with a subcategory, `replace` with a tag, and `import` with `no_tag`. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
 
 The same commands: `scm firewalls objects application-filters`, `scm sase objects application-filters`.
 The folder decides what it touches, not the domain.
@@ -585,7 +585,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service took a subcategory and tags there on 2026-12-28, in requests of their own and not from these commands. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. On 2026-12-28, `create`, `update` and `export` worked there with a subcategory, `replace` with a tag, and `import` with `no_tag`. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
 
 The same command: `scm firewalls objects application-filters list`, `scm sase objects application-filters list`.
 The folder decides what it touches, not the domain.
@@ -1119,7 +1119,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service took the ports, the other switches, the timeouts and a signature there on 2026-12-28, in requests of their own and not from these commands. A list there had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. With ports, switches, timeouts and a signature, every command worked there on 2026-12-28. A list there had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
 
 The same commands: `scm firewalls objects applications`, `scm sase objects applications`.
 The folder decides what it touches, not the domain.
@@ -1146,7 +1146,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service took the ports, the other switches, the timeouts and a signature there on 2026-12-28, in requests of their own and not from these commands. A list there had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. With ports, switches, timeouts and a signature, every command worked there on 2026-12-28. A list there had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
 
 The same command: `scm firewalls objects applications list`, `scm sase objects applications list`.
 The folder decides what it touches, not the domain.

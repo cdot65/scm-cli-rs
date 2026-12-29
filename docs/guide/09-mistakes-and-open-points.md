@@ -32,7 +32,7 @@ All of these were in `main`, with green tests. A **push** sends the changed conf
 | Agent and tunnel profiles could not be changed | The service answers with a list of one, which the SDK cannot read | `scm` reads it | `4b24dcea` |
 | The addresses of a user location were lost without an error | The vendor's document has them below `choice`. The service drops that and has them at the top | They are sent at the top | `2f6b8abf` |
 | Settings of the shared infrastructure could not be read | The real answer has another form than the document | It is shown. A change is refused if it could lose something | `923e2d78` |
-| Entries with the names of snippets stood among the rules | They look like the places of attached snippets. That is not proven | They are shown, and every change of one is refused | `7f4eb14c` |
+| Entries with the names of snippets stood among the rules | They are the places of attached snippets | They are shown, and every change of one is refused | `7f4eb14c` |
 | The first real changes in the AI Gateway showed several faults (#187) | The service leaves out what nobody set, and adds fields by itself | `scm` compares before and after, and knows both | `e3faaf73` |
 
 **What to learn:** the vendor's document, the SDK and the service can say three different things. Only the service
@@ -99,8 +99,8 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 | Resource | What is missing | What it waits for |
 |---|---|---|
 | `objects auto-tag-actions` | All of it | The right calls in the SDK (scm-sdk-rs #34), then a live check (#235) |
-| `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists`, `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | `create`, `update`, `replace`, `export`, `import`. There is `list`, `get` and `delete` | Somebody who has a real item (scm-sdk-rs #35) |
-| `firewalls setup devices` | `update`. There is `list` and `get` | A look at the field names of a real device (#220, scm-sdk-rs #40) |
+| `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists`, `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | `create`, `update`, `replace`, `export`, `import`. There is `list`, `get` and `delete` | The right types in the SDK (scm-sdk-rs #35). The vendor's document was right in all that raw requests tried on 2026-12-28. BGP peers of a logical router are not settled |
+| `firewalls setup devices` | `update`. There is `list` and `get` | The right names in the SDK (scm-sdk-rs #40): the service has those of the vendor's document |
 | `objects hip-objects` | Only `severity` of missing patches, `has_malware` of a mobile device, and an encrypted location without a state. `scm` can neither send nor read them | The right types in the SDK (scm-sdk-rs #36) |
 | `sase ztna subnets` | `create` and `update` | A tenant with ZTNA Connector (#273, scm-sdk-rs #41) |
 
@@ -116,11 +116,11 @@ error: a command is required
 
 | Part | Worked | Not tried, or refused |
 |---|---|---|
-| `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag | `quarantined-devices`: `list` and `create` were HTTP 400. Not tried with `scm`, only with raw requests: changes, export and import of HIP objects, and the ports, most switches, timeouts, signatures, subcategories and tags of applications and their filters (#234) |
+| `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag | `quarantined-devices`: `list` and `create` were HTTP 400. |
 | Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
-| `commit` | A folder with one firewall, `Mobile Users`, and both together | `Remote Networks`, `--admin all`, another administrator, several firewalls. `Service Connections` was committed, but not delivered. A folder without a firewall was HTTP 400 |
-| Rules on a real firewall | Security and NAT rules, enabled | **A rule that matches traffic.** Enabled rules of the other kinds. A move past the places of snippets |
-| `workflows deploy` | Files of every area, and one push to a firewall | A push of Prisma Access. `--retarget` only as a dry run |
+| `commit` | A folder with one firewall, `Mobile Users`, `Remote Networks`, the three folders of Prisma Access together, and two pushes at once | `--admin all`, another administrator, several firewalls. `Service Connections` alone was committed, but not delivered. A folder without a firewall was HTTP 400 |
+| Rules on a real firewall | All kinds, enabled. Only security rules were seen in the firewall's own answer | **A rule that matches traffic** |
+| `workflows deploy` | Files of every area, and one push to a firewall | A push of Prisma Access |
 | `sase deployment`, `mobile-agent` | DNS servers, remote networks, service connections, most profiles | Locations and bandwidth allocations, but for their lists. Turning on mobile users, `bgp-routing reset`, any setting of the whole tenant |
 | `sase ztna` | **Nothing.** Every list was HTTP 424, most likely for want of a license | Everything (#273) |
 | `sase adem` | 12 of 13 reports answered, without data | `route-hops` was always HTTP 400 |
@@ -165,8 +165,8 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #338 | `dlp`: a real incident, a report and an EDM dataset | Needs traffic or a scan that breaks a DLP rule |
 | #341 | `browser`: a real device, a user request, cloud storage and an IdP application sync | Needs somebody who signs in with Prisma Browser |
 | #270 | The rest of the live checks of shared configuration and Prisma Access: traffic, mobile users, settings of the whole tenant | Needs a tenant where that harms nobody |
-| #220 | Live checks of `setup`, `jobs` and `commit`: the fields of a real device, `Remote Networks`, `--admin all`, several firewalls | The fields of a device only need a read |
-| #234 | The fields of applications and their filters, and changes of HIP objects, were tried with raw requests (2026-12-28), but not yet with `scm` | A test snippet is enough |
+| #220 | Live checks of `setup`, `jobs` and `commit`: a change of a device, `--admin all`, several firewalls | Needs a second firewall, and the owner's word for `all` |
+| #234 | The list of quarantined devices, which the service refused. The rest is answered | Needs a tenant where quarantine works |
 | #235 | Automatic tag actions | Waits for the SDK |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
@@ -182,9 +182,11 @@ an item needs the secret again, even if you only change its description.
 | Secret | What the service sends | Does it take that text back? |
 |---|---|---|
 | `passcode` and `uninstall_password` of an agent profile | Encrypted | **Yes.** A change with that text kept the secret ([sase](../configuration/areas/sase.md), 2026-12-26) |
-| `bind_password` of an LDAP profile | Another text, probably encrypted | Not known |
-| Keys of VPN tunnels and routing | Not known for most ([network](../configuration/areas/network.md)) | Not known |
+| `bind_password` of an LDAP profile, `secret` of RADIUS and TACACS+ | Encrypted | **Yes** (2026-12-28) |
+| Pre-shared key of an IKE gateway, secrets of BGP and OSPF | Encrypted | **Yes** (2026-12-28) |
+| The others, such as PPPoE and HTTP profiles | Not known | Not known |
 
-For the first it would be easier to send the text back. For the others the risk is real: if the service takes the
-encrypted text for a new password, the profile or the tunnel breaks with the next push, and no error says so. Until
-#309 is decided, the secret has to come again. Do not relax that on your own.
+**How that was shown:** the same clear secret always gives the same encrypted text. After a change with the encrypted
+text it was still the same, so the service had not taken it for a new password. Nobody has checked it with a push and a
+real server. **A change that leaves out the secret of LDAP, BGP or OSPF (`password`) removes it, without an error.** Until #309
+is decided, the secret has to come again. Do not relax that on your own.

@@ -804,7 +804,7 @@ fn the_help_says_what_nobody_knows() {
     };
     for verb in ["", "list"] {
         assert!(help(verb).contains("Rules of both rulebases reached a firewall"));
-        assert!(help(verb).contains("a rule that matches traffic were not tried"));
+        assert!(help(verb).contains("A rule that matches traffic was not tried"));
         assert!(!help(verb).contains("only lists were read"));
     }
     assert!(help("create").contains("internet rule"));
@@ -812,6 +812,6 @@ fn the_help_says_what_nobody_knows() {
     assert!(help("import").contains("neither `create` nor `import` moves one"));
     assert!(help("export").contains("not the whole policy"));
     assert!(help("move").contains("Move one security rule"));
-    assert!(help("move").contains("can move the rule past them"));
+    assert!(help("move").contains("put a rule only before the last of four places"));
     world.done();
 }
