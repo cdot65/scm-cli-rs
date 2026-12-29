@@ -1,12 +1,13 @@
 # Making a release
 
-This page is for the maintainer. [scripts/release.sh](../scripts/release.sh) makes a release on one computer and publishes it on [Forgejo](https://git.cdot.io/cdot.io/scm-cli-rs/releases). CI does not take part, because no job may have a signing key or a token.
+This page is for the maintainer. [scripts/release.sh](../scripts/release.sh) makes a release on one computer and publishes it on [Forgejo](https://git.cdot.io/cdot.io/scm-cli-rs/releases), and then puts the same files on [GitHub](https://github.com/cdot65/scm-cli-rs/releases), where people download them. CI does not take part, because no job may have a signing key or a token.
 
 ```sh
 scripts/release.sh <version> [--dry-run] [--linux-only]
+scripts/release.sh <version> --github [--dry-run]
 ```
 
-A release is private: only people with an account that can read the repository can download it. npm, Homebrew, GitHub and crates.io are not part of it.
+On Forgejo, only people with an account can download it. On GitHub everybody can, as soon as the second command has run. npm, Homebrew and crates.io are not part of it.
 
 | File | For |
 |---|---|
@@ -31,6 +32,7 @@ A full release needs an Apple Silicon Mac. A release with `--linux-only` works t
 | `jq` | Your package manager. New versions of macOS have it | `jq --version` |
 | Push access to `origin` with SSH | An SSH key in Forgejo | `git ls-remote origin` |
 | `tea` with a login that can write | See [The token](#the-token) | `tea api repos/cdot.io/scm-cli-rs \| jq .permissions` says `"push": true` |
+| `gh` 2.x with a login that can write to `cdot65/scm-cli-rs`, only for `--github` | `gh auth login` | `gh api repos/cdot65/scm-cli-rs --jq .permissions.push` says `true` |
 | Apple's command line tools | `xcode-select --install` | `xcrun notarytool --version` |
 | A "Developer ID Application" certificate with its private key, in the login keychain | See [The certificate](#the-certificate) | `security find-identity -v -p codesigning` lists it |
 | The login for Apple's notary service, in the keychain | See [The notary login](#the-notary-login) | `xcrun notarytool history --keychain-profile <profile>` shows a list, also an empty one |
@@ -80,7 +82,8 @@ It asks for the Apple account, the team and an app-specific password, and keeps 
 6. Run `scripts/release.sh <version> --dry-run`. It has to end with `The dry run found no problem`.
 7. Run `scripts/release.sh <version>`. It builds everything again. Apple usually answers in a few minutes, but can take longer.
 8. [Test the archives](#test-an-archive), downloaded from the release and not taken from your disk.
-9. Do what is under [After a release](#after-a-release).
+9. [Put it on GitHub](#put-it-on-github).
+10. Do what is under [After a release](#after-a-release).
 
 Never run the script with `bash -x`.
 
@@ -99,6 +102,24 @@ It stops at the first error. A dry run goes on after a check of the repository t
 | Draft release | Makes a draft, which only people with write access see, uploads the files, and compares their names and sizes | Only says so |
 | Tag | Makes `v<version>` on this commit and pushes it. **This publishes the release**: Forgejo turns a draft into a release when its tag arrives | Only says so |
 | Publish | Makes sure that the release is published | Only says so |
+
+### Put it on GitHub
+
+GitHub has a mirror of the repository, which Forgejo pushes. The script never makes a tag there: it waits for the one of the mirror. Test the archives first, because this makes them public.
+
+1. Run `scripts/release.sh <version> --github --dry-run`, on `main`, clean and equal to `main` of `origin`. Any computer with `git`, `tea`, `gh` and `jq` will do.
+2. Run `scripts/release.sh <version> --github`.
+3. Look at the [releases page](https://github.com/cdot65/scm-cli-rs/releases) without being signed in.
+
+| Step | What happens | In a dry run |
+|---|---|---|
+| State of the repositories | GitHub has the same tag on the same commit as `origin`, and no release or draft for it. The login of `gh` can write | The same |
+| Files of the release on Forgejo | Downloads them, not those on your disk. They have to be exactly the archives in `SHA256SUMS`, and fit it | The same |
+| Release on GitHub | Makes a draft with these files and the text in `CHANGELOG.md`, downloads them again, compares every byte, and only then publishes it | Only says so |
+
+It never changes a release that is there, and never replaces a file.
+
+### Programs for another computer
 
 An arm64 Linux program cannot run on x86_64, and no Linux program can run on a Mac. If `qemu-aarch64-static` is there, the script on Linux uses it. Otherwise it reads the architecture, the linking and the version from the file, and nobody has run the program: do that [before you tell others](#test-an-archive).
 
@@ -152,6 +173,18 @@ printf '{"draft": false}' | tea api -i -X PATCH -d @- repos/cdot.io/scm-cli-rs/r
 ```
 
 If the release is gone, do not build the same version again. Raise the version and make a new release.
+
+### A draft is left on GitHub
+
+`--github` stopped after it had begun to make the release there. Only people with write access see a draft. Look what is there:
+
+```sh
+gh api --paginate 'repos/cdot65/scm-cli-rs/releases?per_page=100' --jq '.[] | {id, tag_name, draft, assets: [.assets[].name]}'
+```
+
+If `draft` is `true`, delete it on the website, but not the tag, and run the script again. If it is `false`, it is public: compare its files with `SHA256SUMS`, and do not run the script again.
+
+If the script says that GitHub does not have the tag, or another one, look at the mirror in the settings of the repository in Forgejo. Never push the tag by hand.
 
 ### A release is wrong
 

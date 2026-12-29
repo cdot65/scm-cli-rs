@@ -88,6 +88,8 @@ if [ "$1" = releases ]; then
     }
     [ ! -e "$STATE/upload-fails" ] || exit 1
     jq -n --arg name "${file##*/}" --argjson size "$(wc -c < "$file")" '{name: $name, size: $size}' >> "$STATE/assets"
+    mkdir -p "$STATE/files"
+    cp "$file" "$STATE/files/"
     exit
 fi
 method=GET
@@ -112,7 +114,13 @@ case "$method $argument" in
         touch "$STATE/assets"
         jq -s . "$STATE/assets" | answer 200
         ;;
-    "GET "*"/releases/tags/"*) echo "{\"draft\": $draft}" | answer 200 ;;
+    "GET "*"/releases/tags/"*)
+        touch "$STATE/assets"
+        jq -s --argjson draft "$draft" '{draft: $draft, assets: .}' "$STATE/assets" | answer 200
+        ;;
+    "GET https://git.cdot.io/cdot.io/scm-cli-rs/releases/download/v0.1.0/"*)
+        answer 200 < "$STATE/files/${argument##*/}"
+        ;;
     "POST "*"/releases")
         if [ -e "$STATE/draft-refused" ]; then
             echo '{"message": "no write access"}' | answer 403
@@ -130,6 +138,56 @@ case "$method $argument" in
         fi
         ;;
     *) echo '{"message": "the fake does not know this"}' | answer 500 ;;
+esac
+FAKE
+# The files of its release are in $STATE/github, and $STATE/github-published says that it is no draft.
+fake gh << 'FAKE'
+#!/usr/bin/env bash
+echo "gh $*" >> "$LOG"
+case "$1 $2" in
+    "api "*)
+        [[ "$*" == *"--hostname github.com "* ]] || exit 1
+        case "${*: -1}" in
+            repos/cdot65/scm-cli-rs)
+                push=true
+                [ ! -e "$STATE/github-read-only" ] || push=false
+                echo "{\"permissions\": {\"push\": $push}}"
+                ;;
+            "repos/cdot65/scm-cli-rs/releases?per_page=100")
+                if [ -e "$STATE/github-releases" ]; then cat "$STATE/github-releases"; else echo '[]'; fi
+                ;;
+            *) exit 1 ;;
+        esac
+        exit
+        ;;
+esac
+[[ "$*" == "release "*" v0.1.0 --repo github.com/cdot65/scm-cli-rs "* ]] || exit 1
+case "$2" in
+    create)
+        [ ! -e "$STATE/github-refuses" ] || exit 1
+        [[ "$*" == *" --draft "* && "$*" == *" --verify-tag "* ]] || exit 1
+        mkdir "$STATE/github"
+        previous=
+        for argument in "$@"; do
+            case "$argument" in */scm-cli-*.tar.gz | */SHA256SUMS) cp "$argument" "$STATE/github/" ;; esac
+            [ "$previous" != --notes-file ] || cp "$argument" "$STATE/github-notes"
+            previous=$argument
+        done
+        ;;
+    download)
+        cp "$STATE"/github/* "${*: -1}/"
+        [ ! -e "$STATE/github-breaks-files" ] || echo broken >> "${*: -1}/scm-cli-0.1.0-aarch64-apple-darwin.tar.gz"
+        ;;
+    edit)
+        [ ! -e "$STATE/github-publish-fails" ] || exit 1
+        touch "$STATE/github-published"
+        ;;
+    view)
+        draft=true
+        [ ! -e "$STATE/github-published" ] || draft=false
+        echo "{\"isDraft\": $draft}"
+        ;;
+    *) exit 1 ;;
 esac
 FAKE
 fake security << 'FAKE'
@@ -200,6 +258,7 @@ prepare() {
     git config --file "$GIT_CONFIG_GLOBAL" user.email test@example.com
     git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch main
     git config --file "$GIT_CONFIG_GLOBAL" "url.$folder/origin.git.insteadOf" ssh://git@example.com/cdot.io/scm-cli-rs.git
+    git config --file "$GIT_CONFIG_GLOBAL" "url.$folder/github.git.insteadOf" https://github.com/cdot65/scm-cli-rs.git
     cp "$scripts/release.sh" "$checkout/scripts/"
     # The programs are fakes, so there is nothing to read in them.
     for check in static macos; do
@@ -216,6 +275,7 @@ prepare() {
         echo "$document" > "$checkout/$document"
     done
     git init --quiet --bare "$folder/origin.git"
+    git init --quiet --bare "$folder/github.git"
     cd "$checkout"
     git init --quiet
     git remote add origin ssh://git@example.com/cdot.io/scm-cli-rs.git
@@ -253,7 +313,7 @@ did() {
 }
 
 changed_nothing() {
-    if grep -E '^(git (push|tag)|codesign --force|xcrun notarytool submit|tea releases|tea .*-X (POST|PATCH|PUT|DELETE))' "$LOG"; then
+    if grep -E '^(git (push|tag)|codesign --force|xcrun notarytool submit|tea releases|tea .*-X (POST|PATCH|PUT|DELETE)|gh release (create|edit|upload|delete))' "$LOG"; then
         wrong "it signed, uploaded, tagged or published"
     fi
     [ -z "$("$real_git" --git-dir "$folder/origin.git" tag)" ] || [ -n "${tag_was_there:-}" ] ||
@@ -450,8 +510,119 @@ exits 1
 says "it is not known whether the tag v0.1.0 is on origin. If it is, the release 7 may be public already"
 [ ! -e "$STATE/published" ] || wrong "it published"
 
+# Makes a release on Forgejo for the test called $1, with a mirror that has the tag, and forgets how.
+prepare_github() {
+    prepare "$1"
+    release 0.1.0
+    exits 0
+    ! grep -q '^gh ' "$LOG" || wrong "a release on Forgejo used gh"
+    mirror
+    : > "$LOG"
+}
+
+mirror() {
+    "$real_git" --git-dir "$folder/origin.git" push --quiet --mirror "$folder/github.git"
+}
+
+# A real run refuses before it uploads. A dry run says the same and fails too.
+refuses_github() {
+    for flag in "" --dry-run; do
+        release 0.1.0 --github ${flag:+"$flag"}
+        exits 1
+        says "$1"
+        tag_was_there=yes
+        changed_nothing
+        tag_was_there=
+        [ ! -e "$STATE/github" ] || wrong "it made a release on GitHub"
+    done
+}
+
+prepare_github "the same release on GitHub"
+# Later work on main changes nothing about it, and a Mac is not needed.
+echo later >> README.md
+save
+mirror
+export FAKE_SYSTEM="Linux aarch64"
+release 0.1.0 --github --dry-run
+exits 0
+says "The dry run found no problem"
+tag_was_there=yes
+changed_nothing
+tag_was_there=
+release 0.1.0 --github
+exits 0
+says "Released: https://github.com/cdot65/scm-cli-rs/releases/tag/v0.1.0"
+diff -r "$STATE/files" "$STATE/github" > /dev/null || wrong "GitHub has other files than Forgejo"
+[ "$(cd "$STATE/github" && printf '%s\n' * | wc -l)" -eq 4 ] || wrong "GitHub does not have four files"
+[ "$(tr -d '\n' < "$STATE/github-notes")" = "The first one." ] || wrong "the release notes are wrong"
+[ -e "$STATE/github-published" ] || wrong "the release on GitHub is still a draft"
+order=$(grep -o -E '^gh release [a-z]+' "$LOG" | cut -d ' ' -f 3 | tr '\n' ' ')
+[ "$order" = "create download edit view " ] || wrong "the order is wrong: $order"
+! grep -E -q '^(cargo|codesign|xcrun|git|tea releases|tea .*-X (POST|PATCH|PUT|DELETE))' "$LOG" ||
+    wrong "it did more than to copy the release"
+
+prepare_github "a tag that is not on GitHub"
+"$real_git" --git-dir "$folder/github.git" tag -d v0.1.0 > /dev/null
+refuses_github "GitHub does not have the tag v0.1.0"
+
+prepare_github "a tag that is another commit on GitHub"
+"$real_git" --git-dir "$folder/github.git" tag -f v0.1.0 \
+    "$("$real_git" --git-dir "$folder/github.git" commit-tree -m Other 'main^{tree}')" > /dev/null
+refuses_github "the tag v0.1.0 on GitHub is not that of origin"
+
+for draft in true false; do
+    prepare_github "a release that is on GitHub, draft $draft"
+    echo "[{\"id\": 5, \"tag_name\": \"v0.1.0\", \"draft\": $draft}]" > "$STATE/github-releases"
+    refuses_github "GitHub has a release for v0.1.0"
+done
+
+prepare_github "a login of gh that cannot write"
+touch "$STATE/github-read-only"
+refuses_github "the login of gh cannot write to cdot65/scm-cli-rs"
+
+prepare_github "a release that is still a draft on Forgejo"
+rm "$STATE/published"
+refuses_github "Forgejo has no published release for v0.1.0"
+
+prepare_github "a file that does not fit its checksum"
+echo broken >> "$STATE/files/scm-cli-0.1.0-aarch64-apple-darwin.tar.gz"
+refuses_github "the files on Forgejo do not fit SHA256SUMS"
+
+prepare_github "a file without a checksum"
+echo '{"name": "scm-cli-0.1.0-other.tar.gz", "size": 1}' >> "$STATE/assets"
+echo > "$STATE/files/scm-cli-0.1.0-other.tar.gz"
+refuses_github "SHA256SUMS does not name exactly the archives on Forgejo"
+
+prepare_github "a file that does not belong to a release"
+echo '{"name": "../notes", "size": 1}' >> "$STATE/assets"
+refuses_github "the release on Forgejo has a file that does not belong there: ../notes"
+
+prepare_github "notes that are not merged"
+echo change >> CHANGELOG.md
+refuses_github "the checkout is not clean"
+
+prepare_github "a draft that GitHub does not take"
+touch "$STATE/github-refuses"
+release 0.1.0 --github
+exits 1
+says "a draft release for v0.1.0 may be left on GitHub"
+
+prepare_github "files that are broken on GitHub"
+touch "$STATE/github-breaks-files"
+release 0.1.0 --github
+exits 1
+says "the files on GitHub are not those of Forgejo"
+says "a draft release for v0.1.0 may be left on GitHub"
+[ ! -e "$STATE/github-published" ] || wrong "it published"
+
+prepare_github "a draft on GitHub that cannot be published"
+touch "$STATE/github-publish-fails"
+release 0.1.0 --github
+exits 1
+says "v0.1.0 may be public on GitHub already"
+
 prepare "wrong arguments"
-for arguments in "" "v0.1.0" "0.1.0 0.2.0" "0.1.0 --force"; do
+for arguments in "" "v0.1.0" "0.1.0 0.2.0" "0.1.0 --force" "0.1.0 --github --linux-only"; do
     # shellcheck disable=SC2086 # Each word is an argument.
     release $arguments
     exits 2

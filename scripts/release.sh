@@ -2,14 +2,18 @@
 # Makes a release: checks, builds, signs, packs, and publishes on Forgejo. docs/RELEASING.md says
 # what it needs and what to do when it stops.
 # Usage: release.sh <version> [--dry-run] [--linux-only]
+#        release.sh <version> --github [--dry-run]
 #   --dry-run     check, build and pack, and only print what would sign, upload, tag or publish
 #   --linux-only  leave macOS out, and the only way to run this on Linux
+#   --github      build nothing, and put the files of the release on Forgejo on GitHub too
 #
 # It has to work with the bash 3.2 of macOS.
 set -Eeuo pipefail
 
 repository=cdot.io/scm-cli-rs
 website=https://git.cdot.io/$repository
+mirror=cdot65/scm-cli-rs
+mirror_website=https://github.com/$mirror
 identifier=io.cdot.scm
 ci_jobs="linux musl docs macos"
 documents="README.md LICENSE NOTICE THIRD-PARTY-LICENSES.txt"
@@ -19,10 +23,11 @@ linux_targets="x86_64-unknown-linux-musl aarch64-unknown-linux-musl"
 version=
 dry_run=no
 linux_only=no
+github=no
 problems=0
 step=arguments
 finished=no
-# What this run left on Forgejo and in git: no, maybe or yes.
+# What this run left on Forgejo, or on GitHub with --github, and in git: no, maybe or yes.
 draft=no
 draft_id=
 tag_here=no
@@ -44,7 +49,7 @@ fail() {
 }
 
 usage() {
-    printf 'release: %s\nusage: release.sh <version> [--dry-run] [--linux-only]\n' "$1" >&2
+    printf 'release: %s\nusage: release.sh <version> [--dry-run] [--linux-only | --github]\n' "$1" >&2
     finished=yes
     exit 2
 }
@@ -73,7 +78,16 @@ at_exit() {
     if [ "$code" -ne 0 ] && [ "$finished" = no ]; then
         {
             printf '\nrelease: stopped (exit %s) in the step: %s\n' "$code" "$step"
-            if [ "$published" != no ]; then
+            if [ "$github" = yes ]; then
+                if [ "$published" != no ]; then
+                    say "release: v$version may be public on GitHub already. Look at $mirror_website/releases before doing anything else."
+                elif [ "$draft" != no ]; then
+                    say "release: a draft release for v$version may be left on GitHub. Nobody without write access sees it."
+                    say "release: delete it (docs/RELEASING.md, \"A draft is left on GitHub\") and run this again."
+                else
+                    say "release: nothing was put on GitHub. Correct the cause and run this again."
+                fi
+            elif [ "$published" != no ]; then
                 say "release: v$version may be public already. Look at $website/releases before doing anything else."
             elif [ "$tag_pushed" = yes ]; then
                 say "release: the tag v$version is on origin, and the release $draft_id has all files. It may be public already."
@@ -103,6 +117,7 @@ read_arguments() {
         case "$1" in
             --dry-run) dry_run=yes ;;
             --linux-only) linux_only=yes ;;
+            --github) github=yes ;;
             -*) usage "unknown flag $1" ;;
             *)
                 [ -z "$version" ] || usage "more than one version"
@@ -114,6 +129,23 @@ read_arguments() {
     [ -n "$version" ] || usage "no version"
     grep -E -q '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' <<< "$version" ||
         usage "'$version' is not a version such as 0.1.0, without a v"
+    [ "$github" = no ] || [ "$linux_only" = no ] ||
+        usage "--github takes the files that the release on Forgejo has, so --linux-only does not fit"
+}
+
+need_commands() {
+    missing=
+    for tool in "$@"; do
+        command -v "$tool" > /dev/null || missing="$missing $tool"
+    done
+    [ -z "$missing" ] || fail "these tools are missing:$missing"
+    if command -v sha256sum > /dev/null; then
+        checksum="sha256sum"
+    elif command -v shasum > /dev/null; then
+        checksum="shasum -a 256"
+    else
+        fail "neither sha256sum nor shasum is there"
+    fi
 }
 
 check_tools() {
@@ -132,18 +164,8 @@ check_tools() {
         targets="$linux_targets $mac_target"
         needed="$needed security codesign xcrun ditto lipo otool"
     fi
-    missing=
-    for tool in $needed; do
-        command -v "$tool" > /dev/null || missing="$missing $tool"
-    done
-    [ -z "$missing" ] || fail "these tools are missing:$missing"
-    if command -v sha256sum > /dev/null; then
-        checksum="sha256sum"
-    elif command -v shasum > /dev/null; then
-        checksum="shasum -a 256"
-    else
-        fail "neither sha256sum nor shasum is there"
-    fi
+    # shellcheck disable=SC2086 # Each word is a tool.
+    need_commands $needed
 
     # The CI workflow is the one place that says which Rust version builds scm.
     rust_version=$(sed -n 's/^  RUST_VERSION: "\([0-9.]*\)"$/\1/p' .forgejo/workflows/ci.yml)
@@ -232,11 +254,7 @@ write_notes() {
         problem "CHANGELOG.md has no section '## $version', or it is empty"
 }
 
-check_repository() {
-    begin "state of the repository"
-    for document in $documents; do
-        [ -s "$document" ] || fail "$document is missing. Every archive needs it"
-    done
+check_checkout() {
     commit=$(git rev-parse HEAD)
     say "commit $commit"
 
@@ -253,6 +271,14 @@ $changes"
     remote_main=$(git ls-remote origin refs/heads/main | awk '{ print $1 }') || fail "cannot reach origin"
     [ "$remote_main" = "$commit" ] ||
         problem "HEAD is not main of origin, which is ${remote_main:-missing}"
+}
+
+check_repository() {
+    begin "state of the repository"
+    for document in $documents; do
+        [ -s "$document" ] || fail "$document is missing. Every archive needs it"
+    done
+    check_checkout
     crate_version=$(awk -F '"' '
         /^\[/ { inside = ($0 == "[workspace.package]") }
         inside && /^version *=/ { print $2 }
@@ -581,6 +607,111 @@ publish() {
         fail "the release does not show as published"
 }
 
+# Lists the tag of a repository with what it points to.
+tag_of() {
+    GIT_TERMINAL_PROMPT=0 git ls-remote "$1" "refs/tags/$tag" "refs/tags/$tag^{}"
+}
+
+check_github() {
+    begin "state of the repositories"
+    # The text of the release is that of CHANGELOG.md, so it has to be merged.
+    check_checkout
+    write_notes
+
+    origin_tag=$(tag_of origin) || fail "cannot reach origin"
+    [ -n "$origin_tag" ] || problem "the tag $tag is not on origin"
+    mirror_tag=$(tag_of "$mirror_website.git") || fail "cannot read $mirror_website"
+    if [ -z "$mirror_tag" ]; then
+        problem "GitHub does not have the tag $tag. The mirror has to bring it, never make it there"
+    elif [ "$mirror_tag" != "$origin_tag" ]; then
+        problem "the tag $tag on GitHub is not that of origin"
+    fi
+
+    gh api --hostname github.com "repos/$mirror" > "$work/answer" || fail "gh cannot read $mirror"
+    [ "$(jq -r .permissions.push "$work/answer")" = true ] || problem "the login of gh cannot write to $mirror"
+    gh api --hostname github.com --paginate "repos/$mirror/releases?per_page=100" > "$work/answer" ||
+        fail "gh cannot list the releases of $mirror"
+    releases=$(jq -r --arg tag "$tag" \
+        '.[] | select(.tag_name == $tag) | (if .draft then "draft" else "published" end) + " \(.id)"' "$work/answer")
+    [ -z "$releases" ] || problem "GitHub has a release for $tag: $releases"
+}
+
+# Takes the files from the release and not from the disk, so that they are those that people have.
+fetch_release() {
+    begin "files of the release on Forgejo"
+    api GET "repos/$repository/releases/tags/$tag"
+    [ "$status" = 200 ] && [ "$(jq -r .draft "$work/answer")" = false ] ||
+        fail "Forgejo has no published release for $tag: HTTP $status $(message)"
+    names=$(jq -r '.assets[].name' "$work/answer" | sort)
+    mkdir "$work/files"
+    while IFS= read -r name; do
+        case "$name" in
+            */*) fail "the release on Forgejo has a file that does not belong there: $name" ;;
+            SHA256SUMS | "scm-cli-$version-"*.tar.gz) ;;
+            *) fail "the release on Forgejo has a file that does not belong there: $name" ;;
+        esac
+        api GET "$website/releases/download/$tag/$name"
+        [ "$status" = 200 ] || fail "cannot download $name: HTTP $status"
+        mv "$work/answer" "$work/files/$name"
+    done <<< "$names"
+    [ -s "$work/files/SHA256SUMS" ] || fail "the release on Forgejo has no SHA256SUMS"
+    [ "$( (awk '{ print $2 }' "$work/files/SHA256SUMS" && echo SHA256SUMS) | sort)" = "$names" ] ||
+        fail "SHA256SUMS does not name exactly the archives on Forgejo"
+    (cd "$work/files" && $checksum -c SHA256SUMS) || fail "the files on Forgejo do not fit SHA256SUMS"
+}
+
+# Makes a draft first, and publishes it only after its files came back the same.
+put_on_github() {
+    begin "release on GitHub"
+    if [ "$dry_run" = yes ]; then
+        say "dry run, not done: make a release for $tag on $mirror_website with:"
+        (cd "$work/files" && ls -l)
+        return
+    fi
+    set -- --draft --verify-tag --title "scm-cli $version" --notes-file "$work/notes.md"
+    case "$version" in *-*) set -- "$@" --prerelease ;; esac
+    draft=maybe
+    gh release create "$tag" --repo "github.com/$mirror" "$@" "$work"/files/* < /dev/null ||
+        fail "gh could not make the draft release"
+    mkdir "$work/github"
+    gh release download "$tag" --repo "github.com/$mirror" --dir "$work/github" < /dev/null ||
+        fail "gh could not download the draft release"
+    diff -r "$work/files" "$work/github" || fail "the files on GitHub are not those of Forgejo"
+    published=maybe
+    gh release edit "$tag" --repo "github.com/$mirror" --verify-tag --draft=false < /dev/null ||
+        fail "gh could not publish the release"
+    gh release view "$tag" --repo "github.com/$mirror" --json isDraft > "$work/answer" < /dev/null ||
+        fail "gh cannot show the release"
+    [ "$(jq -r .isDraft "$work/answer")" = false ] || fail "the release does not show as published"
+}
+
+end_dry_run() {
+    if [ "$problems" -gt 0 ]; then
+        say "release: the dry run found $problems problems, so a real run would stop. They are marked PROBLEM above" >&2
+        exit 1
+    fi
+    say "The dry run found no problem"
+}
+
+copy_to_github() {
+    begin "tools"
+    need_commands git tea gh jq awk diff
+    work=$root/target/release-github
+    rm -rf "$work"
+    mkdir -p "$work"
+    check_github
+    fetch_release
+    put_on_github
+
+    finished=yes
+    rm -rf "$work"
+    if [ "$dry_run" = yes ]; then
+        end_dry_run
+    else
+        printf '\nReleased: %s\n' "$mirror_website/releases/tag/$tag"
+    fi
+}
+
 main() {
     read_arguments "$@"
     trap at_exit EXIT
@@ -595,6 +726,10 @@ main() {
     login=${SCM_RELEASE_TEA_LOGIN:-}
     sign_identity=${SCM_RELEASE_SIGN_IDENTITY:-}
     notary_profile=${SCM_RELEASE_NOTARY_PROFILE:-}
+    if [ "$github" = yes ]; then
+        copy_to_github
+        return
+    fi
     # In its own folder, which a new run starts from nothing, so that nothing built before is used.
     # The archives of a real run stay when a dry run follows.
     work=$root/target/release-work
@@ -620,12 +755,9 @@ main() {
     printf '\nThe archives are in %s\n' "$dist"
     if [ "$dry_run" = no ]; then
         say "Released: $website/releases/tag/$tag"
-        say "Next: raise the version in Cargo.toml (docs/RELEASING.md, \"After a release\")"
-    elif [ "$problems" -gt 0 ]; then
-        say "release: the dry run found $problems problems, so a real run would stop. They are marked PROBLEM above" >&2
-        exit 1
+        say "Next: put it on GitHub too, and raise the version in Cargo.toml (docs/RELEASING.md, \"After a release\")"
     else
-        say "The dry run found no problem"
+        end_dry_run
     fi
 }
 
