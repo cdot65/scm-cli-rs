@@ -87,7 +87,7 @@ Everything has a place in a file (`docs/DESIGN.md`, "Everyday commands"). Flags 
 | `hip-profiles` | `--match`, `--description` |
 | `http-profiles` | `--tag-registration`; `create` needs `--file` |
 | `log-forwarding-profiles` | `--description`; `create` needs `--file` |
-| `regions` | `--address`, `--latitude`, `--longitude`. `description` and `tag` are only in the SDK, so only in a file |
+| `regions` | `--address`, `--latitude`, `--longitude`. `description` and `tag` are only in the SDK. The service drops the one and refuses the other, so `scm` refuses both (#350) |
 | `schedules` | none; `create` needs `--file` |
 | `services` | `--tcp-port` and `--udp-port` (one group, required; needs section 7 item 1), `--description`, `--tag` |
 | `service-groups` | `--member`, `--tag` |

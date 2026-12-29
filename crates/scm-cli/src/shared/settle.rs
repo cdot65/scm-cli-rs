@@ -29,6 +29,28 @@ pub(crate) fn refuse_untold(at: &str) -> Error {
     ))
 }
 
+/// Refuses a field at the pointer `at` that the SDK has and the service does not keep, for the reason `why`, unless the
+/// service has the same there already. Null asks for nothing.
+pub(crate) fn refuse_not_kept(
+    at: &str,
+    why: &str,
+    before: &Value,
+    given: &Value,
+) -> Result<(), Error> {
+    match given.pointer(at) {
+        Some(value) if !value.is_null() && before.pointer(at) != Some(value) => {
+            Err(Error::Operational(format!(
+                "`{}` cannot be set: {why}; take it out of the file",
+                at.trim_start_matches('/').replace('/', ".")
+            )))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Why nobody can set a `description` that the vendor's specification does not have.
+pub(crate) const DROPPED: &str = "the service drops it without an error";
+
 /// For a text at the pointer `at` that is one of a few. Refuses one that is not `known`, unless the service has it
 /// there already.
 pub(crate) fn settle_choice(

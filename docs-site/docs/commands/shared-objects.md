@@ -2413,6 +2413,8 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
+The service keeps no `description` for an HTTP profile, so scm refuses one in a file.
+
 The same commands: `scm firewalls objects http-profiles`, `scm sase objects http-profiles`.
 The folder decides what it touches, not the domain.
 ```
@@ -2438,6 +2440,8 @@ Options:
       --all                Show every item, however many there are
       --offset <N>         Skip this many items first
   -h, --help               Print help
+
+The service keeps no `description` for an HTTP profile, so scm refuses one in a file.
 
 The same command: `scm firewalls objects http-profiles list`, `scm sase objects http-profiles list`.
 The folder decides what it touches, not the domain.
@@ -3000,6 +3004,8 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
+The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
+
 The same commands: `scm firewalls objects regions`, `scm sase objects regions`.
 The folder decides what it touches, not the domain.
 ```
@@ -3025,6 +3031,8 @@ Options:
       --all                Show every item, however many there are
       --offset <N>         Skip this many items first
   -h, --help               Print help
+
+The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
 
 The same command: `scm firewalls objects regions list`, `scm sase objects regions list`.
 The folder decides what it touches, not the domain.

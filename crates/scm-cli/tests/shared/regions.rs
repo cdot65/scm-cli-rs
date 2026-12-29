@@ -249,3 +249,60 @@ fn a_list_of_regions_that_is_not_proven_whole_is_an_error() {
     }
     world.done();
 }
+
+/// A real tenant dropped the description without an error, and refused `tag` with HTTP 400 (issue 350).
+#[test]
+fn a_description_and_a_tag_are_refused_unless_the_service_has_the_same() {
+    let there = region();
+    let mut bare = there.clone();
+    for field in ["description", "tag"] {
+        bare.as_object_mut().map(|fields| fields.remove(field));
+    }
+    let new = |field: &str, value: Value| {
+        let mut file = bare.clone();
+        file[field] = value;
+        file
+    };
+    let import = format!("{REGIONS} import --file - --output json");
+    let replace = format!("{REGIONS} replace {} --file -", id(1));
+    for (file, says) in [
+        (
+            new("description", "Other".into()),
+            "`description` cannot be set: the service drops it",
+        ),
+        (
+            new("tag", json!(["b"])),
+            "`tag` cannot be set: the service refuses it",
+        ),
+    ] {
+        for before in [&bare, &there] {
+            let world = done(World::new(2));
+            let create = format!("{REGIONS} create --file - --dry-run");
+            let error = failure(&world.run_with(&create, &file.to_string()), 1);
+            assert!(error.contains(says), "{error}");
+            world.expect(one(), before.clone());
+            let error = failure(&world.run_with(&replace, &file.to_string()), 1);
+            assert!(error.contains(says), "{error}");
+            world.expect(whole_list(), page(0, std::slice::from_ref(before), 1));
+            let run = world.run_with(&import, &file.to_string());
+            assert_eq!(run.code(), Some(1), "{}", run.stdout_text());
+            assert!(run.stdout_text().contains(says), "{}", run.stdout_text());
+            world.done();
+        }
+    }
+
+    // What the service has is no change, and null asks for nothing.
+    let world = done(World::new(1));
+    let mut moved = there.clone();
+    moved["address"] = json!(["203.0.113.0/24"]);
+    world.expect(one(), there);
+    world.expect(put(&moved), moved.clone());
+    let replaced = world.run_with(&replace, &moved.to_string());
+    assert_eq!(replaced.code(), Some(0), "{}", replaced.stderr_text());
+    let mut nothing = new("description", Value::Null);
+    nothing["tag"] = Value::Null;
+    let create = format!("{REGIONS} create --file - --dry-run");
+    let run = world.run_with(&create, &nothing.to_string());
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}

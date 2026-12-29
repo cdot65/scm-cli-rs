@@ -11,12 +11,13 @@ use crate::resource::{
     ContainerKind, Failure, Field, IdForm, Identity, More, Names, Query, Resource,
 };
 use crate::shared::calls::{changing_calls, reading_calls, rest, whole};
+use crate::shared::settle::{DROPPED, refuse_not_kept};
 use crate::tenant::Service;
 
 /// How many regions `scm` asks for, all at once. A real tenant took this number.
 const MOST: u32 = 1000;
 
-/// `description` and `tag` have no flag: the SDK knows them, and the vendor's specification does not.
+/// `description` and `tag` have no flag: only the SDK knows them. The service drops the one and refuses the other.
 pub(super) fn regions() -> Resource<RegionClient> {
     let resource = Resource::new(
         Names {
@@ -37,6 +38,16 @@ pub(super) fn regions() -> Resource<RegionClient> {
         Field::only_in_file("description").only_if_there(),
         Field::only_in_file("tag").only_if_there(),
     ])
+    .settle(|before, _, given| {
+        refuse_not_kept("/description", DROPPED, before, given)?;
+        refuse_not_kept(
+            "/tag",
+            "the service refuses it (HTTP 400) for a region",
+            before,
+            given,
+        )
+    })
+    .help_note("The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.")
     .prepare(refuse_half_a_location);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, page: page))
 }

@@ -72,7 +72,6 @@ fn plain() -> Value {
 
 fn with_format() -> Value {
     let mut profile = plain();
-    profile["description"] = "For the logs".into();
     profile["server"][0]["username"] = "reader".into();
     profile["format"] = json!({"traffic": {
         "name": "Default",
@@ -271,7 +270,7 @@ fn a_format_without_a_secret_that_is_there_is_refused() {
     ];
     let world = done(World::new(files.len() * 2));
     for (mut file, spelled) in files {
-        file["description"] = "Another".into();
+        file["tag_registration"] = true.into();
         world.expect(one(), whole.clone());
         let replace = format!("{PROFILES} replace {} --file - --dry-run", id(1));
         let run = world.run_with(&replace, &file.to_string());
@@ -475,5 +474,43 @@ fn a_profile_without_an_id_makes_the_list_fail_with_the_cause() {
     world.expect(texas(PATH, "100", "0"), page(0, &[sent(&plain())], 1));
     let error = failure(&world.run(&format!("{PROFILES} list --folder Texas")), 1);
     assert!(error.contains("an item without an ID"), "{error}");
+    world.done();
+}
+
+/// A real tenant dropped it without an error (issue 350).
+#[test]
+fn a_description_is_refused_unless_the_service_has_the_same() {
+    let says = "`description` cannot be set: the service drops it";
+    let mut described = plain();
+    described["description"] = "For the logs".into();
+    let world = done(World::new(4));
+    let create = format!("{PROFILES} create --file - --dry-run");
+    let error = failure(&world.run_with(&create, &described.to_string()), 1);
+    assert!(error.contains(says), "{error}");
+    let replace = format!("{PROFILES} replace {} --file -", id(1));
+    let import = format!("{PROFILES} import --file - --output json");
+    let list = |there: &Value| {
+        world.expect(
+            texas(PATH, "200", "0"),
+            page(0, std::slice::from_ref(there), 1),
+        );
+    };
+    world.expect(one(), plain());
+    let error = failure(&world.run_with(&replace, &described.to_string()), 1);
+    assert!(error.contains(says), "{error}");
+    list(&plain());
+    let run = world.run_with(&import, &described.to_string());
+    assert_eq!(run.code(), Some(1), "{}", run.stdout_text());
+    assert!(run.stdout_text().contains(says), "{}", run.stdout_text());
+
+    list(&described);
+    let same = world.run_with(&import, &described.to_string());
+    assert_eq!(data(&same)[0]["result"], "unchanged");
+    let mut other = described.clone();
+    other["tag_registration"] = Value::Null;
+    world.expect(one(), described);
+    world.expect(put(&other), other.clone());
+    let replaced = world.run_with(&replace, &other.to_string());
+    assert_eq!(replaced.code(), Some(0), "{}", replaced.stderr_text());
     world.done();
 }

@@ -7,11 +7,11 @@ use crate::resource::{
     ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged, is_encrypted,
 };
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
-use crate::shared::settle::{kept_secret, refuse_untold};
+use crate::shared::settle::{DROPPED, kept_secret, refuse_not_kept, refuse_untold};
 use crate::tenant::Service;
 
 /// `description`, and `username` and `password` of a server, have no flag: the SDK knows them, and the vendor's
-/// specification does not.
+/// specification does not. The service drops the description.
 pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
     let resource = Resource::new(
         Names {
@@ -46,6 +46,7 @@ pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
     // Each can have the key of a service that takes logs, and nobody can tell it from the rest.
     .secret_unless("/format/**", WhenUnchanged::Refuse, is_harmless)
     .settle(settle)
+    .help_note("The service keeps no `description` for an HTTP profile, so scm refuses one in a file.")
     .update_note(
         "The servers and the formats come from a file: use `replace` or `import`. If a format has a secret, `update` is \
          refused, and the file needs every secret of the formats for every change. What scm hides there counts as one, \
@@ -77,6 +78,7 @@ fn is_harmless(holder: &Value, name: &str) -> bool {
 
 /// Takes out what null says is to go, and refuses a change that loses a secret.
 fn settle(current: &mut Value, result: &mut Value, given: &Value) -> Result<(), Error> {
+    refuse_not_kept("/description", DROPPED, current, given)?;
     if current.is_null() {
         let mut servers = given["server"].as_array().into_iter().flatten();
         // For a profile that is there already, the rule for its secrets asks for it.

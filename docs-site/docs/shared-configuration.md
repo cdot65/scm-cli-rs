@@ -175,6 +175,7 @@ scm firewalls objects regions create --name dallas --address 192.0.2.0/24 --lati
 ```
 
 - **`--address` gives the whole list,** once for each address. A comma in it is an error.
+- **A region has no description and no tags.** A real tenant dropped `description` without an error and refused `tag` with HTTP 400. So `scm` refuses both in a file, unless the service has the same there already.
 - **`--latitude` and `--longitude` go together.** `update` takes one alone if the region has a location already.
 - **`description` and `tag` have no flag,** because the vendor's documents do not have them. `scm` shows them if the service sends them, and sends them back. A file can have them, but nobody knows whether the service keeps them.
 - **The service repeats regions:** a real tenant announced 568 and sent 318 different ones. `scm` lists each once. To be sure that none is missing, it asks for all in one answer, of at most 1000. If the service announces more than it sends, the list is an error. `--name` still finds one region.
@@ -367,7 +368,8 @@ format:
 - **Everything in `format` is hidden** but names and the value of the headers `Accept` and `Content-Type`: other headers, parameters, `payload` and `url_format`. Each can have the key of the service that takes the logs, and `scm` cannot tell. So all of them count as secrets, and a change of such a profile needs them again, with `replace` or `import`. So `update` works only for a profile without any.
 - **`tag_registration: true` was refused** by a real tenant with HTTP 400, also with `create`. It took `false`.
 - **To remove one,** put null in its place, or in that of the whole `format`. A header or a parameter with null as its `value` goes out of the list, and one with an empty text stays without a value. Leaving out a header that has a value is refused.
-- **`username`, `password` and `description` have no flag,** because the vendor's documents do not have them. A file can have them, but nobody knows whether the service keeps them. If one server signs in, each server in the file needs `password` or null, unless it has one that stays. An empty text is refused, also in a new profile. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
+- **`description` cannot be set.** A real tenant dropped it without an error, so `scm` refuses it in a file, unless the service has the same one there already.
+- **`username` and `password` have no flag,** because the vendor's documents do not have them. A file can have them, and a real tenant kept a password there. If one server signs in, each server in the file needs `password` or null, unless it has one that stays. An empty text is refused, also in a new profile. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
 - If a server signs in and the service shows neither its user name nor its password, `scm` cannot know that. A change can then lose them, so put them in the file.
 - **One profile without an ID makes the whole list fail,** because `scm` cannot read it yet. The vendor's own may be like that. The error names it as a known cause.
 
