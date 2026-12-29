@@ -13,9 +13,8 @@ use crate::shortcut::Program;
 mod browser;
 mod strata;
 
-/// The migration guide in the repository, until the docs site is published (DESIGN section 8).
-const MIGRATION_GUIDE: &str =
-    "https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/migration.md";
+/// The migration guide on the docs site (DESIGN section 8).
+const MIGRATION_GUIDE: &str = "https://cdot65.github.io/scm-cli-rs/migration";
 
 struct Moved {
     /// The first words of a prisma-airs-cli command, without the program name. The longest match wins.
@@ -4014,11 +4013,17 @@ mod tests {
 
     #[test]
     fn the_migration_guide_is_a_page_of_the_docs_site() {
-        let page = MIGRATION_GUIDE
-            .strip_prefix("https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/")
-            .unwrap();
         let site = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs-site");
-        assert!(site.join(page).is_file(), "{page}");
+        let config = std::fs::read_to_string(site.join("docusaurus.config.js")).unwrap();
+        let setting = |name: &str| {
+            let start = format!("  {name}: '");
+            let value = config.lines().find_map(|line| line.strip_prefix(&start));
+            value.unwrap().trim_end_matches("',")
+        };
+        let base = format!("{}{}", setting("url"), setting("baseUrl"));
+        assert_eq!(base, "https://cdot65.github.io/scm-cli-rs/");
+        let page = MIGRATION_GUIDE.strip_prefix(&base).unwrap();
+        assert!(site.join(format!("docs/{page}.md")).is_file(), "{page}");
     }
 
     #[test]
