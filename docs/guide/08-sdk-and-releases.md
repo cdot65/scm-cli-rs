@@ -38,7 +38,7 @@ That is why `reqwest` is among our own dependencies, with the same features as i
 scm-sdk = { version = "=0.14.0", default-features = false }
 ```
 
-- **`=`** means this version and no other. Without it, Cargo could take a newer 0.13 with another behaviour. For a
+- **`=`** means this version and no other. Without it, Cargo could take a newer 0.14 with another behaviour. For a
   program that changes firewalls, a new SDK is a change that somebody tests.
 - **`default-features = false`** turns everything off. Each part of the SDK is a *feature*.
 - [crates/scm-cli/Cargo.toml](../../crates/scm-cli/Cargo.toml) turns on what `scm` calls. Turn one on only in the change
