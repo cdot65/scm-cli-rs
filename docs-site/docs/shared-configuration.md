@@ -41,7 +41,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `setup variables` | Values with a name, for other configuration | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same, and `associate` and `disassociate` |
 | `objects quarantined-devices` | Devices in quarantine, by their host IDs | `list`, `create`, `delete` |
-| `setup devices`, only in `scm firewalls` | The firewalls themselves | `list`, `get` |
+| `setup devices`, only in `scm firewalls` | The firewalls themselves | `list`, `get`, `update` |
 | `operations`, only in `scm firewalls` | Saved configurations of firewalls, and questions to live ones | [a page of their own](firewall-operations.md) |
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
@@ -452,8 +452,25 @@ disk_encryption:
 - **Before a deletion,** `scm` does not check whether a HIP profile still names the HIP object, and nobody knows whether the service does.
 - **The criteria come only from the file.** The categories are `host_info`, `network_info`, `patch_management`, `data_loss_prevention`, `firewall`, `anti_malware`, `disk_backup`, `disk_encryption`, `mobile_device`, `certificate` and `custom_checks`, each with its `criteria`.
 - **A misspelled category is an error,** because the service could ignore it. Inside a category, `scm` sends a word that it does not know as it is, so look for typos there.
-- **Two criteria cannot be sent yet:** `severity` of missing patches, and `has_malware` of a mobile device. The SDK has another form of them than the service takes, so `scm` refuses a file with one. An encrypted location needs an `encryption_state`, although the service takes one without. `last_checkin_time` needs `within` or `not_within`, such as `within: {days: 30}`.
-- **One that `scm` cannot read makes the whole list fail,** and with it `export` and `import`. Known causes are one without an ID, as the vendor's own may be, one with `severity` or `has_malware`, and an encrypted location without an `encryption_state`. The error names them all. `scm` does not change or show such a HIP object, so it cannot lose anything: use the web interface for it.
+- **`severity` of missing patches and `has_malware` of a mobile device are objects with one entry.** The service refuses a number and a boolean there:
+
+  ```yaml
+  patch_management:
+    criteria:
+      missing_patches:
+        check: has-any
+        severity:
+          greater_equal: 3
+  mobile_device:
+    criteria:
+      applications:
+        has_malware:
+          no: {}
+  ```
+
+  `severity` has one of `greater_equal`, `greater_than`, `is`, `is_not`, `less_equal` and `less_than`, and `has_malware` has `no` or `yes`. With `yes`, `excludes` can list apps. Both were tried only with raw requests, not with `scm`.
+- **`last_checkin_time` needs `within` or `not_within`,** such as `within: {days: 30}`.
+- **One that `scm` cannot read makes the whole list fail,** and with it `export` and `import`. Known causes are one without an ID, as the vendor's own may be, a category without `criteria`, and a certificate attribute without a `value`. The error names them all. `scm` does not change or show such a HIP object, so it cannot lose anything: use the web interface for it.
 
 ### HIP profiles
 
@@ -528,7 +545,7 @@ scm firewalls setup snippets export --to-file snippets.yaml
 - **`--parent` is the exact name of a folder that is there.** `scm` looks before it sends anything, also with `--dry-run`. A folder cannot go into itself or into one below it. The folder `Shared`, which some items name, was not in the list of the one tenant that was looked at, so `scm` puts no folder there.
 - **A new `--parent` moves the folder with everything below it,** folders and firewalls. They then inherit from the new place and no longer from the old one, which can change the rules that apply to them. A message says so.
 - **Before a folder is deleted,** the question and `--dry-run` say how many folders and firewalls are right below it, and warn if there is a folder among them. With `--force`, `scm` does not look. **The service does not delete a folder that has another folder below it,** although it answers as if it had. So `scm` looks for the folder afterwards, and exits 1 if it is still there: delete the folders below it first. Nobody has seen yet what the service does with firewalls below it, or with what lives in the folder.
-- **Firewalls are in the list too,** with the type `on-prem`, a serial number or a model. No command here changes one, [`setup devices`](#devices) shows more of it, and `export` leaves them out, also out of the `children` of a folder. A folder of the type `cloud` is a part of Prisma Access, and `scm` never deletes it.
+- **Firewalls are in the list too,** with the type `on-prem`, a serial number or a model. No command here changes one, [`setup devices`](#devices) shows more of it and can change its display name, and `export` leaves them out, also out of the `children` of a folder. A folder of the type `cloud` is a part of Prisma Access, and `scm` never deletes it.
 - **`--label` gives the whole list,** once for each label, for a folder and for a snippet.
 - **The snippets of a folder** have no flag. `update` keeps them, [`setup snippets associate` and `disassociate`](#attach-a-snippet-to-a-folder) change one of them, and a file for `replace` or `import` can have the whole list.
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
@@ -582,15 +599,17 @@ Only `scm firewalls` has them. They belong to the tenant, so there is no `--fold
 scm firewalls setup devices list --all
 scm firewalls setup devices get fw-dallas-1
 scm firewalls setup devices list --all --output json
+scm firewalls setup devices update fw-dallas-1 --display-name "Dallas 1" --dry-run
 ```
 
 :::caution[Tried with one firewall only]
 
-`list` and `get` could read one real firewall. Nobody has looked at which fields the service sends. The vendor's own documents name some fields in different ways. `scm` knows both spellings, such as `display_name` and `displayName`, and JSON has the one that came. If the list cannot be read, the error says so and names one possible cause.
+`list` and `get` could read one real firewall. If the list cannot be read, the error says so and names one possible cause. **Nobody has tried `update` with a real firewall yet.**
 
 :::
 
-- **You can only look.** `update` and `replace` are held back until the SDK has the names that the fields of a real device have. Nothing here can create or delete one, so there is no `export` and no `import`.
+- **`update` changes only `--display-name` and `--description`.** The service also takes the folder, the labels and the snippets of a device, and nobody knows what it does if one is missing. So `scm` sends them back as they are. Another folder would move the firewall, so there is no flag for it: use the web interface. If the service does not show the folder, `scm` refuses the change.
+- **Nothing here can create or delete a device,** so there is no `export`, no `import` and no `replace`.
 - **An auth code is never shown.** Of a licence you see the feature and the dates, with `--output json`. A field that `scm` does not know has `[redacted]` in its place, because it could be a secret.
 - **`get` takes the name or the ID.** By one document of the vendor the ID is the serial number, and by another a UUID. For the one real firewall it was the serial number. `list` shows both the ID and the serial number.
 

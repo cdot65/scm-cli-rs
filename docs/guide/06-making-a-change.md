@@ -121,7 +121,7 @@ fields there are and which SDK call lists, creates and changes. The shared imple
 
 ### Step 1: ask the SDK
 
-Look at the types that the client takes and returns. In scm-sdk 0.13.1 they are in `src/models/strata_objects/tag.rs`:
+Look at the types that the client takes and returns. In scm-sdk 0.14.0 they are in `src/models/strata_objects/tag.rs`:
 
 ```rust
 #[serde(rename = "comments", default)]

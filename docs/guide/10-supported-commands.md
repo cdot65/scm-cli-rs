@@ -15,11 +15,11 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | `scm workflows` | Tasks of several steps | 4 |
 | `scm airs` | Prisma AIRS | 358 |
 | `scm sase` | Prisma Access | 596 |
-| `scm firewalls` | Firewalls. Short: `ngfw` | 564 |
+| `scm firewalls` | Firewalls. Short: `ngfw` | 580 |
 | `scm dlp` | Enterprise DLP | 57 |
 | `scm browser` | Prisma Access Browser. Short: `seb` | 122 |
 
-These are 1753 commands. 382 of them are the same in `scm firewalls` and `scm sase`, so 1371 are different
+These are 1769 commands. 382 of them are the same in `scm firewalls` and `scm sase`, so 1387 are different
 ones.
 
 "Supported" means that the command works against a server in the tests. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
@@ -422,9 +422,9 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 | `scm firewalls network bgp-address-family-profiles` | Profiles for what BGP peers tell each other | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network bgp-filtering-profiles` | Profiles for which routes BGP takes and passes on | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network bgp-redistribution-profiles` | Profiles for which static, OSPF and connected routes BGP passes on | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
-| `scm firewalls network bgp-route-map-redistributions` | Maps for routes that go from one protocol to another | `list`, `get`, `delete` |
-| `scm firewalls network bgp-route-maps` | Maps that choose and change BGP routes | `list`, `get`, `delete` |
-| `scm firewalls network logical-routers` | Logical routers with their routes, BGP and OSPF | `list`, `get`, `delete` |
+| `scm firewalls network bgp-route-map-redistributions` | Maps for routes that go from one protocol to another | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `scm firewalls network bgp-route-maps` | Maps that choose and change BGP routes | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `scm firewalls network logical-routers` | Logical routers with their routes, BGP and OSPF | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network route-access-lists` | Lists of addresses whose routes are taken or refused | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network route-prefix-lists` | Lists of networks that a route may lead to | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 
@@ -434,7 +434,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm firewalls setup devices` | Firewalls that belong to the tenant | `list`, `get` |
+| `scm firewalls setup devices` | Firewalls that belong to the tenant | `list`, `get`, `update` |
 
 [All flags](../../docs-site/docs/commands/firewalls.md)
 

@@ -35,7 +35,7 @@ That is why `reqwest` is among our own dependencies, with the same features as i
 [Cargo.toml](../../Cargo.toml) in the root has:
 
 ```toml
-scm-sdk = { version = "=0.13.1", default-features = false }
+scm-sdk = { version = "=0.14.0", default-features = false }
 ```
 
 - **`=`** means this version and no other. Without it, Cargo could take a newer 0.13 with another behaviour. For a
@@ -74,6 +74,7 @@ The days are those of the owner (UTC-6). `git log` shows some of these commits i
 | 0.12.0 | 2026-12-23 | `b9c7f7ea` (#193) | Integrations whose global access nobody has set can be read |
 | 0.13.0 | 2026-12-24 | `874c6b3e` (#198) | A stream of a model goes on at an event that nobody knows |
 | 0.13.1 | 2026-12-25 | `9230b494` | The reason why Strata refused a request |
+| 0.14.0 | 2026-12-29 | #351 | The fields of the service for route maps, logical routers, HIP objects, applications, devices and others |
 
 ## When the SDK lacks something
 

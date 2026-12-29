@@ -112,6 +112,7 @@ has the steps for you.
 | 0.12.0 | 12-23, `b9c7f7ea` | It could not read an integration whose global access nobody has set |
 | 0.13.0 | 12-24, `874c6b3e` | An unknown event broke off a streamed answer of a model |
 | 0.13.1 | 12-25, `9230b494` | It reads the error format of Strata, so `scm` can say why a request was refused |
+| 0.14.0 | 12-29, #351 | It had other names and types than the service for some objects, routing and devices |
 
 More on [page 8](08-sdk-and-releases.md).
 
@@ -156,7 +157,7 @@ answers it.
 | Domain | Commands | The largest areas |
 |---|---|---|
 | `sase` | 596 | `objects` 139, `security` 100, `mobile-agent` 83, `ztna` 68, `network` 57 |
-| `firewalls` | 549 | `network` 211, `objects` 139, `security` 100, `identity` 48, `setup` 36 |
+| `firewalls` | 580 | `network` 241, `objects` 139, `security` 100, `identity` 48, `setup` 37 |
 | `airs` | 358 | `gateway` 175, `redteam` 69, `supplychain` 59, `runtime` 48 |
 | `browser` | 122 | `policy` 48 |
 | `dlp` | 57 | |
@@ -167,7 +168,7 @@ answers it.
 | `subscription` | 2 | |
 | `doctor` | 1 | |
 
-382 commands are the same in `sase` and `firewalls`. 214 are only in `sase` and 167 only in `firewalls`.
+382 commands are the same in `sase` and `firewalls`. 214 are only in `sase` and 198 only in `firewalls`.
 
 ### What the program says today
 

@@ -30,7 +30,7 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 
 :::note[Tried with one real tenant]
 
-Every command of what can be created here worked in a snippet, though not with every flag. Of [what has only `list`, `get` and `delete`](#only-to-look-at-and-delete), `scm` has read only the lists.
+Every command of what can be created here worked in a snippet, though not with every flag. The exceptions are [route maps, their redistributions and logical routers](#route-maps-and-logical-routers), of which `scm` has read only the lists.
 
 :::
 
@@ -375,14 +375,14 @@ These are only in `scm firewalls`. `scm sase network bgp-filtering-profiles` and
 | `network bgp-redistribution-profiles` | Which static, OSPF and connected routes BGP passes on | the same |
 | `network route-access-lists` | Addresses whose routes are taken or refused | the same |
 | `network route-prefix-lists` | Networks that a route may lead to | the same |
-| `network bgp-route-maps` | Maps that choose and change BGP routes | `list`, `get`, `delete` |
+| `network bgp-route-maps` | Maps that choose and change BGP routes | the same |
 | `network bgp-route-map-redistributions` | Maps for routes that go from one protocol to another | the same |
 | `network logical-routers` | Logical routers with their routes, BGP and OSPF | the same |
 
 ```sh
 scm firewalls network bgp-filtering-profiles create --name edge --inbound-route-map from-peers --folder Texas
 scm firewalls network route-access-lists create --file offices.yaml --folder Texas
-scm firewalls network logical-routers get default --folder Texas --output json
+scm firewalls network logical-routers export default --folder Texas --to-file router.yaml
 ```
 
 The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a real tenant answered HTTP 500 when it was asked for a page. That answer does not say how many items there are, so **`scm` cannot notice if some are missing.** With `scm`, that of `route-prefix-lists` was only seen empty.
@@ -441,12 +441,82 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
   ```
 
   An old backup has `ipv4` at the top, which the service refuses. `scm` says so before it sends anything, and refuses every other field that it does not know. **A list needs at least one entry,** so `create` needs a file. Every command worked with one real tenant on 2026-12-29, in a snippet and without a push.
-- **`scm` does not check whether the route maps and lists that a profile names are there.** The service refuses a filtering profile with one that is not. `scm` has no command that makes a route map yet.
+- **`scm` does not check whether the route maps and lists that a profile names are there.** The service refuses a filtering profile with one that is not.
 
-### Only to look at and delete
+### Route maps and logical routers
 
-The vendor's documents and the SDK describe route maps, their redistributions and logical routers in different ways, in the names or the types of their fields. A change could write fields that the service does not know, without an error. So `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes. `list --folder <folder> --all --output json` has the data, with secrets hidden.
+:::caution[Not tried against the real service yet]
 
-- **`delete` asks first,** and `scm` cannot make the item again. It does not check what still names it.
-- **If a field has the form of the vendor's documents where the SDK has another one,** `scm` cannot read the item. The whole list is then an error that names this cause, and so is `get` with an ID. So is an item without an ID.
-- **A logical router can have secrets in many places,** such as the passwords and keys of its OSPF and OSPFv3 authentication profiles. Output has `[redacted]` for them. It also has that for whatever is called `key`, and for each text in settings for signing in that `scm` does not know to be harmless.
+`create`, `update`, `replace`, `delete`, `export` and `import` of these three were not tried against the real service yet. The forms below are those that it took in raw requests. Begin in a snippet, with `--dry-run`.
+
+:::
+
+Flags set only the description, and `--routing-stack` of a router. All else comes from a file, and a list in it takes the place of the whole old one. The service drops a field that it does not know without an error, so **`scm` refuses each field that it does not know,** also deep inside. It does not change an item that has such a field already.
+
+**The entries of a route map** are in `route_map`. Their `name` is a whole number, and says the order:
+
+```yaml
+name: from-branches
+route_map:
+  - name: 10
+    action: permit
+    match:
+      ipv4:
+        address:
+          prefix_list: branches
+    set:
+      local_preference: 200
+      aspath_prepend: [65001, 65001]
+```
+
+**A redistribution** has one source, `bgp`, `ospf` or `connected_static`, and in it one target, `bgp`, `ospf` or `rib`:
+
+```yaml
+name: static-into-bgp
+connected_static:
+  bgp:
+    route_map:
+      - name: 10
+        action: permit
+        match:
+          ipv4:
+            address:
+              prefix_list: branches
+        set:
+          aspath_prepend: [65001]
+```
+
+- **Routes from OSPF have `address` and `next_hop` directly in `match`,** without `ipv4` around them. The service drops `ipv4` there without an error, so `scm` refuses it. For the target `rib`, `set` has only `source_address`.
+- **The numbers of `aspath_prepend` can come back as texts.** `65001` and `"65001"` are no difference for `scm`, so an `import` of an export is `unchanged`.
+- **Another source or target takes the place of the old one,** with all its entries, and a message says so.
+
+**A logical router** has everything in `vrf`:
+
+```yaml
+name: default
+routing_stack: advanced
+vrf:
+  - name: default
+    interface: ["$inside", "$outside"]
+    routing_table:
+      ip:
+        static_route:
+          - name: out
+            destination: 0.0.0.0/0
+            nexthop:
+              ip_address: 192.0.2.1
+```
+
+:::danger[A router can cut off the firewall]
+
+A change or a deletion of a router, or a new one with the same interface, can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. A change does not ask. Save the router with `export` first, and look at `--dry-run`: a message names the VRFs, interfaces, static routes, peer groups, areas and protocols that the change takes out.
+
+:::
+
+- **To change one route,** use `export`, edit the file, and give it to `replace`.
+- **The service adds `routing_stack` by itself.** If the file of `replace` does not have it, the router keeps its own.
+- **`hold_time` and `keep_alive_interval` of a BGP peer** are whole numbers.
+- **An MD5 key of OSPF stays if you say nothing of it.** `scm` finds it by the names of the key, its profile and its VRF. A `password` of OSPF and the keys of OSPFv3 are needed again for every change, also for one of the description and for an `import` that changes nothing: put them into the file, or null where there is none.
+- **Output has `[redacted]` for every secret.** It also has that for whatever is called `key`, and for each text in settings for signing in that `scm` does not know to be harmless.
+- **`delete` asks first.** It does not check what still names the item.
+- **An item without an ID,** such as one of the vendor's, makes the whole list an error.

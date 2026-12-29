@@ -23,7 +23,7 @@ A crate is a Rust package. The [workspace](../../Cargo.toml) has six, and only t
 
 ```
  scm-cli-reference ─┐
- scm-cli-probe ─────┼──► scm-cli ──► scm-sdk 0.13.1 (crates.io) ──► the services
+ scm-cli-probe ─────┼──► scm-cli ──► scm-sdk 0.14.0 (crates.io) ──► the services
  scm-cli-sdk-tests ─┘       ▲               ▲
         │                   │ starts it     │ turns on no feature
         └──► scm-cli-test-harness ──────────┘

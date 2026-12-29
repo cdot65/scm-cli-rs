@@ -1994,7 +1994,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with one of them cannot be changed either.
+The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches is an object with one comparison, such as `{"greater_equal": 3}`, and `has_malware` of a mobile device is `{"no": {}}` or `{"yes": {}}`: the service refuses a number and a boolean there.
 
 The same command: `scm firewalls objects hip-objects create`, `scm sase objects hip-objects create`.
 The folder decides what it touches, not the domain.
@@ -2025,7 +2025,7 @@ Options:
 
 The criteria come from a file: use `replace` or `import`.
 
-The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with one of them cannot be changed either.
+The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches is an object with one comparison, such as `{"greater_equal": 3}`, and `has_malware` of a mobile device is `{"no": {}}` or `{"yes": {}}`: the service refuses a number and a boolean there.
 
 The same command: `scm firewalls objects hip-objects update`, `scm sase objects hip-objects update`.
 The folder decides what it touches, not the domain.
@@ -2053,7 +2053,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with one of them cannot be changed either.
+The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches is an object with one comparison, such as `{"greater_equal": 3}`, and `has_malware` of a mobile device is `{"no": {}}` or `{"yes": {}}`: the service refuses a number and a boolean there.
 
 The same command: `scm firewalls objects hip-objects replace`, `scm sase objects hip-objects replace`.
 The folder decides what it touches, not the domain.
@@ -2135,7 +2135,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with one of them cannot be changed either.
+The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches is an object with one comparison, such as `{"greater_equal": 3}`, and `has_malware` of a mobile device is `{"no": {}}` or `{"yes": {}}`: the service refuses a number and a boolean there.
 
 The same command: `scm firewalls objects hip-objects import`, `scm sase objects hip-objects import`.
 The folder decides what it touches, not the domain.

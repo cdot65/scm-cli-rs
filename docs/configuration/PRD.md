@@ -111,11 +111,11 @@ A resource is one of the seven if the calls themselves are in dispute, or someth
 |---|---|---|
 | Automatic tag actions | Which calls there are, and whether an item has an ID | Not before the SDK is changed and check L9 is made ([objects-and-identity](areas/objects-and-identity.md), 5.3) |
 | DNS proxies, interface management profiles, route prefix lists | Names of main fields | Settled with raw requests (2026-12-28): the specification is right, and `scm` sends its names (#351). It changes no item with an unknown field. Only `snmp` of a management profile is a name of the SDK that the service keeps |
-| The other three of C8 | Names or types of main fields | After a look at a real item, else `list`, `get` and `delete` ([network](areas/network.md), 5.1 and D3). Should the SDK not be able to read one, not even those |
+| BGP route maps, their redistributions, logical routers | Names or types of main fields | Settled with raw requests (2026-12-28 and 2026-12-29): the specification is right, and the SDK has its forms since 0.14.0. All verbs (#351), not tried with a real tenant yet |
 | Applications, application filters | Names of many fields | Settled by check L6 (2026-12-28): the specification is right, and `scm` sends its names. It refuses those that only the SDK has, and changes no item with an unknown field. No `--device`, which the SDK refuses ([objects-and-identity](areas/objects-and-identity.md), 5.3 and 5.4) |
-| HIP objects | Whether a change names the container in the query or in the body. Four groups of fields are only in the specification | Settled by check L7 (2026-12-28): the service takes both. All verbs, with the criteria only in a file. Two criteria have another type in the SDK, and are refused until it is changed |
+| HIP objects | Whether a change names the container in the query or in the body. Four groups of fields are only in the specification | Settled by check L7 (2026-12-28): the service takes both. All verbs, with the criteria only in a file. `severity` and `has_malware` are objects, as the SDK has them since 0.14.0 |
 | Services, regions, SAML, HTTP and log forwarding profiles | Some fields that only one side has | With the rest. Those fields have no flag and go in a file |
-| Devices | `displayName` or `display_name`, and other names | After read 2 of [setup-and-operations](areas/setup-and-operations.md), section 10. Without a firewall at hand, only `list` and `get` |
+| Devices | `displayName` or `display_name`, and other names | Settled by read 2 of [setup-and-operations](areas/setup-and-operations.md), section 10: the names of the specification. `list`, `get`, and `update` of the display name and the description, which nobody has tried |
 | Variables | The value can be an object, and the SDK reads only a text | With the rest. If one is an object, the list is an error that says so, until the SDK is changed |
 | Decryption rules for inbound inspection | A text or an object | With the other rules, read without the SDK's types ([security-and-rules](areas/security-and-rules.md), 5.3) |
 | NAT rules | The fallback address, and a translation that only the specification has | With the rest, translations only in a file (the same, 5.4) |
@@ -170,13 +170,13 @@ Everything in the table is built, but for the held-back resources. A live check 
 
 | Open | Issue | What it holds up |
 |---|---|---|
-| Live checks of `setup` and `jobs` (B) | #220, scm-sdk-rs #40 | A change of a real device. Its fields are those of the vendor's document (2026-12-28), and the SDK has others |
-| Live checks of objects and identity (C) | #234, scm-sdk-rs #36 | Nothing in the code. The disputed fields and the change of a HIP object were tried with raw requests on 2026-12-28 and are built (#349). `severity` and `has_malware` of a HIP object wait for the SDK |
+| Live checks of `setup` and `jobs` (B) | #220 | Nothing in the code. `setup devices update` is built and was never tried with a real firewall |
+| Live checks of objects and identity (C) | #234 | Nothing in the code. The disputed fields and the change of a HIP object were tried with raw requests on 2026-12-28 and are built (#349, #351) |
 | The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. Nearly every command was tried on 2026-12-26 (#308). More followed on 2026-12-28. Not tried: a rule that matches traffic, `--admin all`, several firewalls in one push, turning on mobile users, `bgp-routing reset` and changes of settings of the whole tenant |
 | ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
 | Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. `--admin all` and other administrators, and several firewalls |
 | Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |
-| The other resources of [C8](#what-c8-covers) | scm-sdk-rs #35 | `create`, `update`, `replace`, `export` and `import` of BGP route maps, their redistributions and logical routers. Those of DNS proxies, interface management profiles and route prefix lists are built, and worked with a real tenant (#351) |
+| The other resources of [C8](#what-c8-covers) | #351 | Nothing in the code. A live check of BGP route maps, their redistributions and logical routers. DNS proxies, interface management profiles and route prefix lists worked with a real tenant |
 
 What was tried on 2026-12-24, on one tenant that had no firewall then: labels, snippets, variables, tags, addresses, folders below `ngfw-shared`, `commit --dry-run` and `jobs list`. A folder directly below `All` was refused with HTTP 500, and `commit` with HTTP 400.
 

@@ -1384,13 +1384,13 @@ fi</pre></div>
         <p>How a firewall finds the way.</p>
         <dl class="notes">
           <div><dt>BGP, OSPF and lists</dt><dd><code data-c>bgp-auth-profiles</code>, <code data-c>bgp-address-family-profiles</code>, <code data-c>bgp-filtering-profiles</code>, <code data-c>bgp-redistribution-profiles</code>, <code data-c>ospf-auth-profiles</code>, <code data-c>route-access-lists</code>, <code data-c>route-prefix-lists</code></dd></div>
-          <div><dt>Only <code>list</code>, <code>get</code>, <code>delete</code></dt><dd><code data-c>logical-routers</code>, <code data-c>bgp-route-maps</code>, <code data-c>bgp-route-map-redistributions</code></dd></div>
+          <div><dt>Not tried yet</dt><dd><code data-c>logical-routers</code>, <code data-c>bgp-route-maps</code>, <code data-c>bgp-route-map-redistributions</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls network logical-routers list --folder <b>Texas</b></pre></div>
         <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-live" data-short="Live firewalls" data-lists="scm firewalls"><h3>Live firewalls</h3>
-        <p>The firewalls themselves. Nothing here changes one.</p>
+        <p>The firewalls themselves. Only <code>update</code> of <code>setup devices</code> changes one: its display name and description. Nobody has tried that.</p>
         <dl class="notes">
           <div><dt>Which there are</dt><dd><code data-c>setup devices</code></dd></div>
           <div><dt>Ask one</dt><dd><code data-c>operations device</code>. Routes, interfaces, rules, DNS proxy, BGP and logging</dd></div>
@@ -2011,7 +2011,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
       <g><rect x="2" y="206" width="380" height="86" rx="7"/><text class="t" x="26" y="242">sdk-tests</text><text x="26" y="274">tests the real SDK client</text></g>
       <g><rect x="540" y="2" width="380" height="290" rx="7"/><text class="t" x="564" y="46">scm-cli</text><text x="564" y="84">the program scm and its tests</text><text x="564" y="142">208,029 lines, more than half</text><text x="564" y="170">of them tests</text></g>
       <g><rect x="2" y="348" width="918" height="86" rx="7"/><text class="t" x="26" y="384">test-harness</text><text x="26" y="416">the tests start every program through it, and it plays the service</text></g>
-      <g><rect x="1020" y="102" width="418" height="90" rx="7"/><text class="t" x="1044" y="139">scm-sdk 0.13.1</text><text x="1044" y="171">a library with a repository of its own</text></g>
+      <g><rect x="1020" y="102" width="418" height="90" rx="7"/><text class="t" x="1044" y="139">scm-sdk 0.14.0</text><text x="1044" y="171">a library with a repository of its own</text></g>
       <g><rect class="pod" x="1020" y="348" width="418" height="86" rx="7"/><text class="t" x="1044" y="384">The services</text><text x="1044" y="416">Strata Cloud Manager and others</text></g>
     </svg></div>
     <div class="cols" style="--n:3">
@@ -2443,7 +2443,7 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
         </tbody>
       </table>
       <h3>The pin, in <code>Cargo.toml</code></h3>
-      <div class="cmd"><pre>scm-sdk = { version = "=0.13.1",
+      <div class="cmd"><pre>scm-sdk = { version = "=0.14.0",
             default-features = false }</pre></div>
       <p><code>=</code> means this version and no other. Somebody tests a new one first, because <code>scm</code> changes firewalls.</p>
       <p>Each part of the SDK is a <strong>feature</strong>, and all are off. <code>crates/scm-cli/Cargo.toml</code> turns on the 24 that <code>scm</code> calls.</p>
@@ -2581,7 +2581,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
     <dl class="notes wide">
       <div><dt>Keep every secret during a change</dt><dd>BGP of Prisma Access, for example, needs its secret again, even for a new description. <a href="#kept-secrets">Others stay</a></dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
-      <div><dt>Change everything that it can list</dt><dd>Logical routers, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
+      <div><dt>Change everything that it can list</dt><dd>The subnets of ZTNA Connector, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
       <div><dt>Come from npm or Homebrew</dt><dd>Both are planned. <a href="#install">How to get it today</a>. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
     </dl>
   </div>

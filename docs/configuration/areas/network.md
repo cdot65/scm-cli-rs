@@ -127,7 +127,7 @@ For every row:
 
 ## 4. Secrets
 
-**Settled by live checks on 2026-12-28 and 2026-12-29 (#309):** the pre-shared key of an IKE gateway, the secret of a BGP and the password and MD5 keys of an OSPF authentication profile, and the PPPoE password come back as an encrypted text beginning with `-AQ==`, and the service takes that back for the same secret. `scm` sends it back for these. The MD5 key inside a logical router behaves the same, but nothing changes a logical router yet. For post-quantum keys and dynamic DNS it is still not known. The rest of this section is what was known before.
+**Settled by live checks on 2026-12-28 and 2026-12-29 (#309):** the pre-shared key of an IKE gateway, the secret of a BGP and the password and MD5 keys of an OSPF authentication profile, and the PPPoE password come back as an encrypted text beginning with `-AQ==`, and the service takes that back for the same secret. `scm` sends it back for these. The MD5 key inside a logical router behaves the same, and `scm` sends it back too. Nobody has tried the `password` of OSPF there or the keys of OSPFv3, so a change needs them again. For post-quantum keys and dynamic DNS it is still not known. The rest of this section is what was known before.
 
 **What the service sends back was UNKNOWN for every secret of this area.** The specs mark some with `format: password` and say nothing about the answer. Only the virtual-router profiles, which are not in the SDK, say "Returned encrypted" (vr:1236, 1462).
 
@@ -186,7 +186,7 @@ This is the largest risk of the area. Two things can go wrong if the service doe
 
 These two tables come from comparing the SDK's types with the schemas by a script. It compared names and kinds of values, not the allowed words or numbers.
 
-**Settled for the most part on 2026-12-28** (scm-sdk-rs #35): the specification is right in all that raw requests tried. So `scm` sends its names for `dns-proxies`, `interface-management-profiles` and `route-prefix-lists` (#351), which the SDK carries as fields that it does not know. The other three wait for the SDK, because of the types. Until then this was open:
+**Settled for the most part on 2026-12-28** (scm-sdk-rs #35): the specification is right in all that raw requests tried. The SDK has its names and types since 0.14.0, and all six can be changed (#351). The tables show the SDK before that. Until then this was open:
 
 Which form the service takes is UNKNOWN. The old CLI sends the hyphens (oldsrc:src/commands/strata/network/core.rs:2154, 2256), but nobody recorded that it works. A read settles both tables, if the tenant has such items. For the types, the SDK itself cannot be the reader, because it would only say that it cannot decode the answer.
 
@@ -417,7 +417,7 @@ On the same day, QoS, NAT and PBF rules were made, changed and deleted, as [secu
 
 How a secret comes back (4) and the names of the fields (3) are still open.
 
-**On 2026-12-28,** with raw requests in a snippet: the vendor's document was right in all that was tried of the six resources that were held back (3), and scm-sdk-rs #35 has each field. Three of the six can be changed since then (#351). **On 2026-12-29,** every command of these three worked in a snippet, and what they sent was kept, `snmp` included. The service refuses a DNS proxy without `default.primary`, a `cache` or `tcp_queries` without `enabled`, more than 256 pending requests, a prefix list without an entry, and an interface for `inheritance` that is not there. It drops a misspelled field without an error. BGP peers of a logical router are not settled: both tries were HTTP 400. Names with hyphens are dropped without an error in interface management profiles and DNS proxies. The secrets of IKE gateways, of BGP and OSPF authentication profiles and of OSPF in a logical router come back encrypted, and the service takes that text back as the same secret (4, 11). A PUT without the `secret` of BGP or the `password` of OSPF removes it. A PPPoE interface was not tried.
+**On 2026-12-28,** with raw requests in a snippet: the vendor's document was right in all that was tried of the six resources that were held back (3), and scm-sdk-rs #35 has each field. All six can be changed since then (#351). **On 2026-12-29,** every command of these three worked in a snippet, and what they sent was kept, `snmp` included. The service refuses a DNS proxy without `default.primary`, a `cache` or `tcp_queries` without `enabled`, more than 256 pending requests, a prefix list without an entry, and an interface for `inheritance` that is not there. It drops a misspelled field without an error. BGP peers of a logical router are not settled: both tries were HTTP 400. Names with hyphens are dropped without an error in interface management profiles and DNS proxies. The secrets of IKE gateways, of BGP and OSPF authentication profiles and of OSPF in a logical router come back encrypted, and the service takes that text back as the same secret (4, 11). A PUT without the `secret` of BGP or the `password` of OSPF removes it. A PPPoE interface was not tried.
 
 **Only reading**
 

@@ -4844,9 +4844,14 @@ Maps for routes that go from one protocol to another
 Usage: scm firewalls network bgp-route-map-redistributions [OPTIONS] <COMMAND>
 
 Commands:
-  list    List maps for routes that go from one protocol to another [alias: ls]
-  get     Show one BGP route map redistribution
-  delete  Delete one BGP route map redistribution [alias: rm]
+  list     List maps for routes that go from one protocol to another [alias: ls]
+  get      Show one BGP route map redistribution
+  create   Create one BGP route map redistribution
+  update   Change the given fields of one BGP route map redistribution
+  replace  Replace one BGP route map redistribution with a whole new definition
+  delete   Delete one BGP route map redistribution [alias: rm]
+  export   Write maps for routes that go from one protocol to another to a file; all of them unless one is named
+  import   Create and update maps for routes that go from one protocol to another from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -4855,7 +4860,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions list`
@@ -4880,7 +4885,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions get`
@@ -4902,6 +4907,81 @@ Options:
       --debug              Write a redacted debug trace to a private file and print its path
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+```
+
+## `scm firewalls network bgp-route-map-redistributions create`
+
+```text
+Create one BGP route map redistribution
+
+Usage: scm firewalls network bgp-route-map-redistributions create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The entries come only from a file. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error.
+```
+
+## `scm firewalls network bgp-route-map-redistributions update`
+
+```text
+Change the given fields of one BGP route map redistribution
+
+Usage: scm firewalls network bgp-route-map-redistributions update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The entries come from a file, which has the whole list: use `replace` or `import`.
+
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
+```
+
+## `scm firewalls network bgp-route-map-redistributions replace`
+
+```text
+Replace one BGP route map redistribution with a whole new definition
+
+Usage: scm firewalls network bgp-route-map-redistributions replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions delete`
@@ -4926,7 +5006,55 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm cannot make it again, and does not check what still names it.
+scm does not check which profiles and logical routers still name it.
+```
+
+## `scm firewalls network bgp-route-map-redistributions export`
+
+```text
+Write maps for routes that go from one protocol to another to a file; all of them unless one is named
+
+Usage: scm firewalls network bgp-route-map-redistributions export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network bgp-route-map-redistributions import`
+
+```text
+Create and update maps for routes that go from one protocol to another from a file
+
+Usage: scm firewalls network bgp-route-map-redistributions import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network bgp-route-maps`
@@ -4937,9 +5065,14 @@ Maps that choose and change BGP routes
 Usage: scm firewalls network bgp-route-maps [OPTIONS] <COMMAND>
 
 Commands:
-  list    List maps that choose and change BGP routes [alias: ls]
-  get     Show one BGP route map
-  delete  Delete one BGP route map [alias: rm]
+  list     List maps that choose and change BGP routes [alias: ls]
+  get      Show one BGP route map
+  create   Create one BGP route map
+  update   Change the given fields of one BGP route map
+  replace  Replace one BGP route map with a whole new definition
+  delete   Delete one BGP route map [alias: rm]
+  export   Write maps that choose and change BGP routes to a file; all of them unless one is named
+  import   Create and update maps that choose and change BGP routes from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -4948,7 +5081,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
 ```
 
 ## `scm firewalls network bgp-route-maps list`
@@ -4973,7 +5106,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
 ```
 
 ## `scm firewalls network bgp-route-maps get`
@@ -4995,6 +5128,83 @@ Options:
       --debug              Write a redacted debug trace to a private file and print its path
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+```
+
+## `scm firewalls network bgp-route-maps create`
+
+```text
+Create one BGP route map
+
+Usage: scm firewalls network bgp-route-maps create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The entries come only from a file. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error.
+```
+
+## `scm firewalls network bgp-route-maps update`
+
+```text
+Change the given fields of one BGP route map
+
+Usage: scm firewalls network bgp-route-maps update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The entries come from a file, which has the whole list: use `replace` or `import`.
+
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
+```
+
+## `scm firewalls network bgp-route-maps replace`
+
+```text
+Replace one BGP route map with a whole new definition
+
+Usage: scm firewalls network bgp-route-maps replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network bgp-route-maps delete`
@@ -5019,7 +5229,55 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm cannot make it again, and does not check what still names it.
+scm does not check which profiles and logical routers still name it.
+```
+
+## `scm firewalls network bgp-route-maps export`
+
+```text
+Write maps that choose and change BGP routes to a file; all of them unless one is named
+
+Usage: scm firewalls network bgp-route-maps export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network bgp-route-maps import`
+
+```text
+Create and update maps that choose and change BGP routes from a file
+
+Usage: scm firewalls network bgp-route-maps import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network logical-routers`
@@ -5030,9 +5288,14 @@ Logical routers with their routes, BGP and OSPF
 Usage: scm firewalls network logical-routers [OPTIONS] <COMMAND>
 
 Commands:
-  list    List logical routers with their routes, BGP and OSPF [alias: ls]
-  get     Show one logical router
-  delete  Delete one logical router [alias: rm]
+  list     List logical routers with their routes, BGP and OSPF [alias: ls]
+  get      Show one logical router
+  create   Create one logical router
+  update   Change the given fields of one logical router
+  replace  Replace one logical router with a whole new definition
+  delete   Delete one logical router [alias: rm]
+  export   Write logical routers with their routes, BGP and OSPF to a file; all of them unless one is named
+  import   Create and update logical routers with their routes, BGP and OSPF from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -5041,7 +5304,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
 ```
 
 ## `scm firewalls network logical-routers list`
@@ -5066,7 +5329,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
 ```
 
 ## `scm firewalls network logical-routers get`
@@ -5088,6 +5351,89 @@ Options:
       --debug              Write a redacted debug trace to a private file and print its path
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+```
+
+## `scm firewalls network logical-routers create`
+
+```text
+Create one logical router
+
+Usage: scm firewalls network logical-routers create [OPTIONS]
+
+Options:
+      --folder <FOLDER>        Act in this folder
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>      Act in this snippet
+      --device <DEVICE>        Act on this device
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --dry-run                Show what would change without changing anything
+      --tenant <NAME>          Use this registered tenant for this command
+      --name <NAME>            Give the item this name
+      --description <TEXT>     What it is for
+      --routing-stack <VALUE>  Which routing engine it is for; the service puts in one if nobody says [possible values: legacy, advanced]
+  -h, --help                   Print help
+
+The routes and everything else of its VRFs come only from a file. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. Two routers that have the same interface, or a wrong route, can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service.
+```
+
+## `scm firewalls network logical-routers update`
+
+```text
+Change the given fields of one logical router
+
+Usage: scm firewalls network logical-routers update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>        Act in this folder
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>      Act in this snippet
+      --device <DEVICE>        Act on this device
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --dry-run                Show what would change without changing anything
+      --name <NAME>            Give the item this name
+      --tenant <NAME>          Use this registered tenant for this command
+      --description <TEXT>     What it is for
+      --routing-stack <VALUE>  Which routing engine it is for; the service puts in one if nobody says [possible values: legacy, advanced]
+  -h, --help                   Print help
+
+The VRFs come from a file, which has the whole list: use `replace` or `import`, best with a file from `export`.
+
+A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. A router that has such a field already cannot be changed.
+
+If nothing is said of an MD5 key of OSPF, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. The key goes by its `name` and those of its profile and VRF. If a router has a password of OSPF or a key of OSPFv3, every change needs that again in a file, or null where there is none, so `update` is refused.
+```
+
+## `scm firewalls network logical-routers replace`
+
+```text
+Replace one logical router with a whole new definition
+
+Usage: scm firewalls network logical-routers replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. A router that has such a field already cannot be changed.
+
+If nothing is said of an MD5 key of OSPF, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. The key goes by its `name` and those of its profile and VRF. If a router has a password of OSPF or a key of OSPFv3, every change needs that again in a file, or null where there is none, so `update` is refused.
 ```
 
 ## `scm firewalls network logical-routers delete`
@@ -5112,7 +5458,57 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm cannot make it again, and does not check what still names it.
+This can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. scm does not check what still names it.
+```
+
+## `scm firewalls network logical-routers export`
+
+```text
+Write logical routers with their routes, BGP and OSPF to a file; all of them unless one is named
+
+Usage: scm firewalls network logical-routers export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network logical-routers import`
+
+```text
+Create and update logical routers with their routes, BGP and OSPF from a file
+
+Usage: scm firewalls network logical-routers import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. A router that has such a field already cannot be changed.
+
+If nothing is said of an MD5 key of OSPF, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. The key goes by its `name` and those of its profile and VRF. If a router has a password of OSPF or a key of OSPFv3, every change needs that again in a file, or null where there is none, so `update` is refused.
 ```
 
 ## `scm firewalls network route-access-lists`
@@ -5600,8 +5996,9 @@ Firewalls that belong to the tenant
 Usage: scm firewalls setup devices [OPTIONS] <COMMAND>
 
 Commands:
-  list  List firewalls that belong to the tenant [alias: ls]
-  get   Show one device
+  list    List firewalls that belong to the tenant [alias: ls]
+  get     Show one device
+  update  Change the given fields of one device
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -5610,7 +6007,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. `update` was never tried with a real firewall.
 ```
 
 ## `scm firewalls setup devices list`
@@ -5632,7 +6029,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. `update` was never tried with a real firewall.
 ```
 
 ## `scm firewalls setup devices get`
@@ -5651,6 +6048,29 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm firewalls setup devices update`
+
+```text
+Change the given fields of one device
+
+Usage: scm firewalls setup devices update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run              Show what would change without changing anything
+      --display-name <TEXT>  The name that people see
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>   What it is for
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+Nobody has tried this with a real firewall yet. The service takes only the display name, the description, the folder, the labels and the snippets of a device, and nobody knows what it does if one is missing. So scm sends all five, and what you do not name goes back as the service shows it. No flag changes the folder, the labels or the snippets, because another folder moves the firewall. Use the web interface for these.
 ```
 
 ## `scm firewalls operations`

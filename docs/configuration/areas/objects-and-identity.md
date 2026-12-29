@@ -203,7 +203,7 @@ An unknown field survives in both directions, because the SDK keeps it as an ext
 | `saml-profiles` | no `slo_url` | `slo_url` (`I:4095`) |
 | `syslog-profiles` | each server needs `name`, `server`, `transport`, `port`, `format` and `facility` (`m/syslog_server_profiles.rs:520`) | none of the six is required (`O:7861`-`7899`) |
 
-Issue #228 shipped `applications` and `application-filters` with only the fields that both name in the same way. Since #349, `SENT` in `crates/scm-cli/src/shared/objects/` has what the service takes, and the error for a wrong name gives the right one. An item with an unknown field is still not changed. `missing_patches.severity` and `has_malware` of a HIP object have to be objects, which the SDK can neither send nor read, so `scm` refuses them.
+Issue #228 shipped `applications` and `application-filters` with only the fields that both name in the same way. Since #349, `SENT` in `crates/scm-cli/src/shared/objects/` has what the service takes, and the error for a wrong name gives the right one. An item with an unknown field is still not changed. `missing_patches.severity` and `has_malware` of a HIP object have to be objects, which the SDK can send and read since 0.14.0 (#351).
 
 A syslog profile with a server that lacks one of the six cannot be read, and makes its whole list an error. A file must have all six.
 
