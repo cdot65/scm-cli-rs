@@ -286,7 +286,7 @@ Folders, snippets and labels have no secret.
 **Deleting**
 
 - HTTP 409 can mean that something still uses the item (`reference_not_zero`), or that a name is taken (`name_not_unique`, `object_not_unique`; `ngfw-ops.yaml:1132-1144`, the same in `setup.yaml`). `scm` shows neither text. The message for 409 should name both causes.
-- Whether a folder that still has folders, firewalls or rules can be deleted is UNKNOWN. `scm` counts the folders below it and what is in `children`, and says it in the question.
+- A folder that has another folder below it is not deleted, although the service answers HTTP 200 (seen 2026-12-28). `scm` reads it again after the deletion. Whether one with firewalls or rules can be deleted is UNKNOWN. `scm` counts the folders below it and what is in `children`, and says it in the question.
 
 **Lists**
 

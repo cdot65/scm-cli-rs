@@ -4,7 +4,7 @@ use scm_sdk::ErrorKind;
 use scm_sdk::strata::setup::FolderClient;
 use serde_json::Value;
 
-use crate::error::Error;
+use crate::error::{Error, explain};
 use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls};
 use crate::tenant::Service;
@@ -64,8 +64,9 @@ pub(in crate::shared) fn folders() -> Resource<FolderClient> {
     .only_shows("a firewall", "firewalls", is_firewall)
     .check_among_all("/parent", check_parent)
     .delete_help(
-        "Everything below the folder inherits from it, and what lives in it is only there. What the service does \
-         with that, and with the folders and firewalls below, is not known, so look first with `--dry-run`.",
+        "The service does not delete a folder that has another one below it, so delete those first. It answers as if it \
+         had, so scm looks for the folder afterwards, and it is an error if it is still there. What the service does \
+         with firewalls below the folder, and with what lives in it, is not known, so look first with `--dry-run`.",
     )
     .delete_warning_among_all(what_is_below);
     changing_calls!(reading_calls!(resource))
@@ -83,8 +84,27 @@ pub(in crate::shared) fn folders() -> Resource<FolderClient> {
         })
         .delete_checked(async |client, found| {
             refuse_cloud(&found.item)?;
-            Ok(client.delete(&found.id, None).await?)
+            client.delete(&found.id, None).await?;
+            is_gone(client.get(&found.id, None).await)
         })
+}
+
+/// Takes what the service answers for a folder after it took its deletion. A real tenant answered HTTP 200 for one with
+/// another folder below it, and deleted nothing (2026-12-28).
+fn is_gone<T>(read: Result<T, scm_sdk::Error>) -> Result<(), Error> {
+    let problem = match read {
+        Err(error) if error.kind() == ErrorKind::Http && error.status() == Some(404) => {
+            return Ok(());
+        }
+        Ok(_) => "nothing was deleted: the service took the request, but the folder is still there; one known cause is \
+                  a folder below it, which has to be deleted first"
+            .into(),
+        Err(error) => format!(
+            "the service took the request, but it is not known whether the folder is gone: {}; look with `folders get`",
+            explain(&error)
+        ),
+    };
+    Err(Error::Operational(problem))
 }
 
 /// The vendor's specification has the type `on-prem` for a firewall, and says that only one has a serial number or a

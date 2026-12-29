@@ -186,7 +186,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Everything below the folder inherits from it, and what lives in it is only there. What the service does with that, and with the folders and firewalls below, is not known, so look first with `--dry-run`.
+The service does not delete a folder that has another one below it, so delete those first. It answers as if it had, so scm looks for the folder afterwards, and it is an error if it is still there. What the service does with firewalls below the folder, and with what lives in it, is not known, so look first with `--dry-run`.
 
 The same command: `scm firewalls setup folders delete`, `scm sase setup folders delete`.
 What it touches does not depend on the domain.

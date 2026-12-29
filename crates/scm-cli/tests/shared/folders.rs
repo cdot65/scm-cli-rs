@@ -33,6 +33,10 @@ fn put(number: usize, body: Value) -> Expect {
     Expect::put(format!("{PATH}/{}", id(number))).json(body)
 }
 
+fn delete(number: usize) -> Expect {
+    Expect::delete(format!("{PATH}/{}", id(number)))
+}
+
 impl World {
     /// Expects the search for the folder with this number.
     fn find(&self, number: usize) {
@@ -105,7 +109,8 @@ fn both_domains_list_create_move_and_delete_a_folder() {
         assert!(!said.contains("moves the folder"), "{said}");
 
         world.find(3);
-        world.expect_empty(Expect::delete(format!("{PATH}/{}", id(3))));
+        world.expect(delete(3), json!({}));
+        world.expect_status(one(3), 404, json!({}));
         let deleted = run("delete Austin --force");
         assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
 
@@ -495,7 +500,34 @@ fn an_export_leaves_out_the_firewalls_and_can_be_imported() {
     world.done();
 }
 
-/// What becomes of it is not known, so the question says that something is there.
+/// A real tenant answered HTTP 200 for a folder with another one below it, and deleted nothing (2026-12-28).
+#[test]
+fn a_folder_that_is_still_there_was_not_deleted() {
+    let world = done(World::new(2 * 4));
+    for domain in DOMAINS {
+        let words = format!("{domain} setup folders delete Texas --force");
+        world.find(2);
+        world.expect(delete(2), json!({}));
+        world.expect(one(2), tree()[1].clone());
+        let error = failure(&world.run(&words), 1);
+        for part in ["nothing was deleted", "still there", "a folder below it"] {
+            assert!(error.contains(part), "{domain}, {part}: {error}");
+        }
+        assert!(!error.contains("deleted the folder"), "{domain}: {error}");
+
+        world.find(2);
+        world.expect(delete(2), json!({}));
+        world.expect_status(one(2), 400, json!({}));
+        let error = failure(&world.run(&words), 1);
+        for part in ["not known whether the folder is gone", "HTTP 400"] {
+            assert!(error.contains(part), "{domain}, {part}: {error}");
+        }
+        assert!(!error.contains("nothing was deleted"), "{domain}: {error}");
+    }
+    world.done();
+}
+
+/// The service does not delete it then, so the question says that something is there.
 #[test]
 fn a_deletion_says_what_is_right_below() {
     let world = done(World::new(5));
@@ -567,12 +599,15 @@ fn help_says_what_a_move_and_a_deletion_reach() {
         ("update", "inherit from the new place"),
         ("replace", "inherit from the new place"),
         ("import", "inherit from the new place"),
-        ("delete", "below"),
+        (
+            "delete",
+            "does not delete a folder that has another one below it",
+        ),
         ("create", "--parent"),
         ("create", "`ngfw-shared`"),
     ] {
         let help = world.run(&format!("sase setup folders {verb} --help"));
-        let help = help.stdout_text();
+        let help = help.stdout_text().replace('\n', " ");
         assert!(help.contains(part), "{verb}: {help}");
         for flag in [
             "--type",
