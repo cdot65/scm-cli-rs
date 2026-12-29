@@ -575,6 +575,21 @@ fn a_new_ldap_server_needs_the_bind_password_and_one_less_does_not() {
     case.refuses(&case.item, &bare(&changed), "`bind_password`");
 }
 
+/// Port 389 is known, but not at the address of the first server.
+#[test]
+fn an_address_and_a_port_of_two_ldap_servers_are_no_known_server() {
+    let case = case_of("identity ldap-profiles");
+    let mut there = case.item.clone();
+    there["server"][1]["port"] = 389.into();
+    let mut changed = there.clone();
+    changed["server"][0]["port"] = 389.into();
+    case.refuses(&there, &bare(&changed), "`bind_password`");
+    // Another name for the same server sends the password nowhere else.
+    let mut changed = there.clone();
+    changed["server"][0]["name"] = "c".into();
+    case.takes(&there, &bare(&changed), &changed);
+}
+
 #[test]
 fn another_kind_leaves_nothing_of_the_old_secret() {
     let all = cases();

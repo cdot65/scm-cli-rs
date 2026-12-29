@@ -3380,7 +3380,7 @@ impl<'a> Call<'a> {
                 let Some(stored) = stored.filter(|stored| is_encrypted(stored)) else {
                     continue;
                 };
-                if goes_to.iter().any(|to| has_new(before, after, to)) {
+                if has_new(before, after, goes_to) {
                     return Err(Error::Operational(format!(
                         "this change has another address, port or protocol than `{}` was given for, and scm sends no stored \
                          secret there; {}",
@@ -4502,18 +4502,25 @@ fn same_entry<'a>(
     Some((only(current)?, after, &pointer[entry.len()..]))
 }
 
-/// Whether `after` has something at `pattern` that `before` has nowhere there. What is missing counts too.
-fn has_new(before: &Value, after: &Value, pattern: &str) -> bool {
-    let (holders, key) = pattern.rsplit_once('/').unwrap_or_default();
-    let key = format!("/{key}");
-    let all = |item: &Value| -> Vec<Value> {
-        let holders = item::find(item, holders).into_iter();
-        let holders = holders.filter_map(|holder| item.pointer(&holder));
-        let values = holders.map(|holder| holder.pointer(&key).cloned());
-        values.map(Option::unwrap_or_default).collect()
-    };
-    let before = all(before);
-    all(after).iter().any(|value| !before.contains(value))
+/// Whether something in `after` has other values at `pointers` than everything in `before`. Those that differ only in
+/// their last part, such as the address and the port of each server, count together. What is missing is null.
+fn has_new(before: &Value, after: &Value, pointers: &[&'static str]) -> bool {
+    let split = |pointer: &'static str| pointer.rsplit_once('/').unwrap_or_default();
+    pointers.iter().any(|pointer| {
+        let (holders, _) = split(pointer);
+        let all = |item: &Value| -> Vec<Vec<Value>> {
+            let found = item::find(item, holders).into_iter();
+            let found = found.filter_map(|holder| item.pointer(&holder));
+            let values = |holder: &Value| {
+                let same = pointers.iter().map(|pointer| split(pointer));
+                let same = same.filter(|(other, _)| *other == holders);
+                same.map(|(_, key)| holder[key].clone()).collect()
+            };
+            found.map(values).collect()
+        };
+        let before = all(before);
+        all(after).iter().any(|values| !before.contains(values))
+    })
 }
 
 fn is_container(value: &Value) -> bool {
