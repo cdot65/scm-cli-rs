@@ -4,6 +4,13 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 <!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. -->
 
+## 0.1.1
+
+### What is new
+
+- **A change no longer needs every secret again** ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)). If you say nothing of one of these, the item keeps it: the bind password of LDAP profiles, the secrets of RADIUS and TACACS+ servers, the pre-shared key of IKE gateways, the secrets of BGP and OSPF authentication profiles, the passcode and uninstall password of agent profiles, and the passwords of HTTP profiles, external dynamic lists and PPPoE. **Nobody has checked a sign-in with a real server after a push.** Try one after your first. Another address, or another protection of the connection such as `ssl`, still needs the secret again. So does every change of an item with another kind of secret, such as remote networks with BGP and IKE gateways with post-quantum keys.
+- `scm` refuses a `description` of regions and HTTP profiles in a file, because the service drops it without an error, and a `tag` of regions, which the service refuses ([#350](https://git.cdot.io/cdot.io/scm-cli-rs/issues/350)).
+
 ## 0.1.0 (2026-12-28)
 
 The first preview of `scm`, one command line for everything managed through Strata Cloud Manager. It is for a few people with an account on this server. It is no product of Palo Alto Networks.
@@ -51,6 +58,5 @@ The [README](https://git.cdot.io/cdot.io/scm-cli-rs#never-tried-with-a-real-tena
 - `scm` cannot show what exactly a push will change. Look in the web interface first.
 - [A few commands](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md#what-10-leaves-out) of `firewalls` and `sase` are held back, because the vendor's documents and the SDK disagree. DNS proxies and logical routers, for example, can only be listed, shown and deleted.
 - The service refused `quarantined-devices` with HTTP 400, `sase adem route-hops` with HTTP 400, and `sase mobile-agent locations` with HTTP 500.
-- Some items with a secret need it again for each change, also if you change only the description, such as remote networks with BGP and IKE gateways with post-quantum keys. Others keep it, such as LDAP profiles and IKE gateways with a pre-shared key, but nobody has checked a sign-in with a real server after a push ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)).
-- Regions and HTTP profiles have no description: the service drops it without an error, so `scm` refuses one in a file. It refuses `tag` of a region too ([#350](https://git.cdot.io/cdot.io/scm-cli-rs/issues/350)).
+- Most items with a secret need it again for each change, also if you change only the description ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)).
 - There is no shell completion. Use `--help` at every level.
