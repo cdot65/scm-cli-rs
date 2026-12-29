@@ -22,7 +22,7 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 | `network ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces` | Ethernet interfaces, several of them joined, and DHCP on an interface, only in `scm firewalls` | the same |
 | `network bgp-auth-profiles`, only in `scm firewalls` | The secret that BGP neighbours share | the same |
 | `network ospf-auth-profiles`, only in `scm firewalls` | The password or the MD5 keys for OSPF | the same |
-| [`network interface-management-profiles`, `dns-proxies`](#interface-management-profiles-and-dns-proxies), only in `scm firewalls` | Which services a firewall offers on an interface, and DNS proxies | the same. Nobody has tried the changes with a real tenant yet |
+| [`network interface-management-profiles`, `dns-proxies`](#interface-management-profiles-and-dns-proxies), only in `scm firewalls` | Which services a firewall offers on an interface, and DNS proxies | the same |
 
 `scm firewalls network` also has [the routing of firewalls](#routing-of-firewalls). QoS rules, and in `scm firewalls` NAT and PBF rules, are on the page about [rules](security-rules.md#qos-nat-and-pbf-rules).
 
@@ -307,7 +307,7 @@ scm firewalls network interface-management-profiles update office --ssh false --
 scm firewalls network dns-proxies create --name office --interface '$lan' --default-primary 192.0.2.3 --folder Texas
 ```
 
-**Nobody has tried `create`, `update`, `replace`, `delete`, `export` or `import` of these with a real tenant yet.** What is known comes from requests of their own on 2026-12-28, not from these commands: of the fields that were tried, the service kept the names with underscores, and dropped those with hyphens without an error. Not all were tried. The other names are those of the vendor's documents.
+Every command worked with one real tenant on 2026-12-29, in a snippet and without a push. The service kept every field but `--interface` and `--default-inheritance`, which were not tried with an interface that is there. It drops a name that it does not know, such as one with hyphens, without an error.
 
 - **In a file, every name has underscores,** such as `http_ocsp` and `domain_servers`. Any field that `scm` does not know is an error, also inside another one, and the error names the right one if there is one. An old backup has hyphens, so change them first. An item that already has such a field is not changed. `get` shows it with `--output json`.
 - **The addresses that may use the services come only from a file.** Without `permitted_ip`, the profile limits nobody. Each address is an object with a `name`, in a list, and any other form is an error:
@@ -321,7 +321,6 @@ scm firewalls network dns-proxies create --name office --interface '$lan' --defa
     - name: 192.0.2.0/24
   ```
 
-- **There is no `snmp`.** Only the SDK has that field, so `scm` refuses it in a file. `get` shows it if the service has it.
 - **A changed or deleted management profile can cut you off.** An interface may then no longer answer to HTTPS, SSH or ping, which can be the way to the firewall itself. `scm` does not check which interfaces name a profile.
 - **A DNS proxy needs `--default-primary`,** an address or `inherited`. Then `--default-inheritance` names the interface from which the servers come, such as `ethernet1/1`. `cache`, `cache.max_ttl` and `tcp_queries` each need `enabled`, so give `--cache-enabled` with `--cache-edns`, `--cache-max-ttl-enabled` with `--cache-max-ttl`, and `--tcp-queries-enabled` with `--tcp-max-pending-requests`.
 - **The servers for single domains and the static entries come from a file,** which has each whole list:
@@ -374,7 +373,7 @@ These are only in `scm firewalls`. `scm sase network bgp-filtering-profiles` and
 | `network bgp-filtering-profiles` | Which routes BGP takes and passes on | the same |
 | `network bgp-redistribution-profiles` | Which static, OSPF and connected routes BGP passes on | the same |
 | `network route-access-lists` | Addresses whose routes are taken or refused | the same |
-| `network route-prefix-lists` | Networks that a route may lead to | the same. Nobody has tried the changes with a real tenant yet |
+| `network route-prefix-lists` | Networks that a route may lead to | the same |
 | `network bgp-route-maps` | Maps that choose and change BGP routes | `list`, `get`, `delete` |
 | `network bgp-route-map-redistributions` | Maps for routes that go from one protocol to another | the same |
 | `network logical-routers` | Logical routers with their routes, BGP and OSPF | the same |
@@ -440,7 +439,7 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
             network: any
   ```
 
-  An old backup has `ipv4` at the top, which the service refuses. `scm` says so before it sends anything, and refuses every other field that it does not know. **Nobody has tried `create`, `update`, `replace`, `delete`, `export` or `import` of prefix lists with a real tenant yet.** The service kept this form on 2026-12-28, in requests of their own.
+  An old backup has `ipv4` at the top, which the service refuses. `scm` says so before it sends anything, and refuses every other field that it does not know. **A list needs at least one entry,** so `create` needs a file. Every command worked with one real tenant on 2026-12-29, in a snippet and without a push.
 - **`scm` does not check whether the route maps and lists that a profile names are there.** The service refuses a filtering profile with one that is not. `scm` has no command that makes a route map yet.
 
 ### Only to look at and delete

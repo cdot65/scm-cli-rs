@@ -1,11 +1,13 @@
 use scm_sdk::strata::network::RoutePrefixListClient;
+use serde_json::Value;
 
+use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{
-    NO_ID, changing_calls, only_names_tried, page_without_limit, reading_calls,
-};
+use crate::shared::calls::{NO_ID, changing_calls, page_without_limit, reading_calls, tried_since};
 use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::tenant::Service;
+
+const ENTRIES: &str = "/type/ipv4/ipv4_entry";
 
 /// From the vendor's specification, whose names the service has. The SDK (scm-sdk-rs 0.13.1) has no `type`.
 const SENT: Sent = Sent {
@@ -48,17 +50,19 @@ pub(super) fn route_prefix_lists() -> Resource<RoutePrefixListClient> {
     .fields([
         Field::text("description", "What it is for").in_list(),
         Field::only_in_file("entries")
-            .at("/type/ipv4/ipv4_entry")
-            .heading("IPv4 entries"),
+            .at(ENTRIES)
+            .heading("IPv4 entries")
+            .required(),
     ])
-    .untyped("/type/ipv4/ipv4_entry")
+    .untyped(ENTRIES)
     .settle(|before, after, _| SENT.refuse_change(before, after))
     .prepare(|body, _| {
         SENT.refuse_others(body)?;
-        refuse_other_than_objects(body, "/type/ipv4/ipv4_entry")
+        refuse_other_than_objects(body, ENTRIES)?;
+        refuse_none(body)
     })
     .create_note(concat!(
-        "The entries come only from a file. Without one, the list has none. ",
+        "The entries come only from a file, and the service takes no list without one. ",
         names!()
     ))
     .update_note(
@@ -69,14 +73,20 @@ pub(super) fn route_prefix_lists() -> Resource<RoutePrefixListClient> {
         " A list that has such a field already cannot be changed."
     ))
     .delete_help("scm does not check which profiles and route maps still name it.")
-    .help_note(concat!(
-        super::in_one_answer!(),
-        " ",
-        only_names_tried!(),
-        " Those lists were empty."
-    ));
+    .help_note(concat!(super::in_one_answer!(), " ", tried_since!()));
     changing_calls!(
         reading_calls!(resource, ContainerKind::ALL, cause: NO_ID, page: page_without_limit)
     )
     .delete_warning(async |_, found| Ok(SENT.cannot_make_again(&found.item)))
+}
+
+/// The service answers it with HTTP 400 (2026-12-29).
+fn refuse_none(body: &Value) -> Result<(), Error> {
+    let entries = body.pointer(ENTRIES).and_then(Value::as_array);
+    if entries.is_some_and(|entries| !entries.is_empty()) {
+        return Ok(());
+    }
+    Err(Error::Operational(
+        "a route prefix list needs at least one entry in `type.ipv4.ipv4_entry`".into(),
+    ))
 }

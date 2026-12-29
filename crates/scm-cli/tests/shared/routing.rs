@@ -660,7 +660,7 @@ fn sase_names_the_command_of_firewalls() {
             let help = world.run(&format!("firewalls network {resource}{words} --help"));
             let help = help.stdout_text().replace('\n', " ");
             let says = match resource {
-                PREFIXES => "Those lists were empty",
+                PREFIXES => "On 2026-12-29, every command here worked",
                 _ if HELD_BACK.contains(&resource) => ONLY_LISTED,
                 _ => TRIED,
             };

@@ -266,16 +266,14 @@ macro_rules! only_listed {
 }
 pub(crate) use only_listed;
 
-/// For the help of what came after the tries of 2026-12-26, of whose fields raw requests tried some on
-/// 2026-12-28 (scm-sdk-rs issue 35).
-macro_rules! only_names_tried {
+/// For the help of what was created, changed and deleted on 2026-12-29 (issue 351).
+macro_rules! tried_since {
     () => {
-        "With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. \
-         The names of the fields are those of the vendor's documents. Only some were tried, on \
-         2026-12-28, in requests of their own and not from these commands, and the service kept those."
+        "On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and \
+         nothing was pushed."
     };
 }
-pub(crate) use only_names_tried;
+pub(crate) use tried_since;
 
 /// The text of [`TRIED`], for a note that goes on after it with `concat!`.
 macro_rules! tried {

@@ -97,7 +97,7 @@ network dhcp-interfaces | create update | --reserved --server-option
 network dns-proxies | create update | --domain-server --static-entry
 network ethernet-interfaces | create update | --adjust-tcp-mss --arp --bonjour-enable --ddns-config --dhcp-client --ip --ipv6 --mode --ndp-proxy-enabled --poe --pppoe --pppoe-password-prompt=--pppoe-password-stdin --pppoe-password=--pppoe-password-stdin --slot --untagged-sub-interface
 network ike-gateways | create update | --certificate-auth --ikev1-dpd --ikev2-dpd --peer-dynamic --pre-shared-key-prompt=--pre-shared-key-stdin --pre-shared-key=--pre-shared-key-stdin
-network interface-management-profiles | create update | --permitted-ip --snmp
+network interface-management-profiles | create update | --permitted-ip
 network ipsec-crypto-profiles | create update | --ah-authentication
 network ipsec-tunnels | create | --anti-replay --copy-tos --enable-gre-encapsulation --ipsec-crypto-profile --monitor-destination-ip --monitor-enable --monitor-proxy-id --name | `create` takes only a file
 network ipsec-tunnels | create update | --ike-gateway --proxy-id --proxy-id-v6

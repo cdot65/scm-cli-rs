@@ -43,7 +43,7 @@ fn lists(world: &World, resource: &str, limit: &str, there: &Value) {
 fn item(resource: &str) -> Value {
     let mut item = match resource {
         MANAGEMENT => json!({
-            "http": false, "https": true, "telnet": false, "ssh": true, "ping": true, "http_ocsp": true,
+            "http": false, "https": true, "telnet": false, "ssh": true, "ping": true, "snmp": true, "http_ocsp": true,
             "response_pages": true, "userid_service": true, "userid_syslog_listener_ssl": true,
             "userid_syslog_listener_udp": false, "permitted_ip": [{"name": "192.0.2.0/24"}],
         }),
@@ -81,11 +81,11 @@ fn only_in_file(resource: &str) -> &'static [&'static str] {
     }
 }
 
-/// The flags that make [`item`], without what only a file can say.
-fn flags(resource: &str) -> &'static str {
-    match resource {
+/// The flags that make [`item`], without what only a file can say. A prefix list needs a file.
+fn flags(resource: &str) -> Option<&'static str> {
+    let flags = match resource {
         MANAGEMENT => {
-            "--http false --https true --telnet false --ssh true --ping true --http-ocsp true --response-pages true \
+            "--http false --https true --telnet false --ssh true --ping true --snmp true --http-ocsp true --response-pages true \
              --userid-service true --userid-syslog-listener-ssl true --userid-syslog-listener-udp false"
         }
         DNS => {
@@ -94,8 +94,9 @@ fn flags(resource: &str) -> &'static str {
              --tcp-max-pending-requests 64 --udp-interval 2 --udp-attempts 5 --cache-enabled true --cache-edns true \
              --cache-max-ttl-enabled true --cache-max-ttl 60"
         }
-        _ => "--description Ours",
-    }
+        _ => return None,
+    };
+    Some(flags)
 }
 
 /// A change with a flag, and where it is in the item.
@@ -162,12 +163,6 @@ fn wrong(resource: &str) -> Vec<(&'static str, Value, &'static str, &'static str
                 json!(true),
                 "userid-syslog-listener-udp",
                 "use `userid_syslog_listener_udp` in",
-            ),
-            (
-                "/snmp",
-                json!(true),
-                "snmp",
-                "nothing takes the place of `snmp`",
             ),
             (
                 "/permitted_ip/0/nam",
@@ -276,8 +271,8 @@ fn wrong(resource: &str) -> Vec<(&'static str, Value, &'static str, &'static str
 
 #[test]
 fn they_have_every_everyday_command_with_the_names_of_the_service() {
-    // A deletion signs in twice.
-    let world = done(World::new(3 * 11));
+    // A deletion signs in twice, and a prefix list is not created with flags.
+    let world = done(World::new(3 * 11 - 1));
     for resource in ALL {
         let run = |verb: &str, stdin: &str| {
             world.run_with(&format!("{} --output json", words(resource, verb)), stdin)
@@ -289,15 +284,17 @@ fn they_have_every_everyday_command_with_the_names_of_the_service() {
         world.expect(one(resource), there.clone());
         assert_eq!(data(&run(&format!("get {}", id(1)), "")), there);
 
-        let mut new = there.clone();
-        if let Some(fields) = new.as_object_mut() {
-            fields.retain(|name, _| !only_in_file(resource).contains(&name.as_str()));
+        if let Some(flags) = flags(resource) {
+            let mut new = there.clone();
+            if let Some(fields) = new.as_object_mut() {
+                fields.retain(|name, _| !only_in_file(resource).contains(&name.as_str()));
+            }
+            world.expect(Expect::post(path(resource)).json(sent(&new)), new.clone());
+            let create = format!("create --name office --folder Texas {flags}");
+            let created = run(&create, "");
+            assert_eq!(data(&created), new);
+            assert!(created.stderr_text().ends_with(NOT_LIVE), "{resource}");
         }
-        world.expect(Expect::post(path(resource)).json(sent(&new)), new.clone());
-        let create = format!("create --name office --folder Texas {}", flags(resource));
-        let created = run(&create, "");
-        assert_eq!(data(&created), new);
-        assert!(created.stderr_text().ends_with(NOT_LIVE), "{resource}");
 
         world.expect(
             Expect::post(path(resource)).json(sent(&there)),
@@ -501,7 +498,8 @@ fn what_comes_only_from_a_file_is_a_list_of_objects() {
                 let create = words(resource, &format!("create --file -{dry}"));
                 let error = failure(&world.run_with(&create, &file), 1);
                 assert!(
-                    error.contains(&format!("`{field}` needs a list of objects")),
+                    error.contains(&format!("`{field}` needs a list of objects"))
+                        || error.contains(&format!("`{field}` is required")),
                     "{at} {wrong}: {error}"
                 );
             }
@@ -527,18 +525,29 @@ fn default_inheritance_takes_only_the_name_of_an_interface() {
     world.done();
 }
 
-/// Only the SDK has it, and it stops every change.
+/// Only the SDK names it, and the service keeps it.
 #[test]
-fn get_shows_snmp_if_the_service_has_it() {
-    let world = done(World::new(2));
-    let there = with(MANAGEMENT, "/snmp", json!(true));
-    world.expect(one(MANAGEMENT), there.clone());
-    world.expect(one(MANAGEMENT), there);
-    let update = words(MANAGEMENT, &format!("update {} --ssh false", id(1)));
-    let error = failure(&world.run(&update), 1);
-    assert!(error.contains("has `snmp`"), "{error}");
-    let get = world.run(&words(MANAGEMENT, &format!("get {}", id(1))));
-    assert!(get.stdout_text().contains("SNMP"), "{get:?}");
+fn a_management_profile_can_offer_snmp() {
+    let world = done(World::new(0));
+    let create = "create --name office --folder Texas --snmp true --dry-run";
+    let run = world.run(&words(MANAGEMENT, create));
+    assert_eq!(run.code(), Some(0), "{run:?}");
+    world.done();
+}
+
+/// The service refuses it with HTTP 400.
+#[test]
+fn a_prefix_list_needs_an_entry() {
+    let world = done(World::new(0));
+    let create = "create --name office --folder Texas --dry-run";
+    let run = world.run(&words(PREFIXES, create));
+    assert!(failure(&run, 2).contains("--file <PATH>"), "{run:?}");
+    for entries in [json!([]), json!(null)] {
+        let file = json!({"name": "office", "type": {"ipv4": {"ipv4_entry": entries}}});
+        let create = words(PREFIXES, "create --folder Texas --dry-run --file -");
+        let error = failure(&world.run_with(&create, &file.to_string()), 1);
+        assert!(error.contains("type.ipv4.ipv4_entry"), "{error}");
+    }
     world.done();
 }
 
@@ -595,7 +604,7 @@ fn an_item_that_the_sdk_cannot_read_is_an_error_that_names_the_cause() {
 }
 
 #[test]
-fn help_says_what_was_not_tried_and_what_comes_from_a_file() {
+fn help_says_what_was_tried_and_what_comes_from_a_file() {
     let world = done(World::new(0));
     let help = |resource: &str, verb: &str| {
         let help = world.run(&words(resource, &format!("{verb} --help")));
@@ -606,11 +615,7 @@ fn help_says_what_was_not_tried_and_what_comes_from_a_file() {
         for verb in ["", "list"] {
             let help = help(resource, verb);
             assert!(
-                help.contains("Nobody has tried any other command here with one yet"),
-                "{help}"
-            );
-            assert!(
-                help.contains("The names of the fields are those of the vendor's documents"),
+                help.contains("On 2026-12-29, every command here worked"),
                 "{help}"
             );
             assert!(!help.contains("held back"), "{help}");

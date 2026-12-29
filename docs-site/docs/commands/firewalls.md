@@ -2101,7 +2101,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed.
 ```
 
 ## `scm firewalls network interface-management-profiles list`
@@ -2126,7 +2126,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed.
 ```
 
 ## `scm firewalls network interface-management-profiles get`
@@ -2188,6 +2188,8 @@ Options:
           Whether it offers HTTP, which is not encrypted [possible values: true, false]
       --telnet <BOOLEAN>
           Whether it offers Telnet, which is not encrypted [possible values: true, false]
+      --snmp <BOOLEAN>
+          Whether it offers SNMP [possible values: true, false]
       --http-ocsp <BOOLEAN>
           Whether it offers OCSP over HTTP [possible values: true, false]
       --response-pages <BOOLEAN>
@@ -2243,6 +2245,8 @@ Options:
           Whether it offers HTTP, which is not encrypted [possible values: true, false]
       --telnet <BOOLEAN>
           Whether it offers Telnet, which is not encrypted [possible values: true, false]
+      --snmp <BOOLEAN>
+          Whether it offers SNMP [possible values: true, false]
       --http-ocsp <BOOLEAN>
           Whether it offers OCSP over HTTP [possible values: true, false]
       --response-pages <BOOLEAN>
@@ -2381,7 +2385,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed.
 ```
 
 ## `scm firewalls network dns-proxies list`
@@ -2406,7 +2410,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed.
 ```
 
 ## `scm firewalls network dns-proxies get`
@@ -5338,7 +5342,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those. Those lists were empty.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed.
 ```
 
 ## `scm firewalls network route-prefix-lists list`
@@ -5363,7 +5367,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those. Those lists were empty.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed.
 ```
 
 ## `scm firewalls network route-prefix-lists get`
@@ -5392,23 +5396,21 @@ Options:
 ```text
 Create one route prefix list
 
-Usage: scm firewalls network route-prefix-lists create [OPTIONS]
+Usage: scm firewalls network route-prefix-lists create [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>     Act in this folder
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>   Act in this snippet
-      --device <DEVICE>     Act on this device
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --file <PATH>         Read the input from this file, or from standard input with `-`
-      --dry-run             Show what would change without changing anything
-      --tenant <NAME>       Use this registered tenant for this command
-      --name <NAME>         Give the item this name
-      --description <TEXT>  What it is for
-  -h, --help                Print help
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
 
-The entries come only from a file. Without one, the list has none. In a file, the entries are in `type.ipv4.ipv4_entry`, such as `{"name": 10, "action": "permit", "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}}}`. `name` is the place in the order, a whole number, and `prefix` is `{"network": "any"}` for every network. Any field that scm does not know is an error, because the service could ignore it without an error.
+The entries come only from a file, and the service takes no list without one. In a file, the entries are in `type.ipv4.ipv4_entry`, such as `{"name": 10, "action": "permit", "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}}}`. `name` is the place in the order, a whole number, and `prefix` is `{"network": "any"}` for every network. Any field that scm does not know is an error, because the service could ignore it without an error.
 ```
 
 ## `scm firewalls network route-prefix-lists update`

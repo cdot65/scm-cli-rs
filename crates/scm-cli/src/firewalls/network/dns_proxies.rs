@@ -4,7 +4,7 @@ use serde_json::Value;
 use super::{is_set, spell};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{changing_calls, only_names_tried, reading_calls, with_cause};
+use crate::shared::calls::{changing_calls, reading_calls, tried_since, with_cause};
 use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::tenant::Service;
 
@@ -174,7 +174,7 @@ pub(super) fn dns_proxies() -> Resource<DnsProxyClient> {
         refuse_old_inheritance(body)?;
         refuse_without_switch(body)
     })
-    .help_note(only_names_tried!())
+    .help_note(tried_since!())
     .create_note(names!())
     .change_help(concat!(
         names!(),

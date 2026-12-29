@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, changing_calls, only_names_tried, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, reading_calls, tried_since};
 use crate::shared::sent::Sent;
 use crate::tenant::Service;
 
@@ -18,6 +18,8 @@ const SENT: Sent = Sent {
         "telnet",
         "ssh",
         "ping",
+        // Only the SDK has it, and the service kept it (2026-12-29).
+        "snmp",
         "http_ocsp",
         "response_pages",
         "userid_service",
@@ -39,8 +41,6 @@ const SENT: Sent = Sent {
             Some("userid_syslog_listener_udp"),
         ),
         ("permitted-ip", Some(PERMITTED)),
-        // Only the SDK has it, and nobody has tried it.
-        ("snmp", None),
     ],
 };
 
@@ -76,8 +76,7 @@ pub(super) fn interface_management_profiles() -> Resource<InterfaceManagementPro
             .heading("HTTP")
             .in_list(),
         Field::boolean("telnet", "Whether it offers Telnet, which is not encrypted").in_list(),
-        // Only the SDK has it, and `SENT` refuses it. A read-only field would be taken out of a file without a word.
-        Field::only_in_file("snmp").heading("SNMP").only_if_there(),
+        Field::boolean("snmp", "Whether it offers SNMP").heading("SNMP"),
         Field::boolean("http-ocsp", "Whether it offers OCSP over HTTP").heading("HTTP OCSP"),
         Field::boolean("response-pages", "Whether it shows response pages"),
         Field::boolean("userid-service", "Whether it offers the User-ID service")
@@ -108,7 +107,7 @@ pub(super) fn interface_management_profiles() -> Resource<InterfaceManagementPro
     .difference_note(|before, after| {
         super::what_is_taken_out(before, after, &[], &["/permitted_ip"])
     })
-    .help_note(only_names_tried!())
+    .help_note(tried_since!())
     .create_note(names!())
     .change_help(concat!(
         names!(),

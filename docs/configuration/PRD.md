@@ -110,7 +110,7 @@ A resource is one of the seven if the calls themselves are in dispute, or someth
 | Resource | In dispute | How it ships |
 |---|---|---|
 | Automatic tag actions | Which calls there are, and whether an item has an ID | Not before the SDK is changed and check L9 is made ([objects-and-identity](areas/objects-and-identity.md), 5.3) |
-| DNS proxies, interface management profiles, route prefix lists | Names of main fields | Settled with raw requests (2026-12-28): the specification is right, and `scm` sends its names (#351). It refuses those that only the SDK has, and changes no item with an unknown field |
+| DNS proxies, interface management profiles, route prefix lists | Names of main fields | Settled with raw requests (2026-12-28): the specification is right, and `scm` sends its names (#351). It changes no item with an unknown field. Only `snmp` of a management profile is a name of the SDK that the service keeps |
 | The other three of C8 | Names or types of main fields | After a look at a real item, else `list`, `get` and `delete` ([network](areas/network.md), 5.1 and D3). Should the SDK not be able to read one, not even those |
 | Applications, application filters | Names of many fields | Settled by check L6 (2026-12-28): the specification is right, and `scm` sends its names. It refuses those that only the SDK has, and changes no item with an unknown field. No `--device`, which the SDK refuses ([objects-and-identity](areas/objects-and-identity.md), 5.3 and 5.4) |
 | HIP objects | Whether a change names the container in the query or in the body. Four groups of fields are only in the specification | Settled by check L7 (2026-12-28): the service takes both. All verbs, with the criteria only in a file. Two criteria have another type in the SDK, and are refused until it is changed |
@@ -176,7 +176,7 @@ Everything in the table is built, but for the held-back resources. A live check 
 | ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
 | Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. `--admin all` and other administrators, and several firewalls |
 | Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |
-| The other resources of [C8](#what-c8-covers) | scm-sdk-rs #35 | `create`, `update`, `replace`, `export` and `import` of BGP route maps, their redistributions and logical routers. Those of DNS proxies, interface management profiles and route prefix lists are built (#351), and not tried yet |
+| The other resources of [C8](#what-c8-covers) | scm-sdk-rs #35 | `create`, `update`, `replace`, `export` and `import` of BGP route maps, their redistributions and logical routers. Those of DNS proxies, interface management profiles and route prefix lists are built, and worked with a real tenant (#351) |
 
 What was tried on 2026-12-24, on one tenant that had no firewall then: labels, snippets, variables, tags, addresses, folders below `ngfw-shared`, `commit --dry-run` and `jobs list`. A folder directly below `All` was refused with HTTP 500, and `commit` with HTTP 400.
 

@@ -133,7 +133,6 @@ These commands have only talked to test servers, so they can fail or do somethin
 | Domain | Never tried | Issue |
 |---|---|---|
 | `firewalls`, `sase` | A rule that matches traffic. A push with `--admin all` or to several firewalls. Turning on mobile users. Changes of locations, of bandwidth and of the settings of the whole tenant. `sase deployment bgp-routing reset`, which can cut off sites and users | [#270](https://git.cdot.io/cdot.io/scm-cli-rs/issues/270) |
-| `firewalls network` | Every command but `list` of `dns-proxies`, `interface-management-profiles` and `route-prefix-lists` | [#351](https://git.cdot.io/cdot.io/scm-cli-rs/issues/351) |
 | `sase insights` | `alerts get`: the tenant had no alerts | |
 | `sase ztna` | Everything. The tenant had no ZTNA Connector, and every list was refused | [#273](https://git.cdot.io/cdot.io/scm-cli-rs/issues/273) |
 | `airs` | Requests to a model (`gateway inference`), red team scans, and AgentGuard, which refused the service account | [#271](https://git.cdot.io/cdot.io/scm-cli-rs/issues/271) |
