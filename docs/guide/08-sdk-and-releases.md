@@ -135,12 +135,12 @@ A release is made in Forgejo first. Then the same archives are put on the
 
 | Version | On Forgejo, for people with an account | On GitHub, for everybody |
 |---|---|---|
-| 0.1.0, the first preview, tag `v0.1.0` | Since 2026-12-28, for Linux and macOS | The tag is there. **The archives are not:** on 2026-12-29 the releases page was empty |
-| 0.1.1 | Not released. It is the version in `Cargo.toml`, so a build from source says `0.1.1` | Not released |
+| 0.1.0, the first preview, tag `v0.1.0` | Since 2026-12-28, for Linux and macOS | Only the tag |
+| 0.1.1, tag `v0.1.1` | Since 2026-12-29, for Linux and macOS | The same files, since 2026-12-29 |
+| 0.1.2 | Not released. It is the version in `Cargo.toml`, so a build from source says `0.1.2` | Not released |
 
-**The second step has never run for real.** `scripts/release.sh <version> --github` was tested only with fake tools, in
-`scripts/ci/release.test.sh`. Whoever runs it first should begin with `--dry-run`, look at the page afterwards without
-being signed in, and then correct this section.
+**The second step ran for the first time with 0.1.1.** Its files were downloaded without being signed in, and are the same
+as those on Forgejo. Begin with `--dry-run` each time.
 
 | What | How it is |
 |---|---|

@@ -87,7 +87,6 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 | What | Why | What to do instead |
 |---|---|---|
 | Install with npm or Homebrew | Both are planned | [Take an archive](03-using-scm.md#install-it), or build it |
-| Give everybody an archive | On 2026-12-29 the releases page on GitHub was empty. 0.1.0 is only on Forgejo | [Build it](03-using-scm.md#build-it) |
 | Undo a push | The service has no way for it | Look first: `commit --dry-run` |
 | Show what exactly a push will change | `scm` cannot get that | The web interface. The dry run shows the folders, whose changes, and the running jobs |
 | Push one item, one snippet or one firewall | A push takes whole folders | A test folder with one firewall |
@@ -176,11 +175,10 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #234 | The list of quarantined devices, which the service refused. The rest is answered | Needs a tenant where quarantine works |
 | #351 | BGP route maps, their redistributions and logical routers were changed only in a snippet that nothing used | A push to a firewall that may lose its network |
 | #235 | Automatic tag actions. On 2026-12-28 the service refused every call with HTTP 403, also those that only read | Waits for the SDK, and for a service account that may do it |
-| None known | `scripts/release.sh --github` has never run for real | Begin with `--dry-run`: [Releases](08-sdk-and-releases.md#releases) |
 | None known | Whether a sign-in works after a push, if `scm` sent the encrypted secret back. #309 is closed | Try one after your first push of such an item: [below](#encrypted-secrets-309) |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
-All steps of the release plan are built. The first preview, 0.1.0, is [out on Forgejo](08-sdk-and-releases.md#releases),
+All steps of the release plan are built. The newest version, 0.1.1, is [out](08-sdk-and-releases.md#releases) for everybody,
 and it has the commands that nobody has tried too. The [README](../../README.md#never-tried-with-a-real-tenant) and the
 [changelog](../../CHANGELOG.md) list them for the users in short. If one of them is tried, correct both.
 
@@ -188,7 +186,7 @@ and it has the commands that nobody has tried too. The [README](../../README.md#
 
 Strata Cloud Manager gives some secrets back as another text, encrypted, which begins with `-AQ==`. The owner decided on
 2026-12-29: **if you say nothing of such a secret, `scm` sends that text back,** and the item keeps its secret. So a
-new description needs no password. This is on `main` and not in 0.1.0. How to use it is on
+new description needs no password. This is new in 0.1.1. How to use it is on
 [page 3](03-using-scm.md#items-with-a-secret).
 
 | Secret | Tried on |

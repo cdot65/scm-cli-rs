@@ -4,7 +4,7 @@ This page is for whoever types `scm` commands, by hand or in a script. It goes f
 ten everyday tasks. What to do after an error is in [When something fails](04-when-something-fails.md). Why the program
 behaves like this is in [How it works](02-how-it-works.md).
 
-State: 2026-12-29, the source on `main`, which is newer than the released 0.1.0. The real program accepts every command here as it is typed. The outputs come from a
+State: 2026-12-29, the source on `main`, which can be newer than the last release, 0.1.1. The real program accepts every command here as it is typed. The outputs come from a
 small made-up server on the same machine or from the documents, not from a real tenant, and some are shortened. The
 names in them, such as `lab` and `Texas`, are made up too. What was tried with a real tenant is in the
 [overview of the site](../../docs-site/docs/index.md#status) and in the help of many commands.
@@ -23,12 +23,10 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 1. Look for another `scm` on your computer: `command -v scm`. prisma-airs-cli and the Python `pan-scm-cli` install a
    command with that name too. Keep only one, or put this one in a folder of its own.
 2. Download the archive for your computer and `SHA256SUMS` from the
-   [releases page](https://github.com/cdot65/scm-cli-rs/releases). **On 2026-12-29 that page was still empty:** until a
-   release is there, [build it](#build-it). With an account on Forgejo, you find 0.1.0
-   [there](https://git.cdot.io/cdot.io/scm-cli-rs/releases).
+   [releases page](https://github.com/cdot65/scm-cli-rs/releases). You can also [build it](#build-it).
 3. Check the archive, unpack it, and copy `scm` into a folder of your `PATH`. [Install scm](../../docs-site/docs/install.md)
    has the commands for Linux and macOS, and how to upgrade and remove it.
-4. `scm --version` answers with the bare version, such as `0.1.0`. Another answer is another program.
+4. `scm --version` answers with the bare version, such as `0.1.1`. Another answer is another program.
 
 This page can be ahead of your version. If your `scm` does not know a command or a flag from here, look at its `--help`
 and into the [changelog](../../CHANGELOG.md).

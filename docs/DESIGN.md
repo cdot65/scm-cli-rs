@@ -2082,7 +2082,7 @@ A release is built for size and has no symbols, because `scm` waits for the netw
 
 ## 9. Release plan
 
-**The first preview is 0.1.0.** It began as archives on a release in Forgejo, for a few people with an account there. It has every domain, also the commands that nobody has tried with a real tenant. The README and the changelog list those.
+**The first preview is 0.1.0.** It began as archives on a release in Forgejo, for a few people with an account there. **Since 0.1.1, the releases are on GitHub too,** for everybody. It has every domain, also the commands that nobody has tried with a real tenant. The README and the changelog list those.
 
 **The mirror on GitHub** makes the repository, the docs site and the archives public (section 8). Each release is made on Forgejo first, and then the same files, compared by `SHA256SUMS`, are put on GitHub. npm and Homebrew are planned, and when they come is not decided.
 

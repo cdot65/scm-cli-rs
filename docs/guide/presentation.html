@@ -409,7 +409,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
         <li><a href="#before-merge">Test that change</a> and bring it to a merge</li>
       </ul>
       <p>Is a word new to you, such as tenant, snippet or push? <a href="#words">Here they are explained.</a> And at the end there are <a href="#case-1">six cases to try</a>.</p>
-      <p class="more">State: 2026-12-29, newer than version 0.1.0. Made from the ten pages in <a href="https://github.com/cdot65/scm-cli-rs/tree/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
+      <p class="more">State: 2026-12-29, version 0.1.1. Made from the ten pages in <a href="https://github.com/cdot65/scm-cli-rs/tree/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
     </div>
     <div>
       <h3>How to use it</h3>
@@ -439,7 +439,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
       <thead><tr><th>What</th><th>What for</th><th>Try it</th></tr></thead>
       <tbody>
         <tr><th>The repository <a href="https://github.com/cdot65/scm-cli-rs">scm-cli-rs</a></th><td>The sources and all documents</td><td><a href="#setup"><code>git clone</code></a></td></tr>
-        <tr><th>An archive from the <a href="https://github.com/cdot65/scm-cli-rs/releases">releases page</a></th><td>The program. Is the page still empty, as on 2026-12-29? Then <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
+        <tr><th>An archive from the <a href="https://github.com/cdot65/scm-cli-rs/releases">releases page</a></th><td>The program. Or <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
         <tr><th>The TSG ID of a tenant</th><td>Says which tenant. One tenant is one tenant service group (TSG)</td><td>Needed for <code>tenant add</code></td></tr>
         <tr><th>A client ID and a client secret</th><td>The two halves of the service account. It can do nothing before an access policy gives it a role</td><td><code>scm doctor</code></td></tr>
         <tr><th>The web interface of the tenant</th><td>Look at the changes before a push. scm cannot show them</td><td>You see the folders</td></tr>
@@ -745,7 +745,7 @@ Client secret: [redacted]
   <div class="body cols wide-left">
     <ol class="steps">
       <li><p><strong>Download two files</strong> from the <a href="https://github.com/cdot65/scm-cli-rs/releases">releases page</a>: the archive for your computer and <code>SHA256SUMS</code>. Then name the archive.</p>
-        <div class="cmd"><pre>name=scm-cli-<b>0.1.0</b>-<b>x86_64-unknown-linux-musl</b></pre></div></li>
+        <div class="cmd"><pre>name=scm-cli-<b>0.1.1</b>-<b>x86_64-unknown-linux-musl</b></pre></div></li>
       <li><p><strong>Check it.</strong> The answer has to be <code>OK</code>. On a Mac, use <code>shasum -a 256 -c</code>.</p>
         <div class="cmd"><pre>grep "$name.tar.gz" SHA256SUMS | sha256sum -c</pre></div></li>
       <li><p><strong>Unpack it,</strong> and copy the program into a folder of your <code>PATH</code>.</p>
@@ -754,7 +754,7 @@ install -m 755 "$name/scm" ~/.local/bin/scm</pre></div></li>
       <li><p><strong>Does the shell find this one?</strong></p>
         <div class="cmd"><pre>command -v scm
 scm --version
-<i>0.1.0</i></pre></div></li>
+<i>0.1.1</i></pre></div></li>
     </ol>
     <div>
       <h3>Another scm?</h3>
@@ -763,7 +763,6 @@ scm --version
       <ul class="list">
         <li>Macs with Apple Silicon: <code>aarch64-apple-darwin</code>. Linux on ARM: <code>aarch64-unknown-linux-musl</code>.</li>
         <li>No folder <code>~/.local/bin</code>? Run <code>mkdir -p ~/.local/bin</code> first.</li>
-        <li><strong>No release on that page?</strong> It was still empty on 2026-12-29. Then <a href="#build">build scm</a>.</li>
       </ul>
       <p class="more"><a href="https://cdot65.github.io/scm-cli-rs/install">The whole page</a>, also to upgrade and remove it</p>
     </div>
@@ -780,7 +779,7 @@ cd scm-cli-rs</pre></div></li>
       <li><p><strong>Build it,</strong> and ask it for its version.</p>
         <div class="cmd"><pre>cargo build --release
 target/release/scm --version
-<i>0.1.1</i></pre></div></li>
+<i>0.1.2</i></pre></div></li>
       <li><p><strong>Copy it into a folder of your <code>PATH</code>.</strong> The program is this one file.</p>
         <div class="cmd"><pre>install -m 755 target/release/scm ~/.local/bin/scm</pre></div></li>
       <li><p><strong>Ask for help at any level.</strong> This needs no tenant.</p>
@@ -2515,11 +2514,11 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <li><p><strong>Forgejo pushes <code>main</code> and the version tags to GitHub.</strong> So every merge is public, with its commit messages and the whole history. Never push, tag or merge there: the mirror would undo it.</p></li>
       <li><p><strong>The workflow <code>docs.yml</code> publishes the docs site.</strong> It is the only one there. The site describes <code>main</code>, so it can be ahead of the last release.</p></li>
       <li><p><strong>The maintainer makes a release with <code>scripts/release.sh</code>.</strong> It builds, signs and packs, and its tag publishes it on Forgejo. After that the version is used up.</p></li>
-      <li><p><strong>The same script with <code>--github</code> copies the files,</strong> once the archives are tested. It builds nothing and compares every byte. <strong>It has never run for real.</strong></p></li>
+      <li><p><strong>The same script with <code>--github</code> copies the files,</strong> once the archives are tested. It builds nothing and compares every byte. It first ran for 0.1.1.</p></li>
     </ol>
     <div class="dots"></div>
     <div class="cols">
-      <div><h3>State on 2026-12-29</h3><p>0.1.0 is released on Forgejo only. GitHub has no release yet. 0.1.1 is only the version of the source.</p></div>
+      <div><h3>State on 2026-12-29</h3><p>0.1.1 is released on Forgejo and on GitHub. GitHub has only the tag of 0.1.0. The source has the next number, 0.1.2.</p></div>
       <div><h3>The site shows an old text?</h3><div class="cmd"><pre>gh run list -R cdot65/scm-cli-rs</pre></div></div>
     </div>
     <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md#releases">Page 8: releases, the mirror and the docs site</a>. The steps for the maintainer: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/RELEASING.md">RELEASING.md</a></p>
@@ -2802,10 +2801,10 @@ fi</pre></div>
           <tr><th>Sat&nbsp;26</th><td>Nearly all of both domains tried with a real tenant</td></tr>
           <tr><th>Sun&nbsp;27</th><td>Faster tests, CI on the workstation, this guide</td></tr>
           <tr><th>Mon&nbsp;28</th><td><code>dlp</code>, <code>browser</code>, and the first preview, 0.1.0</td></tr>
-          <tr><th>Tue&nbsp;29</th><td>Changes keep secrets. The source becomes public</td></tr>
+          <tr><th>Tue&nbsp;29</th><td>Changes keep secrets. The source becomes public, and 0.1.1 is released</td></tr>
         </tbody>
       </table>
-      <p>AI agents wrote most of the code, and the owner decided. 0.1.0 is released on Forgejo, and <a href="#public">not yet on GitHub</a>.</p>
+      <p>AI agents wrote most of the code, and the owner decided. 0.1.1 is released, <a href="#public">for everybody</a>.</p>
     </div>
     <div>
       <h3>The ten pages behind these slides</h3>
