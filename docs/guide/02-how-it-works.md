@@ -5,7 +5,7 @@ to which host, where files are kept, how secrets stay hidden, what a debug trace
 configuration does nothing before a push. The last parts explain the command tree and what one description of a
 resource makes. Which file holds which part is in [The code](05-the-code.md).
 
-State: 2026-12-27, version 0.1.0. The output on this page comes from the real program. It talked to a small server on
+State: 2026-12-29. The output on this page comes from the real program. It talked to a small server on
 the same machine that played the service, so the tenant `lab`, the folder `Texas` and the address `web-1` are made up.
 
 ## The way of one command
@@ -168,7 +168,7 @@ credentials and endpoints. No environment variable is read for them. An **endpoi
 |---|---|---|---|
 | `token` | `https://auth.apps.paloaltonetworks.com/oauth2/access_token` | Client ID and client secret | The sign-in. `iam user-info` asks the same host, with the access token |
 | `apps` | `https://api.apps.paloaltonetworks.com` | Access token | `airs`, but for scans, inference and `workspaces` |
-| `sase` | `https://api.sase.paloaltonetworks.com` | Access token | `iam`, `doctor`, `airs workspaces`, and `sase adem`, `ztna` and a part of `mobile-agent` and `deployment` |
+| `sase` | `https://api.sase.paloaltonetworks.com` | Access token | `iam`, `subscription`, `browser`, `doctor`, `airs workspaces`, and `sase adem`, `ztna` and a part of `mobile-agent` and `deployment` |
 | `strata` | `https://api.strata.paloaltonetworks.com` | Access token | `firewalls`, `incidents`, the shared configuration under `sase`, `sase insights` and the rest of `sase` |
 | `dlp` | `https://api.dlp.paloaltonetworks.com` | Access token | `dlp` |
 | `scanner` | `https://service.api.aisecurity.paloaltonetworks.com`, the host in the US | Scanner API key, token or both | `airs runtime` `scan`, `scan-batches`, `scan-results`, `scan-reports`, `topics eval` |
@@ -233,6 +233,10 @@ The format with every setting is in [DESIGN section 6](../DESIGN.md#files).
 4. **A secret that a service shows only once goes to a new file.** Such a command needs `--secret-output <PATH>`. The
    file has mode `0600`, and an existing file is never overwritten.
 5. **A secret has at least 4 characters.** A shorter one is refused, because it could not be hidden.
+6. **A stored secret goes back only to where it came from.** Strata Cloud Manager shows some secrets as an encrypted text.
+   If a change says nothing of one, `scm` sends that text back, so that the item keeps its secret. It does so only for
+   this very item, and only if the address and the protection of the connection stay the same.
+   [Which secrets](09-mistakes-and-open-points.md#encrypted-secrets-309), and what nobody has checked.
 
 Private data is another matter. A prompt or the name of a user is no secret, so nothing hides it everywhere. Each
 command shows it only if a flag asks for it, or if it is what was asked for. See

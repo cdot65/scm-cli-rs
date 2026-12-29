@@ -2,8 +2,8 @@
 
 Most of `scm` is tested well, against a server that the tests start themselves. Only a part was tried with a real
 tenant, and there was only one. This page says which part, what went wrong on the way, and what is open. It was written
-on 2026-12-27 from the history in git and the documents. Two things are not in them: that tests failed on the old CI
-machine, and the issues #271, #309, #338 and #341. Nobody compared the state of all issues with Forgejo for this page.
+on 2026-12-27 from the history in git and the documents, and brought up to date on 2026-12-29. That tests failed on the
+old CI machine is in none of them. The open issues were compared with Forgejo on 2026-12-29.
 Days and times of commits are those of the owner (UTC-6), as on [page 1](01-what-happened.md#the-timeline).
 
 ## What to remember
@@ -33,6 +33,11 @@ All of these were in `main`, with green tests. A **push** sends the changed conf
 | The addresses of a user location were lost without an error | The vendor's document has them below `choice`. The service drops that and has them at the top | They are sent at the top | `2f6b8abf` |
 | Settings of the shared infrastructure could not be read | The real answer has another form than the document | It is shown. A change is refused if it could lose something | `923e2d78` |
 | Entries with the names of snippets stood among the rules | They are the places of attached snippets | They are shown, and every change of one is refused | `7f4eb14c` |
+| `setup folders delete` said "deleted", and the folder was still there (#348) | The service answers HTTP 200 for a folder with another one below it, and deletes nothing | `scm` looks afterwards, and warns before | `b822dccc` |
+| Fields of applications and filters were lost without an error (#349) | The service drops a name that it does not know, and the SDK had such names | `scm` sends the names of the service, and refuses any other | `d8ebd775` |
+| The description of a region or an HTTP profile was lost without an error (#350) | The SDK has the field, the service has not | It is refused | `19d65b19` |
+| `scm` refused `snmp` of a management profile, and its help allowed a prefix list without entries | Both were believed from documents. The service keeps the one and refuses the other | Both are right now, and were tried again | `6a0c5b77` |
+| A session of runtime security could not be shown (#337) | The service sends `null` for a latency, and the SDK knew only a missing one | It is read | `2f32d17a` |
 | The first real changes in the AI Gateway showed several faults (#187) | The service leaves out what nobody set, and adds fields by itself | `scm` compares before and after, and knows both | `e3faaf73` |
 
 **What to learn:** the vendor's document, the SDK and the service can say three different things. Only the service
@@ -49,6 +54,7 @@ own tests missed, "mostly about lost data and secrets". Examples from git:
 | Secrets of MCP integrations and servers could be lost or shown | `b0fd4f2f` (#181) |
 | A tenant was not found while another `scm` changed it | `f17a6358` (#98) |
 | The first sketch of a list with `next_offset` took 0 for "more follows". For this service it is the end | `69cef4de` (#42) |
+| A stored LDAP password could have gone to a new pair of address and port without being asked for. A review for security found it before the merge | `06aaf521` (#354) |
 | An import with an unknown kind, such as `protocol: {sctp: …}` over a service with `udp`, sent both kinds | `1cf53df7` |
 
 ### In the tests and in CI
@@ -81,6 +87,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 | What | Why | What to do instead |
 |---|---|---|
 | Install with npm or Homebrew | Both are planned | [Take an archive](03-using-scm.md#install-it), or build it |
+| Give everybody an archive | On 2026-12-29 the releases page on GitHub was empty. 0.1.0 is only on Forgejo | [Build it](03-using-scm.md#build-it) |
 | Undo a push | The service has no way for it | Look first: `commit --dry-run` |
 | Show what exactly a push will change | `scm` cannot get that | The web interface. The dry run shows the folders, whose changes, and the running jobs |
 | Push one item, one snippet or one firewall | A push takes whole folders | A test folder with one firewall |
@@ -116,7 +123,7 @@ error: a command is required
 
 | Part | Worked | Not tried, or refused |
 |---|---|---|
-| `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag | `quarantined-devices`: `list` and `create` were HTTP 400. |
+| `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag. All of HIP objects, applications and application filters again on 2026-12-28, with their new fields | `quarantined-devices`: `list` and `create` were HTTP 400. |
 | Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
 | `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists` | Every command, on 2026-12-29, in a snippet | A push. An interface that is there, for a DNS proxy |
 | `commit` | A folder with one firewall, `Mobile Users`, `Remote Networks`, the three folders of Prisma Access together, and two pushes at once | `--admin all`, another administrator, several firewalls. `Service Connections` alone was committed, but not delivered. A folder without a firewall was HTTP 400 |
@@ -160,6 +167,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 
 | Issue | What is open | What you can do |
 |---|---|---|
+| #347 | The first public release. The repository and the docs site are public. Archives on GitHub, npm, Homebrew and a warning in prisma-airs-cli about its command `scm` are still to come | Is for the maintainer |
 | #271 | Requests to models, red team scans and AgentGuard were never run on a real tenant. Red team scans use quota | Needs the owner, and for AgentGuard a role that nobody knows |
 | #273 | ZTNA Connector: no tenant to try it on | Needs a tenant with the license |
 | #338 | `dlp`: a real incident, a report and an EDM dataset | Needs traffic or a scan that breaks a DLP rule |
@@ -168,18 +176,21 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #220 | Live checks of `setup`, `jobs` and `commit`: a change of a device, `--admin all`, several firewalls | Needs a second firewall, and the owner's word for `all` |
 | #234 | The list of quarantined devices, which the service refused. The rest is answered | Needs a tenant where quarantine works |
 | #351 | The changes of BGP route maps, their redistributions and logical routers | Waits for the SDK |
-| #235 | Automatic tag actions | Waits for the SDK |
+| #235 | Automatic tag actions. On 2026-12-28 the service refused every call with HTTP 403, also those that only read | Waits for the SDK, and for a service account that may do it |
+| None known | `scripts/release.sh --github` has never run for real | Begin with `--dry-run`: [Releases](08-sdk-and-releases.md#releases) |
+| None known | Whether a sign-in works after a push, if `scm` sent the encrypted secret back. #309 is closed | Try one after your first push of such an item: [below](#encrypted-secrets-309) |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
-All steps of the release plan are built. The first preview, 0.1.0, is [out](08-sdk-and-releases.md#releases), and it has the
-commands that nobody has tried too. The [README](../../README.md#never-tried-with-a-real-tenant) and the
+All steps of the release plan are built. The first preview, 0.1.0, is [out on Forgejo](08-sdk-and-releases.md#releases),
+and it has the commands that nobody has tried too. The [README](../../README.md#never-tried-with-a-real-tenant) and the
 [changelog](../../CHANGELOG.md) list them for the users in short. If one of them is tried, correct both.
 
 ### Encrypted secrets (#309)
 
 Strata Cloud Manager gives some secrets back as another text, encrypted, which begins with `-AQ==`. The owner decided on
 2026-12-29: **if you say nothing of such a secret, `scm` sends that text back,** and the item keeps its secret. So a
-new description needs no password.
+new description needs no password. This is on `main` and not in 0.1.0. How to use it is on
+[page 3](03-using-scm.md#items-with-a-secret).
 
 | Secret | Tried on |
 |---|---|

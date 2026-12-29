@@ -3,7 +3,7 @@
 This page is for the moment after `error:`. It says what the messages mean and what to do first. How a command should
 look is in [Using scm](03-using-scm.md).
 
-State: 2026-12-27, version 0.1.0. The messages are from the code, mostly from
+State: 2026-12-29. The messages are from the code, mostly from
 [`error.rs`](../../crates/scm-cli/src/error.rs), and most were produced with the real program and a made-up server.
 "Seen" means: on the one real tenant that was used in December 2026.
 
@@ -106,6 +106,9 @@ checked either.
 | `it names a snippet and a folder` | A new item can have only one place | Give `--snippet`, or remove one |
 | `` `bind_password` is `[redacted]` `` | An export has no secrets | Put the secret in, or remove the field |
 | ``this change would lose `…`, a secret that the service does not give back`` | The new definition lacks a secret | Put it in, or `null` if it is to go |
+| ``this change has another address or connection than `…` was given for`` | `scm` sends no stored secret to a new address, or over a connection that is protected in another way | Give the secret again. [Items with a secret](03-using-scm.md#items-with-a-secret) |
+| ``… begins with `-AQ==`, as the service shows a secret that it has encrypted`` | You gave the encrypted text | Give the secret itself, or leave it out to keep the one that is there |
+| `` `description` cannot be set: the service drops it without an error`` | Regions and HTTP profiles have no description | Take it out of the file |
 | `the definition does not have the fields and types that the service takes` | A field is wrong or has the wrong type | Compare with `get --output json` |
 | `another item in the file has the same name` | Two folders in one file, often with `--retarget` | Rename or remove one |
 | ``must be text; put it in quotes`` | YAML read `443` as a number | Write `"443"` |
@@ -166,7 +169,7 @@ After a `create` with 500 or 503, the error ends with `the service may already h
 | An address with a tag, or a rule with an address, that is not there | 400 | Create the named thing first |
 | `update --description ""` | 400 | `replace` with a file without the field |
 | Push of a new folder without a firewall below it | 400, code `API_I00013` | Push a folder that has one. The cause is likely, not proven |
-| NAT rule with `any` in both `from` and `to` | 400 | Name zones that have layer 3 interfaces |
+| NAT rule with `any` in `to` | 400. `any` in `from` alone was taken | Name a zone that has layer 3 interfaces |
 | External dynamic list with `auth` but without `certificate_profile` | 400 | Add it |
 | `list` and `create` of quarantined devices | 400 | Nothing. Most likely the service itself |
 | `sase adem route-hops` | 400 | Nothing is known |
@@ -174,9 +177,12 @@ After a `create` with 500 or 503, the error ends with `the service may already h
 | A new folder directly below `All` | 500 | One below `ngfw-shared` worked |
 | Every list of `sase ztna` | 424 | Most likely no license |
 | Everything of AgentGuard | 403 | The account may have no role for it |
+| Deleting a folder with another folder below it | 200, but the folder is still there. `scm` looks, and ends with exit code 1 and `nothing was deleted` | Delete the folders below it first |
+| `update` of an agent profile of mobile users | 400, for more than two options in `gp_app_config` | `replace` with at most two. **That sets all other options to their default** |
+| Putting a rule after the place of a snippet | 400, so `scm` refuses it before | Another place for `move` |
 
 Sources: [Shared configuration](../../docs-site/docs/shared-configuration.md),
-[Security rules](../../docs-site/docs/security-rules.md), [Alerts and reports](../../docs-site/docs/insights.md),
+[Security rules](../../docs-site/docs/security-rules.md), [Mobile users](../../docs-site/docs/mobile-agent.md), [Alerts and reports](../../docs-site/docs/insights.md),
 [ZTNA Connector](../../docs-site/docs/ztna.md) and [Supply chain](../../docs-site/docs/supplychain.md).
 
 ### Codes of the AI Gateway
@@ -193,7 +199,7 @@ Sources: [Shared configuration](../../docs-site/docs/shared-configuration.md),
 |---|---|
 | `the service could not be reached` | No connection, or it broke |
 | `the request took too long` | More than 60 seconds for one operation with its repeats. Getting an access token has 30 seconds, and large files have more |
-| ``the service sent a response scm does not understand …: `data.0.status` is missing or not what scm expects`` | The answer has another form than the SDK knows. This is a bug of `scm`, of the SDK or of the service. Report it with that place |
+| ``the service sent a response scm does not understand …: `data.0.status` is missing or not what scm expects`` | The answer has another form than the SDK knows. This is a bug of `scm`, of the SDK or of the service. [Report it](#report-a-problem) with that place |
 | `the service sent fewer different items than it announced` | A list was not complete, so `scm` shows nothing. Try again |
 
 ## Some items of an import failed
@@ -333,7 +339,18 @@ What to know before you share one:
 - Only you can read the file. `scm` never deletes traces, so remove old ones.
 - `--quiet` hides the path, but the file is written all the same.
 
-For a bug report, give: the command without private names, the exit code, the error line, `scm --version` and the trace.
+## Report a problem
+
+| You found | Report it |
+|---|---|
+| A mistake, or something that is missing | In the [issues on GitHub](https://github.com/cdot65/scm-cli-rs/issues). With an account on Forgejo, [there](https://git.cdot.io/cdot.io/scm-cli-rs/issues), where the work is |
+| A vulnerability, such as a secret in an output | **Not in an issue.** [Privately on GitHub](https://github.com/cdot65/scm-cli-rs/security/advisories/new), where only the maintainer sees it |
+
+Give the command without private names, what you expected, the exit code, the error line, `scm --version` and your system.
+A trace helps if you have read it.
+
+**An issue on GitHub is public.** Take out secrets, and the names, IDs and addresses of your tenant.
+[Contributing](../../docs-site/docs/contributing.md) says the same for those who do not read this guide.
 
 ## Old wordings of prisma-airs-cli
 

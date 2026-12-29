@@ -1,10 +1,12 @@
 # 1. What happened
 
-`scm` was built in seven days, from 2026-12-21 to 2026-12-27. This page says why, what was decided, what came when, and
-where the work stands. [Page 9](09-mistakes-and-open-points.md) says what went wrong and what is still open.
+The first commit of `scm` is from 2026-12-21. A week later, on 2026-12-28, every planned domain was there and the first
+preview was released, and on 2026-12-29 the source became public. This page says why, what was decided, what came when,
+and where the work stands. [Page 9](09-mistakes-and-open-points.md) says what went wrong and what is still open.
 
-It was written on 2026-12-27 from the history in git, the documents of this repository and the program itself. The words
-of the first request are not in the repository. What follows is what the documents say was wanted.
+It was written on 2026-12-27 and brought up to date on 2026-12-29, from the history in git, the documents of this
+repository, the issues and the program itself. The words of the first request are not in the repository. What follows is
+what the documents say was wanted.
 
 ## What was asked for
 
@@ -52,6 +54,8 @@ one step has to do. The PRD of `airs` has the decisions D1 to D10, that of share
 | `commit` asks before it pushes, and waits (C3) | It changes live firewalls, and nothing takes it back | Old scripts stop until they get `--force` | [PRD](../configuration/PRD.md#7-decisions) |
 | `commit` pushes only the changes of the service account. Everybody's need `--admin all` (C2) | `all` also pushes what a colleague has not finished | The first push of Prisma Access may need `all`, by the old guide. Our tenant took the three folders without it, but not as its first push, and with none of them in use | same |
 | `import` moves no rule (C5) | Nobody knows for sure that a list has the order that a firewall uses | The order has to be set with `move` | same |
+| A change sends an encrypted secret back that nobody said anything of (#309) | A new description needs no password. A live test showed for each such field that the secret stays | Nobody has checked a sign-in with a real server after a push | [Page 9](09-mistakes-and-open-points.md#encrypted-secrets-309) |
+| The repository is public on GitHub, with the whole history, as a mirror (#347) | Everybody can read the source and the docs, and the work stays in one place | What is merged is public at once, also names of machines. Nobody can merge a pull request on GitHub | [Page 8](08-sdk-and-releases.md#the-mirror-on-github) |
 | What the vendor's documents and the SDK describe in different ways is held back (C8) | A change could write a wrong field without an error | Some old commands have no new form yet | same, and [page 9](09-mistakes-and-open-points.md#what-is-held-back) |
 
 ## The timeline
@@ -68,7 +72,9 @@ is six hours later. Within a day the commits are not always in the order of thei
 | Thu 12-24 | 42 | The plan for shared configuration (#196). `firewalls` and `sase` open with one resource, and most areas follow, with `commit` |
 | Fri 12-25 | 18 | The rest of `firewalls` and `sase`, `workflows deploy`, every old `strata` command checked. The first push is delivered to a real firewall |
 | Sat 12-26 | 18 | Nearly every command of `firewalls` and `sase` is tried with a real tenant (#308). Eight fixes in one evening, `59448b27` to `923e2d78` |
-| Sun 12-27 | 3 | The CI jobs run side by side (#272), the tests start a faster program (#315), and CI moves to the owner's workstation (#317) |
+| Sun 12-27 | 18 | The CI jobs run side by side (#272), the tests start a faster program (#315), and CI moves to the owner's workstation (#317). This guide (#318). `incidents` and `subscription` (#326) |
+| Mon 12-28 | 40 | `dlp` (#335, #336) and `browser` (#339, #340). **The first preview, 0.1.0, is released** (#343). Live tests, which bring changes of HIP objects and all fields of applications (#352) |
+| Tue 12-29 | 24 | A change keeps encrypted secrets (#354). Changes of management profiles, DNS proxies and prefix lists (#353). **The repository becomes public** on GitHub, with the docs site (#355) |
 
 ### Step by step
 
@@ -79,7 +85,7 @@ The [release plan](../DESIGN.md#9-release-plan) has four steps, and all are buil
 | 1. The foundation | 12-21 | One output for people (`pretty`, `table`) and one for programs (`json`). Secrets hidden everywhere. A test that walks the command tree and fails on any command that breaks the grammar. `tenant`, `doctor`, `iam` | `d8a1ed49`, `25ba40b5`, `6ca4bb85`, `39a85d34` |
 | 2. `airs` | 12-22 to 12-24 | `workspaces`, `runtime`, `redteam`, `model-security`, `supplychain`, `gateway`, and the workflows `workspace-bootstrap` and `gateway-provider-onboard` | `514d9535`, `f569c52d`, `ca6e376e`, `d64b1d73` |
 | 3. Shared configuration, `firewalls`, `sase` | 12-24 to 12-26 | `objects`, `identity`, `security`, `network`, `setup`, `commit`, `jobs`. For firewalls also `operations`. For Prisma Access also `deployment`, `mobile-agent`, `ztna`, `insights` and `adem`. And `workflows deploy` | `127193d5`, `61e7764c`, `6ff1535e`, `e3fd63c6` |
-| 4. `browser`, `dlp`, `subscription`, `incidents` | 12-28 | `incidents`, `subscription`, `dlp` and `browser` | #323, #324, #327 to #334 |
+| 4. `browser`, `dlp`, `subscription`, `incidents` | 12-27 and 12-28 | `incidents`, `subscription`, `dlp` and `browser` | #323, #324, #327 to #334 |
 
 ### How an issue was built
 
@@ -111,22 +117,22 @@ More on [page 8](08-sdk-and-releases.md).
 
 ## The state today
 
-Measured on 2026-12-27 at commit `bafe7260`. Only the numbers of commands, placeholders and pages of the docs site are
-newer: they count `incidents`, `subscription`, `dlp` and `browser` too, which came after it.
+Measured on 2026-12-29 at commit `0c122731`, but for two things. The size of the build is from 2026-12-27. The numbers of
+commands, here and below, are from 2026-12-28, before #353 added five commands to each of three resources.
 
 | What | Number | How it was counted |
 |---|---|---|
-| Commits | 181 | `git log --oneline`. 129 are `feat`, 21 `fix`, 15 `docs`, 7 `test`, 5 `ci`, 2 `chore`, 1 `perf` and 1 `build` |
+| Commits | 260 | `git log --oneline`. 143 are `feat`, 50 `docs`, 45 `fix`, 8 `test`, 6 `ci`, 4 `build`, 2 `chore`, 1 `perf` and 1 `refactor` |
 | Crates (Rust packages) in the workspace | 6 | `crates/` |
-| Rust files and lines | 560 and 205,225 | All `.rs` files in git, with tests, comments and empty lines |
-| Tests declared | 3,494 | Lines with `#[test]`. Not a count of tests that ran |
+| Rust files and lines | 645 and 226,882 | All `.rs` files in git, with tests, comments and empty lines |
+| Tests declared | 3,867 | Lines with `#[test]`. Not a count of tests that ran |
 | Commands that work | 1,738 | Leaves of the tree by `--help`, without short names and placeholders |
 | Different commands | 1,356 | The same, with the 382 shared ones counted once |
 | Placeholders | 0 | Every domain has commands |
 | Old commands that get an answer | 1,239 | [524 of AIRS and the browser](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
 | Pages of the docs site | 50 | 19 of them are the command reference, which a program writes |
 | Size of a release build | 69.9 MB | Linux with glibc on x86-64, built with `opt-level = "s"` and without symbols |
-| Version | 0.1.0 | That of [the first preview](08-sdk-and-releases.md#releases), released on 2026-12-28 |
+| Version | 0.1.1 | That of the source, which is not released. [The first preview](08-sdk-and-releases.md#releases), 0.1.0, was released on 2026-12-28 |
 
 "Works" means that the command is in the program and has tests against a server on the same machine. Whether it was
 tried with a real tenant is another question. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
@@ -136,10 +142,10 @@ answers it.
 
 | Crate | Lines | Tests declared | What it is |
 |---|---|---|---|
-| [`scm-cli`](../../crates/scm-cli) | 187,695 | 3,038 | The program and its tests. More than half are tests |
-| [`scm-cli-probe`](../../crates/scm-cli-probe) | 12,640 | 359 | A program only for tests, for behaviour that no command of `scm` has yet |
+| [`scm-cli`](../../crates/scm-cli) | 208,029 | 3,387 | The program and its tests. More than half are tests |
+| [`scm-cli-probe`](../../crates/scm-cli-probe) | 13,081 | 370 | A program only for tests, for behaviour that no command of `scm` has yet |
 | [`scm-cli-test-harness`](../../crates/scm-cli-test-harness) | 4,111 | 76 | Starts `scm` in a test and answers it from `127.0.0.1` |
-| [`scm-cli-reference`](../../crates/scm-cli-reference) | 469 | 11 | Writes the command reference of the docs site |
+| [`scm-cli-reference`](../../crates/scm-cli-reference) | 757 | 15 | Writes the command reference of the docs site and [page 10](10-supported-commands.md), and compares the slides with the program |
 | [`scm-cli-licences`](../../crates/scm-cli-licences) | 594 | 9 | Writes the licence texts of what a release has in it |
 | [`scm-cli-sdk-tests`](../../crates/scm-cli-sdk-tests) | 310 | 10 | Tests the SDK client apart from `scm` |
 

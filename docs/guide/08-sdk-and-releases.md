@@ -1,9 +1,9 @@
 # 8. The SDK, releases, and what is not in git
 
-This page is for whoever changes how `scm` uses its SDK, asks how a release comes about, or looks for something that
-the repository does not hold.
+This page is for whoever changes how `scm` uses its SDK, asks how a release or the docs site gets to the public, or looks
+for something that the repository does not hold.
 
-State: 2026-12-28.
+State: 2026-12-29.
 
 ## Two repositories
 
@@ -128,10 +128,18 @@ So far, a new version came in the same change as the behaviour that needed it. T
 
 ## Releases
 
-**The first preview is version 0.1.0, with the tag `v0.1.0`. It is out since 2026-12-28.** A release is made in
-Forgejo first. Then the same archives are put on the [releases page](https://github.com/cdot65/scm-cli-rs/releases) on
-GitHub, where everybody can download them.
+A release is made in Forgejo first. Then the same archives are put on the
+[releases page](https://github.com/cdot65/scm-cli-rs/releases) on GitHub, where everybody can download them.
 [Install scm](../../docs-site/docs/install.md) is for those who use it.
+
+| Version | On Forgejo, for people with an account | On GitHub, for everybody |
+|---|---|---|
+| 0.1.0, the first preview, tag `v0.1.0` | Since 2026-12-28, for Linux and macOS | The tag is there. **The archives are not:** on 2026-12-29 the releases page was empty |
+| 0.1.1 | Not released. It is the version in `Cargo.toml`, so a build from source says `0.1.1` | Not released |
+
+**The second step has never run for real.** `scripts/release.sh <version> --github` was tested only with fake tools, in
+`scripts/ci/release.test.sh`. Whoever runs it first should begin with `--dry-run`, look at the page afterwards without
+being signed in, and then correct this section.
 
 | What | How it is |
 |---|---|
@@ -140,6 +148,23 @@ GitHub, where everybody can download them.
 | In each | One folder with `scm`, `README.md`, `LICENSE`, `NOTICE` and `THIRD-PARTY-LICENSES.txt` |
 | The text of a release | Its section in [CHANGELOG.md](../../CHANGELOG.md). A change that a user notices belongs there |
 | How it is made | With `scripts/release.sh`, and with its flag `--github` for GitHub. [RELEASING.md](../RELEASING.md) has the steps for the maintainer |
+
+```
+ CHANGELOG.md, Cargo.toml ─► pull request ─► main, CI green
+                                              │
+      scripts/release.sh 1.2.3                ▼
+      builds, signs, packs ──► draft on Forgejo ──► tag v1.2.3 ──► published on Forgejo
+                                                     │                 │
+                                                     ▼ the mirror      ▼ test the archives by hand
+                                                 tag on GitHub    scripts/release.sh 1.2.3 --github
+                                                     └───────► the same files on GitHub ◄───┘
+```
+
+- **Once the tag is on `origin`, the version is used up.** The script never moves a tag and never replaces a file. A
+  wrong release is followed by the next version.
+- **If the script stops,** its last lines say what is left. [When it stops](../RELEASING.md#when-it-stops) has each case.
+- **`--github` builds nothing.** It takes the files from the release on Forgejo, compares them with `SHA256SUMS`, and
+  stops if GitHub does not have the same tag on the same commit.
 
 What comes later, by [DESIGN, sections 8 and 9](../DESIGN.md#8-names-and-packages):
 
@@ -166,6 +191,10 @@ If you clone the repository on a new computer, these are missing:
 | What | Where it is | What you have to know |
 |---|---|---|
 | Issues, milestones, pull requests and their reviews | Forgejo, [cdot.io/scm-cli-rs](https://git.cdot.io/cdot.io/scm-cli-rs) | Many open questions are only there. The commits name them |
+| Problems that people without an account report | The [issues on GitHub](https://github.com/cdot65/scm-cli-rs/issues), and for vulnerabilities its private reports | Nothing copies them to Forgejo. Somebody has to look there |
+| The mirror to GitHub | The settings of the repository in Forgejo | See [below](#the-mirror-on-github) |
+| The settings of the docs site | GitHub Pages, in the settings of the repository on GitHub | The workflow is here, in `.github/workflows/docs.yml` |
+| What signs a release for macOS | The keychain of the maintainer's Mac | [RELEASING.md](../RELEASING.md#set-up-once) says what is needed. No part of it belongs into git or CI |
 | Branch protection of `main` | The settings of the repository in Forgejo | It requires `linux`, `musl`, `docs` and `macos` by name, and a branch that is up to date |
 | The Linux runners | The folder `guests/rust-ci` in the repository `cdot/proxmox` | They run in containers on `enterprise`, the maintainer's workstation. While it is off or asleep, jobs wait |
 | The macOS runner | On the Mac `jadzia`, in `/opt/scm-ci-runner` | The script [setup-macos-runner.sh](../../scripts/ci/setup-macos-runner.sh) is here, the registration with its token is not. See [macos-build-host.md](../macos-build-host.md) |
@@ -178,11 +207,45 @@ If you clone the repository on a new computer, these are missing:
 
 ## The mirror on GitHub
 
-[cdot65/scm-cli-rs](https://github.com/cdot65/scm-cli-rs) is a public copy of this repository with the whole history,
-decided on 2026-12-29. Forgejo pushes to it. Never push or merge there: the next push of the mirror would undo it. The
-work, the issues and the pull requests stay in Forgejo, and are not copied. People without an account there report
-problems in the issues on GitHub.
+[cdot65/scm-cli-rs](https://github.com/cdot65/scm-cli-rs) is a public copy of this repository, made on 2026-12-29. Forgejo
+pushes `main` and the tags of versions to it.
 
-The docs site is in `docs-site/`. CI in Forgejo builds it. On GitHub,
+| | Forgejo | GitHub |
+|---|---|---|
+| Who sees it | People with an account | Everybody |
+| The source, with the whole history | Yes | A copy, with `main` and version tags |
+| Issues and pull requests | The work | Not copied. People without an account report problems there |
+| CI | Every check | Only the docs site |
+| Releases | Made here first | The same files, put there by the script |
+
+- **Never push, tag or merge on GitHub.** The next push of the mirror would undo it. So a pull
+  request there cannot be merged: the change needs an issue here.
+- **What is merged is public.** Taking something out later does not help: the history keeps it, and people have copies. If
+  a secret gets in, make it invalid first.
+- **Is `main` on GitHub old?** Compare the two. If they differ for long, look at the mirror in the settings of the
+  repository in Forgejo:
+
+  ```sh
+  git ls-remote https://github.com/cdot65/scm-cli-rs.git refs/heads/main 'refs/tags/v*'
+  git ls-remote origin refs/heads/main 'refs/tags/v*'
+  ```
+
+### The docs site
+
+The site is in `docs-site/`. CI in Forgejo builds it for every pull request, and so finds broken links. On GitHub,
 [docs.yml](../../.github/workflows/docs.yml) builds it again after each push to `main` and publishes it at
 <https://cdot65.github.io/scm-cli-rs/>. That is the only workflow there.
+
+So the site describes `main`, and can be ahead of the last release. Its first page says that.
+
+If a page is still old after a merge, look at the last runs. On 2026-12-29 the run for `0c122731` ended with `success`:
+
+```sh
+gh run list --repo cdot65/scm-cli-rs --workflow docs.yml --limit 3
+```
+
+- **No run for the newest commit:** the mirror has not pushed it.
+- **A run that failed:** its log says why. The old site stays until a run succeeds. Correct the cause with a pull request
+  in Forgejo.
+
+This guide is not on that site. It is on GitHub with the source, and people with access also find it on docs.cdot.io.

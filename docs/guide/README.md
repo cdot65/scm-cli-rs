@@ -1,8 +1,9 @@
 # Using and maintaining scm
 
-`scm` is one command line for everything managed through Strata Cloud Manager. Between 2026-12-21 and 2026-12-27
-Claude, an AI assistant, built it for the maintainer. These pages are for the people who work with it from now on: who
-use it, change it, and help when something fails. They describe version 0.1.0 as it was on 2026-12-27.
+`scm` is one command line for everything managed through Strata Cloud Manager. Claude, an AI assistant, has built it for
+the maintainer since 2026-12-21. These pages are for the people who work with it from now on: who use it, change it, and
+help when something fails. They describe the source on `main` as it was on 2026-12-29. That is **newer than the released
+version 0.1.0**: the [changelog](../../CHANGELOG.md) says what 0.1.0 does not have yet, under 0.1.1.
 
 **New in the team? Begin with the [presentation](presentation.html).** It is made of these pages and ends with six cases
 to try. Get this repository and open the file in a browser. It needs no network. Its links to these pages lead to
@@ -23,6 +24,7 @@ GitHub. **Links to issues, here and there, lead to Forgejo and need an account.*
 | `may already have acted` | The answer was lost. **Do not repeat it yet** | [The answer was lost](04-when-something-fails.md#the-answer-was-lost) |
 | A scan gives no output | No clear verdict. Treat it as not allowed | [A scan without a verdict](04-when-something-fails.md#a-scan-without-a-verdict) |
 | Your pull request is red | One of the CI jobs | [Read a failure](07-testing-and-ci.md#read-a-failure) |
+| You found a mistake in `scm` | | [Report it](04-when-something-fails.md#report-a-problem) |
 
 ## Be careful
 
@@ -44,14 +46,14 @@ anything in the cloud. To change `scm` itself, begin with
 
 | Page | What is in it | Read it if you want to know |
 |---|---|---|
-| [1. What happened](01-what-happened.md) | The request, the decisions with their reasons, a timeline, the numbers of today | how it came to this |
+| [1. What happened](01-what-happened.md) | The request, the decisions with their reasons, a timeline, the numbers of 2026-12-29 | how it came to this |
 | [2. How it works](02-how-it-works.md) | The way of one command, credentials and hosts, secrets, traces, the draft and the push | what happens when you press Enter |
 | [3. Using scm](03-using-scm.md) | Installing it, tenants, the grammar, files, rules, pushes, ten everyday tasks | how to do your work with it |
 | [4. When something fails](04-when-something-fails.md) | Exit codes, messages, what `doctor` says, pushes that fail, lost answers, traces | what to do after `error:` |
 | [5. The code](05-the-code.md) | The six crates, the main files, where to look for a change, the rules and what enforces them | where to change what |
 | [6. Making a change](06-making-a-change.md) | Setting up a computer, the way to a pull request, three worked examples, common traps | how to get your first change in |
 | [7. Testing and CI](07-testing-and-ci.md) | The harness, the network guard, how to write a test, every required check, where CI runs | whether your change is good |
-| [8. The SDK, releases, and what is not in git](08-sdk-and-releases.md) | The exact version of `scm-sdk`, what to do when it lacks something, how a release is made and what comes later | how the two repositories fit together |
+| [8. The SDK, releases, and what is not in git](08-sdk-and-releases.md) | The exact version of `scm-sdk`, what to do when it lacks something, how a release is made, the mirror on GitHub and the docs site | how the two repositories fit together, and how a change gets to the public |
 | [9. Mistakes and open points](09-mistakes-and-open-points.md) | What went wrong, what `scm` cannot do, what nobody has tried, what is open | what to be careful with |
 | [10. Supported commands](10-supported-commands.md) | Every command by domain and area, with its verbs, and what is not available yet | what `scm` can do today |
 
@@ -64,8 +66,10 @@ grammar for all products.
 several of them. Most commands come from short descriptions, so they behave alike. The library `scm-sdk` sends every
 request. The tests start the real program against a made-up server.
 
-**State on 2026-12-28:** version 0.1.0 is released. This first preview comes as [archives](08-sdk-and-releases.md#releases). Nothing is on npm or Homebrew. [What is open](09-mistakes-and-open-points.md#what-is-open) needs a
-decision or a tenant that nobody has.
+**State on 2026-12-29:** version 0.1.0, the first preview, is released as [archives](08-sdk-and-releases.md#releases) on
+Forgejo. The source and the [docs site](https://cdot65.github.io/scm-cli-rs/) are public on GitHub, but no release is
+there yet. Version 0.1.1 is not released. Nothing is on npm or Homebrew.
+[What is open](09-mistakes-and-open-points.md#what-is-open) needs a decision or a tenant that nobody has.
 
 ## Words
 

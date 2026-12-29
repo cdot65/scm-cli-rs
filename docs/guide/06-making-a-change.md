@@ -4,7 +4,8 @@ This page takes you from an idea to a merged pull request. [The code](05-the-cod
 [Testing and CI](07-testing-and-ci.md) says how to run and read the tests. The binding rules are in
 [AGENTS.md](../../AGENTS.md). Where this page and AGENTS.md differ, AGENTS.md wins.
 
-State: 2026-12-27.
+State: 2026-12-29. **What is merged into `main` is public on GitHub soon after,** with its commit messages:
+[the mirror](08-sdk-and-releases.md#the-mirror-on-github).
 
 ## Set up a computer
 
@@ -19,7 +20,7 @@ requests, so do not rely on a test run there. On Windows the tests do not compil
 | Node.js and pnpm | 26.15.1 and 12.24.0 | The docs site and the check of the agent skill |
 | `cargo-deny` | 0.22.3 | The check of licences and known vulnerabilities |
 | `musl-gcc` and the Rust target `x86_64-unknown-linux-musl` | any | The static Linux program. On Debian: `musl-tools` |
-| `tea`, signed in to `git.cdot.io` | any | Issues and pull requests. The repository is in Forgejo, so `gh` does not work |
+| `tea`, signed in to `git.cdot.io` | any | Issues and pull requests. The work is in Forgejo. `gh` sees only [the mirror on GitHub](08-sdk-and-releases.md#the-mirror-on-github) |
 
 The versions come from [ci.yml](../../.forgejo/workflows/ci.yml), [install-node.sh](../../scripts/ci/install-node.sh)
 and [install-cargo-deny.sh](../../scripts/ci/install-cargo-deny.sh). The first three rows are enough for most changes.
@@ -67,7 +68,8 @@ fake server in the place of the service.
 ## The route
 
 1. **Issue.** Each change has one in [Forgejo](https://git.cdot.io/cdot.io/scm-cli-rs/issues). It says what the user
-   gets, so that somebody who has only the issue and the repository can build it.
+   gets, so that somebody who has only the issue and the repository can build it. A problem that somebody reports on
+   GitHub is not copied, so it needs an issue here too.
    `tea issues list --repo cdot.io/scm-cli-rs`
 2. **Branch in a worktree.** A *worktree* is a second folder of the same repository with another branch in it. So two
    changes do not get in each other's way.
@@ -99,6 +101,7 @@ tea pulls create --repo cdot.io/scm-cli-rs --base main --title "feat: ..." --des
 | What a command does | [docs/DESIGN.md](../DESIGN.md), and the page about it in [docs-site/docs](../../docs-site/docs) |
 | A command, a flag or a help text | Run `cargo run --package scm-cli-reference`. It writes `docs-site/docs/commands/` and [page 10](10-supported-commands.md). Never edit those by hand. A new resource also needs its name in the command reference of [the slides](presentation.html) |
 | Which commands exist | The [README](../../README.md), the [agent skill](../../skills/scm-cli/SKILL.md), and `docs-site/docs/migration.md` if prisma-airs-cli had the command |
+| Something that a user notices | The section of the next version in [CHANGELOG.md](../../CHANGELOG.md). Its text becomes the text of the release |
 | A dependency, or its version | Run `cargo run --package scm-cli-licences`. It writes [THIRD-PARTY-LICENSES.txt](../../THIRD-PARTY-LICENSES.txt), and says if [NOTICE](../../NOTICE) lacks something |
 | A word of the project | [GLOSSARY.md](../../GLOSSARY.md) |
 | A decision that is hard to reverse | A new record in [docs/adr](../adr) |
@@ -456,7 +459,9 @@ acts on one existing item, it is an `.action` instead, such as `move` of a rule.
 - [ ] Each secret is in a `Secret`, has no plain flag, and has a test that looks for it in output, errors and the trace.
 - [ ] A command that destroys something asks first, and has `--force` and `--dry-run`.
 - [ ] The dry run refuses everything that the real run would refuse without asking the service.
-- [ ] No name, address, serial number or ID of a real tenant is in code, tests, docs or the pull request.
+- [ ] No name, address, serial number or ID of a real tenant is in code, tests, docs, a commit message or the pull
+      request. After the merge, all of that but the pull request is public, and the history keeps it.
+- [ ] A change that a user notices is in the changelog.
 - [ ] Nothing was copied from prisma-airs-cli ([ADR 0004](../adr/0004-clean-room-rebuild.md)).
 - [ ] No commit has an AI co-author line.
 - [ ] Somebody else has reviewed it, and the branch is up to date with `main`.

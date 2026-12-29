@@ -401,7 +401,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
   <div class="body cols">
     <div>
       <ul class="list">
-        <li><a href="#first-minutes">Build scm and register a tenant</a>, then read a first list</li>
+        <li><a href="#first-minutes">Install scm and register a tenant</a>, then read a first list</li>
         <li><a href="#change">Change configuration</a> and try it before it counts</li>
         <li><a href="#commit">Push the change</a>, and know what a push can reach</li>
         <li><a href="#first-look">Find out why a command failed</a>, and what to do next</li>
@@ -409,7 +409,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
         <li><a href="#before-merge">Test that change</a> and bring it to a merge</li>
       </ul>
       <p>Is a word new to you, such as tenant, snippet or push? <a href="#words">Here they are explained.</a> And at the end there are <a href="#case-1">six cases to try</a>.</p>
-      <p class="more">Written on 2026-12-27 for version 0.1.0, from the ten pages in <a href="https://github.com/cdot65/scm-cli-rs/tree/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
+      <p class="more">State: 2026-12-29, newer than version 0.1.0. Made from the ten pages in <a href="https://github.com/cdot65/scm-cli-rs/tree/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
     </div>
     <div>
       <h3>How to use it</h3>
@@ -439,7 +439,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
       <thead><tr><th>What</th><th>What for</th><th>Try it</th></tr></thead>
       <tbody>
         <tr><th>The repository <a href="https://github.com/cdot65/scm-cli-rs">scm-cli-rs</a></th><td>The sources and all documents</td><td><a href="#setup"><code>git clone</code></a></td></tr>
-        <tr><th>An archive from the <a href="https://github.com/cdot65/scm-cli-rs/releases">releases page</a></th><td>The program. Or <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
+        <tr><th>An archive from the <a href="https://github.com/cdot65/scm-cli-rs/releases">releases page</a></th><td>The program. Is the page still empty, as on 2026-12-29? Then <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
         <tr><th>The TSG ID of a tenant</th><td>Says which tenant. One tenant is one tenant service group (TSG)</td><td>Needed for <code>tenant add</code></td></tr>
         <tr><th>A client ID and a client secret</th><td>The two halves of the service account. It can do nothing before an access policy gives it a role</td><td><code>scm doctor</code></td></tr>
         <tr><th>The web interface of the tenant</th><td>Look at the changes before a push. scm cannot show them</td><td>You see the folders</td></tr>
@@ -454,7 +454,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
   <header><h2>Five commands to your first list</h2></header>
   <div class="body cols wide-left" style="--left:1.75fr">
     <ol class="steps">
-      <li><p><strong>Install it.</strong> <a href="#install">Download, check and unpack the archive</a> first. Then, in its folder:</p>
+      <li><p><strong>Install it.</strong> <a href="#install">Unpack the archive</a>, or <a href="#build">build it</a>. Then, in the folder of the program:</p>
         <div class="cmd"><pre>install -m 755 scm ~/.local/bin/scm
 scm --version</pre></div></li>
       <li><p><strong>Register your tenant.</strong> scm asks for the client secret and does not show it.</p>
@@ -560,7 +560,7 @@ Status: ok</i></pre></div></li>
       <tbody>
         <tr><th>Client ID and secret</th><td><code>auth.apps.paloaltonetworks.com</code></td><td>The sign-in, which gives the access token</td></tr>
         <tr><th rowspan="3">Access token</th><td><code>api.strata.paloaltonetworks.com</code></td><td><code>firewalls</code>, and most of <code>sase</code></td></tr>
-        <tr><td><code>api.sase.paloaltonetworks.com</code></td><td><code>iam</code>, <code>doctor</code>, <code>airs workspaces</code>, parts of <code>sase</code></td></tr>
+        <tr><td><code>api.sase.paloaltonetworks.com</code></td><td><code>iam</code>, <code>doctor</code>, <code>airs workspaces</code>, <code>browser</code>, <code>subscription</code>, parts of <code>sase</code></td></tr>
         <tr><td><code>api.apps.paloaltonetworks.com</code></td><td>Most of <code>airs</code></td></tr>
         <tr><th>Scanner API key or token</th><td><code>service.api.aisecurity.paloaltonetworks.com</code></td><td>Runtime scans</td></tr>
         <tr><th>Inference API key</th><td>The gateway of the customer. No default</td><td><code>airs gateway inference</code></td></tr>
@@ -763,7 +763,7 @@ scm --version
       <ul class="list">
         <li>Macs with Apple Silicon: <code>aarch64-apple-darwin</code>. Linux on ARM: <code>aarch64-unknown-linux-musl</code>.</li>
         <li>No folder <code>~/.local/bin</code>? Run <code>mkdir -p ~/.local/bin</code> first.</li>
-        <li>There is no shell completion and no <code>help</code> command. Use <code>--help</code>.</li>
+        <li><strong>No release on that page?</strong> It was still empty on 2026-12-29. Then <a href="#build">build scm</a>.</li>
       </ul>
       <p class="more"><a href="https://cdot65.github.io/scm-cli-rs/install">The whole page</a>, also to upgrade and remove it</p>
     </div>
@@ -775,7 +775,7 @@ scm --version
   <div class="body cols wide-left">
     <ol class="steps">
       <li><p><strong>Get the code.</strong></p>
-        <div class="cmd"><pre>git clone ssh://git@git-ssh.cdot.io/cdot.io/scm-cli-rs.git
+        <div class="cmd"><pre>git clone https://github.com/cdot65/scm-cli-rs.git
 cd scm-cli-rs</pre></div></li>
       <li><p><strong>Build it,</strong> and ask it for its version.</p>
         <div class="cmd"><pre>cargo build --release
@@ -947,6 +947,27 @@ ip_netmask: "192.0.2.10"</i></pre></div>
   </div>
 </section>
 
+<section class="slide works" id="kept-secrets" data-part="Use it" data-on="shared">
+  <header><h2>Most changes no longer need the secret</h2></header>
+  <div class="body">
+    <p class="lead">The service shows some secrets as an encrypted text. If you say nothing of one, <code>scm</code> sends that text back.</p>
+    <div class="cols">
+      <dl class="notes wide">
+        <div><dt>You change another field</dt><dd><strong>The secret stays:</strong> in LDAP, RADIUS, TACACS+, BGP, OSPF, HTTP and agent profiles, IKE gateways, external dynamic lists and PPPoE.</dd></div>
+        <div><dt>You change the address or its protection</dt><dd>Refused, also for <code>--ssl</code>. Give the secret again: a stored one never goes to another server.</dd></div>
+      </dl>
+      <dl class="notes wide">
+        <div><dt>You add or rename a server or a key in a list</dt><dd>It needs a secret of its own.</dd></div>
+        <div><dt>The item has another kind of secret</dt><dd>Refused until you give it. BGP of remote networks is an example.</dd></div>
+      </dl>
+    </div>
+    <div class="cmd"><pre><i># Give a new secret, from a file that only you can read</i>
+scm firewalls identity ldap-profiles update <b>corp</b> --bind-password-file <b>new.secret</b> --folder <b>Texas</b> --dry-run</pre></div>
+    <p><strong>Nobody has checked a sign-in with a real server after a push.</strong> Try one after your first. Version 0.1.0 asks for most secrets each time.</p>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/03-using-scm.md#items-with-a-secret">Page 3: items with a secret</a>. How it was tried: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#encrypted-secrets-309">page 9</a></p>
+  </div>
+</section>
+
 <section class="slide does" id="files" data-part="Use it" data-on="shared">
   <header><h2>Change many items with one file</h2></header>
   <div class="body cols wide-left" style="--left:1.35fr">
@@ -971,7 +992,7 @@ ip_netmask: "192.0.2.10"</i></pre></div>
       <ul class="list">
         <li><strong>It never deletes.</strong> An item that you take out of the file stays in the tenant.</li>
         <li><strong>It does not put rules in order.</strong> <a href="#rules"><code>move</code></a> does.</li>
-        <li><strong>It takes no <code>[redacted]</code>.</strong> Put the secret in, and keep the file private, or remove the field.</li>
+        <li><strong>It takes no <code>[redacted]</code>.</strong> Put the secret in, and keep the file private, or remove the field: <a href="#kept-secrets">some stay</a>.</li>
         <li><strong>It may miss a typing error.</strong> <code>colour</code> in place of <code>color</code> was sent, and the tag was <code>updated</code>. Look with <code>get --output json</code>.</li>
       </ul>
       <h3>Into another folder</h3>
@@ -1603,6 +1624,7 @@ fi</pre></div>
         <tr><th><a href="#answer-lost"><code>may already have acted</code></a></th><td>The answer was lost. <strong>Do not repeat it yet</strong></td></tr>
         <tr><th><a href="#airs">A scan gives no output</a></th><td>No clear verdict. Treat it as not allowed</td></tr>
         <tr><th><a href="#ci">Your pull request is red</a></th><td>One of eight CI jobs</td></tr>
+        <tr><th><a href="#report">Nothing of this: it is a mistake in scm</a></th><td>Report it, without secrets</td></tr>
       </tbody>
     </table></div>
     <p>Nothing fits? <a href="#first-look">Read the exit code and the error</a>, then <a href="#trace">make a trace</a>.</p>
@@ -1738,6 +1760,10 @@ scm tenant use <b>lab</b></pre></div>
         <p class="lead">An export has no secrets. <code>[redacted]</code> stands where one was.</p>
         <p>Put the secret into the file, or remove the field. With the secret in it, keep the file private and out of Git. <a href="#files">Export and import</a></p>
       </section>
+      <section class="entry wrap" id="m-other-address" data-short="another address"><h3>this change has another address or connection than … was given for</h3>
+        <p class="lead"><code>scm</code> sends no stored secret to a new address, or over a connection that is protected in another way.</p>
+        <p>Give the secret again in the same change. <a href="#kept-secrets">Which secrets stay</a></p>
+      </section>
       <section class="entry wrap" id="m-container" data-short="another container"><h3>it names another container than the command</h3>
         <p class="lead">The file says <code>Texas</code>, and you said <code>Ohio</code>.</p>
         <ul class="list"><li>Should the items go to Ohio? Add <code>--retarget</code>.</li><li>Should they stay in Texas? Leave out <code>--folder</code>.</li></ul>
@@ -1764,7 +1790,7 @@ scm firewalls objects addresses list --folder <b>Texas</b> --name <b>www</b></pr
       </section>
       <section class="entry wrap" id="m-form" data-short="response not understood"><h3>the service sent a response scm does not understand</h3>
         <p class="lead">The answer has another form than the SDK knows. This is a bug of <code>scm</code>, the SDK or the service.</p>
-        <p>Report it with the place that the message names, such as <code>data.0.status</code>, and with <a href="#trace">a trace</a>.</p>
+        <p><a href="#report">Report it</a> with the place that the message names, such as <code>data.0.status</code>.</p>
       </section>
       <p class="more" style="margin-top:1rem">All messages: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#errors-before-anything-is-changed">page 4</a></p>
     </div>
@@ -1876,6 +1902,32 @@ scm firewalls jobs list --all --output table</pre></div></li>
   </div>
 </section>
 
+<section class="slide does" id="report" data-part="When something fails" data-on="commands">
+  <header><h2>Report a mistake, but no secret</h2></header>
+  <div class="body cols">
+    <div>
+      <h3>Where</h3>
+      <dl class="notes wide">
+        <div><dt>A mistake, or something is missing</dt><dd>An <a href="https://github.com/cdot65/scm-cli-rs/issues">issue on GitHub</a>. With an account on Forgejo, <a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues">an issue there</a>, where the work is.</dd></div>
+        <div><dt>A vulnerability, such as a secret in an output</dt><dd><strong>Never an issue.</strong> <a href="https://github.com/cdot65/scm-cli-rs/security/advisories/new">Report it privately on GitHub</a>. Only the maintainer sees it.</dd></div>
+        <div><dt>You want to change something yourself</dt><dd>A pull request on GitHub cannot be merged, because it is only <a href="#public">a mirror</a>. Open an issue first.</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h3>What helps</h3>
+      <ul class="list">
+        <li>The command, and what you expected</li>
+        <li>The exit code and the whole error line</li>
+        <li><code>scm --version</code>, and your system</li>
+        <li><a href="#trace">A trace</a>, if you have read it</li>
+      </ul>
+      <h3>An issue on GitHub is public</h3>
+      <p>Take out secrets, and the names, IDs and addresses of your tenant. Never attach a tenant file.</p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#report-a-problem">Page 4: Report a problem</a></p>
+    </div>
+  </div>
+</section>
+
 <section class="slide fails" id="old-wordings" data-part="When something fails" data-on="commands">
   <header><h2>Old commands: scm names the new one</h2></header>
   <div class="body">
@@ -1934,7 +1986,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
       <ul class="list">
         <li>Linux or macOS. On Windows the tests do not compile.</li>
         <li><code>rustup</code>, a C compiler, <code>git</code> and <code>/bin/bash</code>. That is enough for most changes.</li>
-        <li><code>tea</code>, signed in to <code>git.cdot.io</code>, for issues and pull requests. The repository is in Forgejo, so <code>gh</code> does not work.</li>
+        <li><code>tea</code>, signed in to <code>git.cdot.io</code>, for issues and pull requests. The work is in Forgejo. <code>gh</code> sees only <a href="#public">the mirror</a>.</li>
       </ul>
       <h3>Also useful</h3>
       <p>Get <a href="https://github.com/cdot65/scm-sdk-rs">scm-sdk-rs</a> too, to read. It sends every request.</p>
@@ -1957,7 +2009,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
       <g><rect x="2" y="2" width="380" height="86" rx="7"/><text class="t" x="26" y="38">reference</text><text x="26" y="70">writes the command reference</text></g>
       <g><rect x="2" y="104" width="380" height="86" rx="7"/><text class="t" x="26" y="140">probe</text><text x="26" y="172">test programs that are never shipped</text></g>
       <g><rect x="2" y="206" width="380" height="86" rx="7"/><text class="t" x="26" y="242">sdk-tests</text><text x="26" y="274">tests the real SDK client</text></g>
-      <g><rect x="540" y="2" width="380" height="290" rx="7"/><text class="t" x="564" y="46">scm-cli</text><text x="564" y="84">the program scm and its tests</text><text x="564" y="142">187,695 lines, more than half</text><text x="564" y="170">of them tests</text></g>
+      <g><rect x="540" y="2" width="380" height="290" rx="7"/><text class="t" x="564" y="46">scm-cli</text><text x="564" y="84">the program scm and its tests</text><text x="564" y="142">208,029 lines, more than half</text><text x="564" y="170">of them tests</text></g>
       <g><rect x="2" y="348" width="918" height="86" rx="7"/><text class="t" x="26" y="384">test-harness</text><text x="26" y="416">the tests start every program through it, and it plays the service</text></g>
       <g><rect x="1020" y="102" width="418" height="90" rx="7"/><text class="t" x="1044" y="139">scm-sdk 0.13.1</text><text x="1044" y="171">a library with a repository of its own</text></g>
       <g><rect class="pod" x="1020" y="348" width="418" height="86" rx="7"/><text class="t" x="1044" y="384">The services</text><text x="1044" y="416">Strata Cloud Manager and others</text></g>
@@ -1965,7 +2017,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
     <div class="cols" style="--n:3">
       <div><h3>What each may use</h3><p>A crate is a Rust package. No shipped one needs a test crate: <code>scm-cli</code> uses the harness only in tests.</p></div>
       <div><h3>SDK features</h3><p>For the product, only <code>scm-cli</code> turns them on. <code>sdk-tests</code> has its own and is tested alone.</p></div>
-      <div><h3>The other five are small</h3><p><code>probe</code> has 12,640 lines, all others together 5,484. <code>licences</code> writes the licence texts of a release. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
+      <div><h3>The other five are small</h3><p><code>probe</code> has 13,081 lines, all others together 5,772. <code>licences</code> writes the licence texts of a release. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
     </div>
   </div>
 </section>
@@ -2270,11 +2322,11 @@ cargo test --package scm-cli --test shared --locked tags::</pre></div>
       <table class="tight">
         <thead><tr><th>Layer</th><th>What it tests</th><th>Tests</th></tr></thead>
         <tbody>
-          <tr><th><code>scm</code> as a program</th><td>The commands. 42 of these tests check the grammar</td><td>2,814</td></tr>
-          <tr><th>Probes</th><td>What all resources share, once, with made-up ones</td><td>359</td></tr>
-          <tr><th>Unit tests</th><td>Functions that need no program</td><td>224</td></tr>
+          <tr><th><code>scm</code> as a program</th><td>The commands. 42 of these tests check the grammar</td><td>3,153</td></tr>
+          <tr><th>Probes</th><td>What all resources share, once, with made-up ones</td><td>370</td></tr>
+          <tr><th>Unit tests</th><td>Functions that need no program</td><td>234</td></tr>
           <tr><th>The harness itself</th><td>The fake server and the network guard</td><td>76</td></tr>
-          <tr><th>Reference, SDK client</th><td>The written pages, and the real SDK</td><td>11 and 10</td></tr>
+          <tr><th>Reference, SDK client</th><td>The written pages, and the real SDK</td><td>15 and 10</td></tr>
         </tbody>
       </table>
       <div>
@@ -2362,13 +2414,14 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
         <li>The dry run refuses all that the real run would refuse without asking the service.</li>
         <li>The command reference is written again and committed.</li>
         <li>DESIGN, the site and the skill say what works now, and nothing that is only planned.</li>
+        <li>What a user notices is in <code>CHANGELOG.md</code>.</li>
       </ul>
     </div>
     <div>
       <h3>What must not get in</h3>
       <ul class="list">
         <li>A secret outside of a <a href="#rules-for-secrets-in-code"><code>Secret</code></a>, or with a plain flag. Write a test for each secret that looks for it in output, errors and the trace.</li>
-        <li>A name, an address, a serial number or an ID of a real tenant. Not in code, tests, docs or the pull request.</li>
+        <li>A name, an address, a serial number or an ID of a real tenant. Not in code, tests, docs or a commit message: after the merge <a href="#public">all of that is public</a>.</li>
         <li>Anything copied from prisma-airs-cli. You may read it to learn how a service behaves.</li>
       </ul>
       <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md#before-a-pull-request">Page 6: the list to tick off</a></p>
@@ -2393,7 +2446,7 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
       <div class="cmd"><pre>scm-sdk = { version = "=0.13.1",
             default-features = false }</pre></div>
       <p><code>=</code> means this version and no other. Somebody tests a new one first, because <code>scm</code> changes firewalls.</p>
-      <p>Each part of the SDK is a <strong>feature</strong>, and all are off. <code>crates/scm-cli/Cargo.toml</code> turns on the 20 that <code>scm</code> calls.</p>
+      <p>Each part of the SDK is a <strong>feature</strong>, and all are off. <code>crates/scm-cli/Cargo.toml</code> turns on the 24 that <code>scm</code> calls.</p>
     </div>
     <div>
       <h3>If the SDK lacks something</h3>
@@ -2437,6 +2490,39 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <p>If the SDK has renamed a field, <code>scm</code> stops at its start in the tests.</p>
       <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md#take-a-new-version">Page 8: take a new version</a></p>
     </div>
+  </div>
+</section>
+
+<section class="slide works" id="public" data-part="Change it" data-on="crates">
+  <header><h2>How a merge and a release get public</h2></header>
+  <div class="body">
+    <div class="scroll"><svg class="map" viewBox="0 0 1440 280" role="img" aria-label="Forgejo pushes main and the version tags to the mirror on GitHub. There a workflow publishes the docs site. A release is made with release.sh on Forgejo, and release.sh with --github copies its files to GitHub.">
+      <text x="2" y="24" class="hint">Forgejo</text><text x="560" y="24" class="hint">GitHub, open to everybody</text>
+      <path data-on="2" d="M362 86H556" marker-end="url(#tip)"/>
+      <path data-on="3" d="M920 86H1034" marker-end="url(#tip)"/>
+      <path data-on="4" d="M182 134V182" marker-end="url(#tip)"/>
+      <path data-on="5" d="M362 232H556" marker-end="url(#tip)"/>
+      <text x="459" y="70" text-anchor="middle">mirror</text>
+      <text x="459" y="216" text-anchor="middle">--github</text>
+      <g data-on="1 2"><rect x="2" y="40" width="360" height="92" rx="7"/><text class="t" x="24" y="80">main</text><text x="24" y="112">a merge, after CI</text></g>
+      <g data-on="2 3"><rect x="560" y="40" width="360" height="92" rx="7"/><text class="t" x="582" y="80">main, a copy</text><text x="582" y="112">with the version tags</text></g>
+      <g data-on="3"><rect x="1038" y="40" width="400" height="92" rx="7"/><text class="t" x="1060" y="80">The docs site</text><text x="1060" y="112">cdot65.github.io/scm-cli-rs</text></g>
+      <g data-on="4 5"><rect x="2" y="186" width="360" height="92" rx="7"/><text class="t" x="24" y="226">A release</text><text x="24" y="258">made with release.sh</text></g>
+      <g data-on="5"><rect x="560" y="186" width="360" height="92" rx="7"/><text class="t" x="582" y="226">The same files</text><text x="582" y="258">for everybody</text></g>
+      </svg></div>
+    <ol class="tell">
+      <li><p><strong>The work is in Forgejo:</strong> issues, reviews, every check, and the merge.</p></li>
+      <li><p><strong>Forgejo pushes <code>main</code> and the version tags to GitHub.</strong> So every merge is public, with its commit messages and the whole history. Never push, tag or merge there: the mirror would undo it.</p></li>
+      <li><p><strong>The workflow <code>docs.yml</code> publishes the docs site.</strong> It is the only one there. The site describes <code>main</code>, so it can be ahead of the last release.</p></li>
+      <li><p><strong>The maintainer makes a release with <code>scripts/release.sh</code>.</strong> It builds, signs and packs, and its tag publishes it on Forgejo. After that the version is used up.</p></li>
+      <li><p><strong>The same script with <code>--github</code> copies the files,</strong> once the archives are tested. It builds nothing and compares every byte. <strong>It has never run for real.</strong></p></li>
+    </ol>
+    <div class="dots"></div>
+    <div class="cols">
+      <div><h3>State on 2026-12-29</h3><p>0.1.0 is released on Forgejo only. GitHub has no release yet. 0.1.1 is only the version of the source.</p></div>
+      <div><h3>The site shows an old text?</h3><div class="cmd"><pre>gh run list -R cdot65/scm-cli-rs</pre></div></div>
+    </div>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md#releases">Page 8: releases, the mirror and the docs site</a>. The steps for the maintainer: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/RELEASING.md">RELEASING.md</a></p>
   </div>
 </section>
 
@@ -2493,10 +2579,10 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <div><dt>Delete a workspace</dt><dd>The service has no call for it. Use <code>--dry-run</code> before you create one.</dd></div>
     </dl>
     <dl class="notes wide">
-      <div><dt>Keep every secret during a change</dt><dd>BGP of Prisma Access, for example, needs its secret again, even for a new description. <a href="#open">Others stay</a></dd></div>
+      <div><dt>Keep every secret during a change</dt><dd>BGP of Prisma Access, for example, needs its secret again, even for a new description. <a href="#kept-secrets">Others stay</a></dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
       <div><dt>Change everything that it can list</dt><dd>Logical routers, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
-      <div><dt>Come from npm or Homebrew</dt><dd>Only as <a href="#install">an archive</a>. Both are planned. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
+      <div><dt>Come from npm or Homebrew</dt><dd>Both are planned. <a href="#install">How to get it today</a>. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
     </dl>
   </div>
 </section>
@@ -2527,7 +2613,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
   <header><h2>Four open points that you may meet</h2></header>
   <div class="body cols">
 <dl class="notes wide">
-      <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/309">#309</a>: encrypted secrets</dt><dd>The service gives some secrets back encrypted, such as an LDAP password. If you say nothing of one, <code>scm</code> sends that text back, and one real tenant kept the secret. <strong>Nobody has checked a sign-in with a real server after a push.</strong> Try one after your first.</dd></div>
+      <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/309">#309</a>: encrypted secrets</dt><dd><code>scm</code> now <a href="#kept-secrets">sends some of them back</a>, and one real tenant kept them. <strong>Nobody has checked a sign-in with a real server after a push.</strong> Try one after your first.</dd></div>
       <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/271">#271</a>: parts of AIRS were never run</dt><dd>Requests to a model, red team scans and AgentGuard. Red team scans use quota. <strong>It needs the owner,</strong> and for AgentGuard a role that nobody knows.</dd></div>
     </dl>
     <div>
@@ -2669,7 +2755,7 @@ fi</pre></div>
     <div class="scroll"><table class="wrap">
       <thead><tr><th>What</th><th>Where it is</th><th>What to know</th></tr></thead>
       <tbody>
-        <tr><th>Issues and reviews</th><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs">Forgejo</a></td><td>Many open questions are only there</td></tr>
+        <tr><th>Issues and reviews</th><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs">Forgejo</a>, and <a href="#report">reports on GitHub</a></td><td>Nothing copies the reports to Forgejo</td></tr>
         <tr><th>Protection of <code>main</code></th><td>The settings of the repository in Forgejo</td><td>It names <code>linux</code>, <code>musl</code>, <code>docs</code> and <code>macos</code></td></tr>
         <tr><th>Linux runners</th><td><code>guests/rust-ci</code> in the repository <code>cdot/proxmox</code></td><td>Containers on <code>enterprise</code>, the maintainer’s workstation</td></tr>
         <tr><th>macOS runner</th><td><code>/opt/scm-ci-runner</code> on the Mac <code>jadzia</code></td><td>The script to set it up is in git, its registration is not</td></tr>
@@ -2702,7 +2788,7 @@ fi</pre></div>
 </section>
 
 <section class="slide works" id="history" data-part="Look things up" data-on="commands crates">
-  <header><h2>Seven days of work, ten pages to read</h2></header>
+  <header><h2>Nine days of work, ten pages to read</h2></header>
   <div class="body cols">
     <div>
       <h3>December 2026</h3>
@@ -2714,10 +2800,12 @@ fi</pre></div>
           <tr><th>Thu&nbsp;24</th><td><code>firewalls</code> and <code>sase</code> open, with <code>commit</code></td></tr>
           <tr><th>Fri&nbsp;25</th><td><code>workflows deploy</code>. First push to a real firewall</td></tr>
           <tr><th>Sat&nbsp;26</th><td>Nearly all of both domains tried with a real tenant</td></tr>
-          <tr><th>Sun&nbsp;27</th><td>Faster tests, and CI moves to the workstation</td></tr>
+          <tr><th>Sun&nbsp;27</th><td>Faster tests, CI on the workstation, this guide</td></tr>
+          <tr><th>Mon&nbsp;28</th><td><code>dlp</code>, <code>browser</code>, and the first preview, 0.1.0</td></tr>
+          <tr><th>Tue&nbsp;29</th><td>Changes keep secrets. The source becomes public</td></tr>
         </tbody>
       </table>
-      <p>AI agents wrote most of the code, and the owner decided. The first preview, 0.1.0, is out, as archives.</p>
+      <p>AI agents wrote most of the code, and the owner decided. 0.1.0 is released on Forgejo, and <a href="#public">not yet on GitHub</a>.</p>
     </div>
     <div>
       <h3>The ten pages behind these slides</h3>
@@ -2770,7 +2858,7 @@ fi</pre></div>
       <h3>Use it</h3>
       <table class="tight">
         <tbody>
-          <tr><td><a href="#first-look">First look</a></td><td>Something failed</td></tr>
+          <tr><td><a href="#first-look">First look</a>, <a href="#report">report</a></td><td>Something failed</td></tr>
           <tr><td><a href="#messages">Messages</a></td><td>What does this error mean?</td></tr>
           <tr><td><a href="#tasks">Everyday tasks</a></td><td>Ready to copy</td></tr>
           <tr><td><a href="#commands">Command reference</a></td><td>What is supported?</td></tr>

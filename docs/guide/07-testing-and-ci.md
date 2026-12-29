@@ -3,7 +3,7 @@
 This page says which tests there are, how to write and run one, what CI checks, and how to read a failure. The rules are
 in [AGENTS.md](../../AGENTS.md). What to write a test for is in [Making a change](06-making-a-change.md).
 
-State: 2026-12-27. The repository has about 3,500 test functions. About 3,000 of them are in the crate `scm-cli`.
+State: 2026-12-29. The repository has about 3,900 test functions. About 3,400 of them are in the crate `scm-cli`.
 
 ## The idea
 
@@ -18,16 +18,16 @@ it.
 
 | Layer | Where | What it tests | Test functions |
 |---|---|---|---|
-| Unit tests | `#[cfg(test)]` in [crates/scm-cli/src](../../crates/scm-cli/src) | Functions that need no program, such as finding secrets in a text | 224 |
-| `scm` as a program | [crates/scm-cli/tests](../../crates/scm-cli/tests) | The commands, with a fake server. `airs` has 1,759 and `shared` 731 | 2,814 |
+| Unit tests | `#[cfg(test)]` in [crates/scm-cli/src](../../crates/scm-cli/src) | Functions that need no program, such as finding secrets in a text | 234 |
+| `scm` as a program | [crates/scm-cli/tests](../../crates/scm-cli/tests) | The commands, with a fake server. `airs` has 1,765, `shared` 778, `browser` 150 and `dlp` 124 | 3,153 |
 | The grammar | [tests/grammar](../../crates/scm-cli/tests/grammar), a part of the row above | The whole command tree: verbs, flags, help, both domains the same | 42 |
-| The probes | [crates/scm-cli-probe](../../crates/scm-cli-probe) | What all resources share, and every question on a terminal | 359 |
+| The probes | [crates/scm-cli-probe](../../crates/scm-cli-probe) | What all resources share, and every question on a terminal | 370 |
 | The harness itself | [crates/scm-cli-test-harness](../../crates/scm-cli-test-harness) | The fake server and the network guard | 76 |
 | The SDK client | [crates/scm-cli-sdk-tests](../../crates/scm-cli-sdk-tests) | The real SDK through the harness, and what a debug build finds wrong in a description | 10 |
-| The command reference | [crates/scm-cli-reference](../../crates/scm-cli-reference) | The committed pages are what the tool would write | 11 |
-| The licence texts | [crates/scm-cli-licences](../../crates/scm-cli-licences) | Equal texts are there once, and a missing one is an error | 9, written later |
+| The command reference | [crates/scm-cli-reference](../../crates/scm-cli-reference) | The committed pages are what the tool would write, and the slides name every resource | 15 |
+| The licence texts | [crates/scm-cli-licences](../../crates/scm-cli-licences) | Equal texts are there once, and a missing one is an error | 9 |
 
-These are the lines with `#[test]` at commit `bafe7260`, counted on 2026-12-27. One function often runs many cases, so the
+These are the lines with `#[test]` at commit `0c122731`, counted on 2026-12-29. One function often runs many cases, so the
 numbers count functions and not cases.
 
 Live tests are apart from all this. Somebody runs `scm` by hand against a development tenant, after asking. They are not
@@ -300,6 +300,7 @@ tea api repos/cdot.io/scm-cli-rs/commits/<sha>/status
 | Only `macos` fails | The systems differ, for example in what the sandbox allows | A test that cannot work there gets `#[cfg(...)]` and a comment that says why |
 | Only `msrv` fails | The code uses something newer than Rust 1.89 | `cargo +1.89.0 check --workspace --all-targets --locked` |
 | `THIRD-PARTY-LICENSES.txt is out of date` in `deny` | A linked crate is new, gone or has another version | `cargo run --package scm-cli-licences`, and commit the file |
+| Everything is green, but the docs site still shows the old text after the merge | The site is built on GitHub, not here | [Look at the run of `Docs` there](08-sdk-and-releases.md#the-docs-site) |
 | `deny` fails and you changed no dependency | A new vulnerability was published | Update that crate. An exception in [deny.toml](../../deny.toml) needs a reason in the pull request |
 
 If one test fails, run just that one with its full name. If it passes alone and fails with the others, look for
