@@ -291,10 +291,10 @@ The old CLI had 172 commands here: 24 times seven, and four for quarantined devi
 | `external-dynamic-lists` | | `--type`, `--url`, `--description`, `--certificate-profile`, `--expand-domain`, `--exception`, `--recurring`, `--at`, `--day-of-week`, `--day-of-month`, `--auth-username` | `--auth-password`, `--auth-password-stdin`, `--auth-password-file`: in the file, or `--file -` |
 | `hip-objects` | `--description` | `--host-info`, `--network-info`, `--patch-management`, `--disk-encryption`, `--mobile-device`, `--certificate`, `--custom-checks` | |
 | `hip-profiles` | `--match`, `--description` | | |
-| `http-profiles` | `--tag-registration` | `--server`, `--format-spec`, `--description` | `--server-password`, `-stdin`, `-file` set one password for **all** servers: now one for each, in the file |
+| `http-profiles` | `--tag-registration` | `--server`, `--format-spec` | `--server-password`, `-stdin`, `-file` set one password for **all** servers: now one for each, in the file. Gone: `--description`, which the service drops (#350) |
 | `log-forwarding-profiles` | `--description` | `--match-list`, `--enhanced-application-logging` | |
 | `quarantined-devices` | `--serial-number` | | `--host-id` is `--name` |
-| `regions` | `--address`, `--latitude`, `--longitude` | `--description`, `--tag` | |
+| `regions` | `--address`, `--latitude`, `--longitude` | | Gone: `--description`, which the service drops, and `--tag`, which it refuses (#350) |
 | `schedules` | | `--non-recurring`, `--daily`, `--monday` to `--sunday` | |
 | `services` | `--description`, `--tag` | `--timeout`, `--halfclose-timeout`, `--timewait-timeout` | `--protocol tcp --port 443` is `--tcp-port 443` |
 | `service-groups` | `--member`, `--tag` | | |

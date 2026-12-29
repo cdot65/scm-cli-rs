@@ -422,7 +422,9 @@ For [`network ethernet-interfaces`, `aggregate-interfaces` and `dhcp-interfaces`
 - Give `--ip-pool` and `--relay-server` once for each: a comma is an error.
 - The other flags keep their names.
 
-`objects external-dynamic-lists`, or `edl`, and all but `--tag-registration` of `objects http-profiles` have no flags for their fields any more: they come from [a file](shared-configuration.md#external-dynamic-lists-and-http-profiles). That is also where the secrets go that `--auth-password` and `--server-password` took on the command line. `--server-password` set one password for every server; the file has one for each. The other old names, such as `http-server-profiles` and `edls`, are gone.
+`objects external-dynamic-lists`, or `edl`, and `objects http-profiles` but for `--tag-registration` have no flags for their fields any more. All but the `--description` of an HTTP profile come from [a file](shared-configuration.md#external-dynamic-lists-and-http-profiles). That is also where the secrets go that `--auth-password` and `--server-password` took on the command line. `--server-password` set one password for every server; the file has one for each. The other old names, such as `http-server-profiles` and `edls`, are gone.
+
+`--description` of `objects http-profiles` and `objects regions` and `--tag` of `objects regions` have no place in a file either: the service drops the description without an error and refuses the tag. Take both out of an old file.
 
 `objects syslog-profiles` and all but `--description` of `objects log-forwarding-profiles` have no flags for their fields any more either, such as `--server`, `--format-traffic` or `--match-list`: they come from [a file](shared-configuration.md#syslog-and-log-forwarding-profiles), which has the whole list.
 
