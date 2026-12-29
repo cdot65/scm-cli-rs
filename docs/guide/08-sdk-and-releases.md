@@ -88,7 +88,7 @@ First find out which of these it is:
 | The type cannot read a real answer | Send the request yourself, without the type, with `RawRequest` on the client that `connection.rs` made | `sase/ztna/subnets.rs` |
 | The API needs the header for a workspace | `Connection::client_in_workspace` | `airs/supplychain/upload_url.rs` |
 | The SDK reads a doubtful answer as an empty list | Make it an error. `page` in `shared/calls.rs` refuses a list without a total | `shared/calls.rs` |
-| The calls for a change contradict the specification, and nobody has seen a real item | Hold it back. Offer `list`, `get` and `delete` only, or no command | `firewalls/held_back.rs`, automatic tag actions |
+| The calls for a change contradict the specification, and nobody has seen a real item | Hold it back. Offer `list`, `get` and `delete` only, or no command | `sase/ztna/subnets.rs`, automatic tag actions |
 
 Then always do these three things:
 

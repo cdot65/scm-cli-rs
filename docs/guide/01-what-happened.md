@@ -119,7 +119,7 @@ More on [page 8](08-sdk-and-releases.md).
 ## The state today
 
 Measured on 2026-12-29 at commit `0c122731`, but for two things. The size of the build is from 2026-12-27. The numbers of
-commands, here and below, are from 2026-12-28, before #353 added five commands to each of three resources.
+commands, here and below, were counted again later on 2026-12-29, with those that #351 added.
 
 | What | Number | How it was counted |
 |---|---|---|
@@ -127,8 +127,8 @@ commands, here and below, are from 2026-12-28, before #353 added five commands t
 | Crates (Rust packages) in the workspace | 6 | `crates/` |
 | Rust files and lines | 645 and 226,882 | All `.rs` files in git, with tests, comments and empty lines |
 | Tests declared | 3,867 | Lines with `#[test]`. Not a count of tests that ran |
-| Commands that work | 1,738 | Leaves of the tree by `--help`, without short names and placeholders |
-| Different commands | 1,356 | The same, with the 382 shared ones counted once |
+| Commands that work | 1,769 | Leaves of the tree by `--help`, without short names and placeholders |
+| Different commands | 1,387 | The same, with the 382 shared ones counted once |
 | Placeholders | 0 | Every domain has commands |
 | Old commands that get an answer | 1,239 | [524 of AIRS and the browser](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
 | Pages of the docs site | 50 | 19 of them are the command reference, which a program writes |

@@ -62,7 +62,7 @@ anything in the cloud. To change `scm` itself, begin with
 **Asked for:** one command line for everything managed through Strata Cloud Manager, in place of prisma-airs-cli, with one
 grammar for all products.
 
-**Built:** the domains `iam`, `incidents`, `subscription`, `airs`, `dlp`, `firewalls`, `sase` and `browser`, with 1,356 different commands, and the workflows that join
+**Built:** the domains `iam`, `incidents`, `subscription`, `airs`, `dlp`, `firewalls`, `sase` and `browser`, with 1,387 different commands, and the workflows that join
 several of them. Most commands come from short descriptions, so they behave alike. The library `scm-sdk` sends every
 request. The tests start the real program against a made-up server.
 
