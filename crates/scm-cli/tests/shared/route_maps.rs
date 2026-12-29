@@ -362,6 +362,47 @@ fn a_file_with_a_wrong_name_is_an_error() {
             "vrf.routing_table.ip.static_route.next_hop",
             "ignores it",
         ),
+        // These names are right in another place of a router.
+        (
+            ROUTERS,
+            &item(ROUTERS),
+            "/vrf/0/ospf/graceful_restart",
+            json!({"max_peer_restart_time": 9}),
+            "vrf.ospf.graceful_restart.max_peer_restart_time",
+            "ignores it",
+        ),
+        (
+            ROUTERS,
+            &item(ROUTERS),
+            "/vrf/0/bgp/graceful_restart",
+            json!({"grace_period": 9}),
+            "vrf.bgp.graceful_restart.grace_period",
+            "ignores it",
+        ),
+        (
+            ROUTERS,
+            &item(ROUTERS),
+            "/vrf/0/ospf/area/0/interface/0/split_horizon",
+            json!("no-split-horizon"),
+            "vrf.ospf.area.interface.split_horizon",
+            "ignores it",
+        ),
+        (
+            ROUTERS,
+            &item(ROUTERS),
+            "/vrf/0/bgp/policy",
+            json!({"import": {"rules": [{"name": "a", "action": {"deny": {"update": {}}}}]}}),
+            "vrf.bgp.policy.import.rules.action.deny.update",
+            "ignores it",
+        ),
+        (
+            ROUTERS,
+            &item(ROUTERS),
+            "/vrf/0/ospfv3/auth_profile",
+            json!([{"name": "a", "ah": {"sha-1": {"key": "invented-ah-key"}}}]),
+            "vrf.ospfv3.auth_profile.ah.sha-1",
+            "ignores it",
+        ),
         // Nobody knows such an object there, and it could have a key in it.
         (
             ROUTERS,
@@ -523,6 +564,97 @@ fn a_change_of_a_router_says_what_it_takes_out_and_a_deletion_what_it_can_do() {
     let delete = world.run(&words(ROUTERS, &format!("delete {} --dry-run", id(1))));
     let says = "which can take the firewall off the network once it is pushed, and with it the firewall's own way to the";
     assert!(delete.stderr_text().contains(says), "{delete:?}");
+    world.done();
+}
+
+/// Everything that a file leaves out is named, at any depth.
+#[test]
+fn a_change_of_a_router_names_what_goes_from_deep_inside() {
+    let world = done(World::new(16));
+    let mut there = item(ROUTERS);
+    let vrf = &mut there["vrf"][0];
+    vrf["bgp"]["policy"] = json!({"aggregation": {"address": [{"name": "all"}]}});
+    vrf["bgp"]["advertise_network"] = json!({"ipv4": {"network": [{"name": "192.0.2.0/24"}]}});
+    vrf["bgp"]["peer_group"][0]["peer"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"name": "two", "peer_as": "65003"}));
+    vrf["rib_filter"] = json!({"ipv4": {"static": {"route_map": "ours"}}});
+    vrf["routing_table"]["ipv6"] = json!({"static_route": [{"name": "six"}]});
+    vrf["ospfv3"]["area"][0]["interface"] = json!([{"name": "$inside"}]);
+    vrf["multicast"]["static_route"] = json!([{"name": "many"}]);
+    let replace = words(ROUTERS, &format!("replace {} --file - --dry-run", id(1)));
+    for (at, value, says) in [
+        (
+            "ecmp",
+            Value::Null,
+            "this takes out `ecmp`, which had `algorithm`, `enable`",
+        ),
+        ("multicast", Value::Null, "this takes out `multicast`"),
+        (
+            "multicast/static_route",
+            json!([]),
+            "takes out `multicast.static_route`, which had `many`",
+        ),
+        ("rib_filter", Value::Null, "this takes out `rib_filter`"),
+        ("ospf", json!({}), "this takes out `ospf`"),
+        ("ospfv3", Value::Null, "this takes out `ospfv3`"),
+        ("bgp/policy", Value::Null, "this takes out `bgp.policy`"),
+        (
+            "bgp/advertise_network",
+            Value::Null,
+            "this takes out `bgp.advertise_network`",
+        ),
+        (
+            "bgp/peer_group",
+            json!([{"name": "new"}]),
+            "this takes `edge` out of `bgp.peer_group`",
+        ),
+        (
+            "bgp/peer_group/0/peer",
+            json!([{"name": "one", "peer_as": "65002"}]),
+            "in `edge` of `bgp.peer_group`, this takes `two` out of `peer`",
+        ),
+        (
+            "ospf/area",
+            json!([{"name": "0.0.0.1"}]),
+            "this takes `0.0.0.0` out of `ospf.area`",
+        ),
+        (
+            "ospfv3/area",
+            json!([{"name": "0.0.0.1"}]),
+            "this takes `0.0.0.0` out of `ospfv3.area`",
+        ),
+        (
+            "ospf/area/0/interface",
+            json!([{"name": "$outside"}]),
+            "in `0.0.0.0` of `ospf.area`, this takes `$inside` out of `interface`",
+        ),
+        (
+            "ospfv3/area/0/interface",
+            Value::Null,
+            "in `0.0.0.0` of `ospfv3.area`, this takes out `interface`, which had `$inside`",
+        ),
+        (
+            "routing_table/ipv6/static_route",
+            json!([{"name": "other"}]),
+            "this takes `six` out of `routing_table.ipv6.static_route`",
+        ),
+    ] {
+        world.expect(one(ROUTERS), there.clone());
+        let file = with(&there, &format!("/vrf/0/{at}"), value);
+        let run = world.run_with(&replace, &file.to_string());
+        let error = run.stderr_text();
+        assert!(
+            error.contains("in the VRF `default`, ") && error.contains(says),
+            "{says}: {run:?}"
+        );
+    }
+    // A setting that changes takes nothing out.
+    world.expect(one(ROUTERS), there.clone());
+    let file = with(&there, "/vrf/0/ecmp/enable", false.into());
+    let run = world.run_with(&replace, &file.to_string());
+    assert!(!run.stderr_text().contains("in the VRF"), "{run:?}");
     world.done();
 }
 

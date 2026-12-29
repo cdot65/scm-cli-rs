@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use super::logical_router_fields::INSIDE;
 use crate::error::Error;
-use crate::firewalls::network::what_is_taken_out;
+use crate::firewalls::network::names_in;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, changing_calls, not_tried_yet, reading_calls};
 use crate::shared::sent::{Sent, refuse_other_than_objects};
@@ -221,34 +221,83 @@ fn spell(at: &str) -> String {
     at.trim_start_matches('/').replace('/', ".")
 }
 
-/// Names the VRFs that a change takes out, and in each other one the protocols, interfaces, routes and peers.
+const VRFS: &str = "vrf";
+
+/// Names everything with entries or fields of its own that a change takes out: VRFs, and in each other one the
+/// protocols, interfaces, routes, peers and whatever else is gone, at any depth.
 fn what_goes(before: &Value, after: &Value) -> Option<String> {
-    const PARTS: &[&[&str]] = &[
-        &["/routing_table"],
-        &["/bgp"],
-        &["/ospf"],
-        &["/ospfv3"],
-        &["/rip"],
-    ];
-    const LISTS: &[&str] = &[
-        "/interface",
-        "/routing_table/ip/static_route",
-        "/routing_table/ipv6/static_route",
-        "/bgp/peer_group",
-        "/ospf/area",
-        "/ospfv3/area",
-    ];
-    let mut notes: Vec<String> = what_is_taken_out(before, after, &[], &["/vrf"])
-        .into_iter()
-        .collect();
-    let vrfs = |router: &Value| router["vrf"].as_array().cloned().unwrap_or_default();
-    let new = vrfs(after);
-    for old in vrfs(before) {
-        let same = new.iter().find(|vrf| vrf["name"] == old["name"]);
-        if let Some(gone) = same.and_then(|same| what_is_taken_out(&old, same, PARTS, LISTS)) {
-            let name = old["name"].as_str().unwrap_or_default();
-            notes.push(format!("in the VRF `{name}`, {gone}"));
-        }
-    }
+    let mut notes = Vec::new();
+    add_what_goes("", VRFS, &before["vrf"], &after["vrf"], &mut notes);
     (!notes.is_empty()).then(|| notes.join("; "))
+}
+
+/// Compares what is at `path` in the entry that `entry` says. Entries are the same if they have the same name.
+fn add_what_goes(entry: &str, path: &str, before: &Value, after: &Value, notes: &mut Vec<String>) {
+    match before {
+        Value::Object(fields) => {
+            for (name, old) in fields {
+                let path = if path.is_empty() {
+                    name.clone()
+                } else {
+                    format!("{path}.{name}")
+                };
+                let new = &after[name.as_str()];
+                if has_content(old) && !has_content(new) {
+                    notes.push(format!("{entry}this takes out `{path}`{}", had(old)));
+                } else {
+                    add_what_goes(entry, &path, old, new, notes);
+                }
+            }
+        }
+        Value::Array(entries) => {
+            let new = after.as_array().map(Vec::as_slice).unwrap_or_default();
+            let mut gone = names_in(Some(before));
+            let stay = names_in(Some(after));
+            gone.retain(|name| !stay.contains(name));
+            if !gone.is_empty() {
+                notes.push(format!(
+                    "{entry}this takes {} out of `{path}`",
+                    gone.join(", ")
+                ));
+            }
+            for old in entries {
+                let Some(name) = old["name"].as_str() else {
+                    continue;
+                };
+                if let Some(new) = new.iter().find(|new| new["name"] == old["name"]) {
+                    let entry = if path == VRFS {
+                        format!("in the VRF `{name}`, ")
+                    } else {
+                        format!("{entry}in `{name}` of `{path}`, ")
+                    };
+                    add_what_goes(&entry, "", old, new, notes);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn has_content(value: &Value) -> bool {
+    match value {
+        Value::Object(fields) => fields.values().any(|value| !value.is_null()),
+        Value::Array(entries) => !entries.is_empty(),
+        _ => false,
+    }
+}
+
+/// The entries of a list, or the names of the fields of an object.
+fn had(old: &Value) -> String {
+    let parts = match old {
+        Value::Object(fields) => {
+            let fields = fields.iter().filter(|(_, value)| !value.is_null());
+            fields.map(|(name, _)| format!("`{name}`")).collect()
+        }
+        list => names_in(Some(list)),
+    };
+    if parts.is_empty() {
+        String::new()
+    } else {
+        format!(", which had {}", parts.join(", "))
+    }
 }

@@ -451,7 +451,7 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
 
 :::
 
-Flags set only the description, and `--routing-stack` of a router. All else comes from a file, and a list in it takes the place of the whole old one. The service drops a field that it does not know without an error, so **`scm` refuses each field that it does not know,** also deep inside. It does not change an item that has such a field already.
+Flags set only the description, and `--routing-stack` of a router. All else comes from a file, and a list in it takes the place of the whole old one. The service drops a field that it does not know without an error, so **`scm` refuses each field that it does not know at that place,** also deep inside. It does not change an item that has such a field already.
 
 **The entries of a route map** are in `route_map`. Their `name` is a whole number, and says the order:
 
@@ -509,7 +509,7 @@ vrf:
 
 :::danger[A router can cut off the firewall]
 
-A change or a deletion of a router, or a new one with the same interface, can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. A change does not ask. Save the router with `export` first, and look at `--dry-run`: a message names the VRFs, interfaces, static routes, peer groups, areas and protocols that the change takes out.
+A change or a deletion of a router, or a new one with the same interface, can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. A change does not ask. Save the router with `export` first, and look at `--dry-run`: a message names the VRFs, interfaces, static routes, protocols, BGP peers, areas and everything else with entries or fields of its own that the change takes out. It does not name a single setting that goes or changes.
 
 :::
 

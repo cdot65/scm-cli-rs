@@ -103,7 +103,7 @@ fn spell(at: &str) -> String {
 }
 
 /// The entries of a list of texts, or of objects that each have a `name`.
-fn names_in(list: Option<&Value>) -> Vec<String> {
+pub(super) fn names_in(list: Option<&Value>) -> Vec<String> {
     let entries = list.and_then(Value::as_array).into_iter().flatten();
     let names = entries.filter_map(|entry| entry.as_str().or_else(|| entry["name"].as_str()));
     names.map(|name| format!("`{name}`")).collect()
