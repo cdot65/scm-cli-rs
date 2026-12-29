@@ -4,7 +4,9 @@ use serde_json::Value;
 use super::logical_router_fields::INSIDE;
 use crate::error::Error;
 use crate::firewalls::network::names_in;
-use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
+use crate::resource::{
+    ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged, is_encrypted,
+};
 use crate::shared::calls::{NO_ID, changing_calls, not_tried_yet, reading_calls};
 use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::shared::settle::{DROPPED, is_untold, refuse_not_kept, refuse_untold};
@@ -25,14 +27,15 @@ const SENT: Sent = Sent {
 
 const PASSWORD: &str = "/vrf/*/ospf/auth_profile/*/password";
 const MD5_KEY: &str = "/vrf/*/ospf/auth_profile/*/md5/*/key";
-/// The keys of OSPFv3, for which the SDK has no type.
-const KEYS: [&str; 11] = [
+const ENCRYPTION_KEY: &str = "/vrf/*/ospfv3/auth_profile/*/esp/encryption/key";
+/// The other keys of OSPFv3, for which the SDK has no type. Each algorithm has a place of its own, so another one has
+/// another key.
+const KEYS: [&str; 10] = [
     "/vrf/*/ospfv3/auth_profile/*/esp/authentication/sha1/key",
     "/vrf/*/ospfv3/auth_profile/*/esp/authentication/sha256/key",
     "/vrf/*/ospfv3/auth_profile/*/esp/authentication/sha384/key",
     "/vrf/*/ospfv3/auth_profile/*/esp/authentication/sha512/key",
     "/vrf/*/ospfv3/auth_profile/*/esp/authentication/md5/key",
-    "/vrf/*/ospfv3/auth_profile/*/esp/encryption/key",
     "/vrf/*/ospfv3/auth_profile/*/ah/sha1/key",
     "/vrf/*/ospfv3/auth_profile/*/ah/sha256/key",
     "/vrf/*/ospfv3/auth_profile/*/ah/sha384/key",
@@ -95,15 +98,23 @@ pub(super) fn logical_routers() -> Resource<LogicalRouterClient> {
         Field::only_in_file("description").only_if_there(),
     ])
     .untyped("/description")
-    // A real tenant took the encrypted text back for the same key of a router (2026-12-28).
+    // A real tenant took the encrypted text back for the same secret of a router: an MD5 key (2026-12-28), and the
+    // password, `ah.sha1.key`, `esp.authentication.sha1.key` and `esp.encryption.key` (2026-12-29). The keys of the
+    // other algorithms were not tried, and are taken to be the same.
     .secret_at(MD5_KEY, WhenUnchanged::SendBackEncrypted(&[]))
-    // Nobody has tried that for these. A profile with MD5 keys has no password.
-    .secret_unless(PASSWORD, WhenUnchanged::Refuse, |profile, _| {
-        profile["password"].is_null() && has_entries(&profile["md5"])
-    });
+    // A profile with MD5 keys has no password.
+    .secret_unless(
+        PASSWORD,
+        WhenUnchanged::SendBackEncrypted(&[]),
+        |profile, _| profile["password"].is_null() && has_entries(&profile["md5"]),
+    );
     for pointer in KEYS {
-        resource = resource.secret_at(pointer, WhenUnchanged::Refuse);
+        resource = resource.secret_at(pointer, WhenUnchanged::SendBackEncrypted(&["/spi"]));
     }
+    resource = resource.secret_at(
+        ENCRYPTION_KEY,
+        WhenUnchanged::SendBackEncrypted(&["/spi", "/esp/encryption/algorithm"]),
+    );
     // For what a newer service adds, which `SENT` does not send.
     let resource = resource
         .secret_text_unless("/**", WhenUnchanged::Refuse, is_public)
@@ -131,10 +142,12 @@ pub(super) fn logical_routers() -> Resource<LogicalRouterClient> {
              place of the whole old one. ",
             names!(),
             " A router that has such a field already cannot be changed.\n\n",
-            "If nothing is said of an MD5 key of OSPF, scm sends back the encrypted text that the service shows for it, \
-             which begins with `-AQ==`. The key goes by its `name` and those of its profile and VRF. If a router has a \
-             password of OSPF or a key of OSPFv3, every change needs that again in a file, or null where there is \
-             none, so `update` is refused."
+            "If nothing is said of a password or an MD5 key of OSPF or a key of OSPFv3, scm sends back the encrypted \
+             text that the service shows for it, which begins with `-AQ==`. One real tenant kept each secret then, \
+             but nobody has tried a sign-in with a neighbour. Of the keys in `ah` and `esp.authentication`, only \
+             those of `sha1` were tried. A secret goes by the names of its profile and VRF, and an MD5 key also by \
+             its own. A key of OSPFv3 is needed again if its `spi` or algorithm is another one. If the service shows \
+             anything else, the change needs the secret again."
         ))
         .delete_help(concat!(
             "This ",
@@ -169,6 +182,7 @@ fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Er
         // For a router that is there already, the rules for its secrets ask for them.
         return refuse_untold_secrets(given);
     }
+    drop_replaced_passwords(after, given);
     // The service adds it by itself, so a file for `replace` without it means no other one.
     if given.get("routing_stack").is_none()
         && let (Some(stack), Some(after)) = (before.get("routing_stack"), after.as_object_mut())
@@ -178,6 +192,26 @@ fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Er
             .or_insert_with(|| stack.clone());
     }
     SENT.refuse_change(before, after)
+}
+
+/// By now, a profile of a file has the encrypted password that the router has, also if the file puts MD5 keys in its
+/// place. Nobody can give such a text, so it is the old one.
+fn drop_replaced_passwords(after: &mut Value, given: &Value) {
+    if given.get("vrf").is_none() {
+        return;
+    }
+    let vrfs = after.get_mut("vrf").and_then(Value::as_array_mut);
+    for vrf in vrfs.into_iter().flatten() {
+        let profiles = vrf.pointer_mut("/ospf/auth_profile");
+        for profile in profiles.and_then(Value::as_array_mut).into_iter().flatten() {
+            if has_entries(&profile["md5"])
+                && profile["password"].as_str().is_some_and(is_encrypted)
+                && let Some(profile) = profile.as_object_mut()
+            {
+                profile.remove("password");
+            }
+        }
+    }
 }
 
 /// An export lacks the secrets, and a copy of a router must not lose them without a word.

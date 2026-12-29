@@ -3373,10 +3373,7 @@ impl<'a> Call<'a> {
                 {
                     continue;
                 }
-                let Some((before, after, rest)) = same_entry(current, result, &pointer) else {
-                    continue;
-                };
-                let mut place = (before, after, rest);
+                let mut place = (current, &*result, &*pointer);
                 // An entry of a list goes by its name in every list on the way.
                 while entry_of(place.1, place.2).is_some() {
                     let Some(entry) = same_entry(place.0, place.1, place.2) else {
@@ -3388,11 +3385,11 @@ impl<'a> Call<'a> {
                 let Some(stored) = stored.filter(|stored| is_encrypted(stored)) else {
                     continue;
                 };
-                if has_new(before, after, goes_to) {
+                if has_new(place.0, place.1, goes_to) {
                     let settings: Vec<String> = goes_to.iter().map(|to| spell(to)).collect();
                     return Err(Error::Operational(format!(
-                        "this change has another address or connection than `{}` was given for (in `{}`), and scm sends \
-                         no stored secret there; {}",
+                        "this change has another address, connection or protection than `{}` was given for (in `{}`), \
+                         and scm sends no stored secret there; {}",
                         spell(rule.pointer),
                         settings.join("`, `"),
                         self.how_to_give(rule.pointer)

@@ -349,10 +349,11 @@ pub enum WhenUnchanged {
     /// item has now, and in a list that of the entry with the same `name`. Anything else that the API shows counts as
     /// for [`Refuse`](Self::Refuse), and nobody can give such a text.
     ///
-    /// The pointers say where the secret goes and how it is protected on the way, such as `/address` and `/ssl`, from
-    /// the entry of the outermost list that has the secret, or else from the item. If something there is new, the
-    /// secret has to be given again: it could reach somebody else. Those that differ only in their last part, such as
-    /// `/server/*/address` and `/server/*/port`, are compared together for each entry.
+    /// The pointers say where the secret goes and how it is protected on the way, such as `/address` and `/ssl`, or what
+    /// it is for, such as `/spi`. They begin at the entry of the innermost list that has the secret, or else at the
+    /// item. If something there is new, the secret has to be given again: it could reach somebody else. Those that
+    /// differ only in their last part, such as `/server/*/address` and `/server/*/port`, are compared together for each
+    /// entry.
     SendBackEncrypted(&'static [&'static str]),
 }
 

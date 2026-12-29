@@ -197,10 +197,12 @@ new description needs no password. This is on `main` and not in 0.1.0. How to us
 | `bind_password` of an LDAP profile, `secret` of RADIUS and TACACS+ servers | 2026-12-28 |
 | Pre-shared key of an IKE gateway, `secret` of BGP, password and MD5 keys of OSPF authentication profiles | 2026-12-28 |
 | Password of a server of an HTTP profile, of an external dynamic list, and for PPPoE of an Ethernet interface | 2026-12-29 |
+| In a logical router: the password and MD5 keys of OSPF, and the keys of OSPFv3 for `ah.sha1`, `esp.authentication.sha1` and `esp.encryption`. `scm` treats the keys of other algorithms alike, but nobody has tried them | 2026-12-29 |
 
 **How that was shown:** the same clear secret always gives the same encrypted text. After a change with the encrypted
 text it was still the same, so the service had not taken it for a new password. On 2026-12-29 `scm` itself then changed
-an item of every kind without its secret, and each kept it. **Nobody has checked a sign-in with a
+an item of every kind without its secret, and each kept it. Of the secrets of a logical router, that was only the MD5
+key: the others were tried with raw requests. **Nobody has checked a sign-in with a
 real server after a push.** Try one after your first push of such an item.
 
 What holds:
@@ -209,7 +211,8 @@ What holds:
   export has `[redacted]` in its place.
 - In a list, a server or key keeps its secret by its name, not by its place. A new or renamed one needs its own.
 - A server with another address needs the secret again, so that a stored one never goes to somebody else's server. So
-  does one with another certificate profile, and an LDAP profile with another setting for TLS.
+  does one with another certificate profile, and an LDAP profile with another setting for TLS. A key of OSPFv3 needs it
+  again with another `spi` or algorithm.
 - If the service shows anything else, such as a mask, the change needs the secret again.
 - Every other secret is still needed with each change: post-quantum keys, dynamic DNS, the keytab for single sign-on, BGP
   of remote networks and service connections, and what is in the `format` of an HTTP profile.

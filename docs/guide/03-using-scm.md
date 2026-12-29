@@ -304,8 +304,8 @@ The service never shows a secret in clear. What a change does with one depends o
 
 | Secret | If you say nothing of it |
 |---|---|
-| LDAP bind password, RADIUS and TACACS+ servers, pre-shared key of an IKE gateway, BGP and OSPF authentication profiles, passcode and uninstall password of agent profiles, passwords of HTTP profiles, external dynamic lists and PPPoE | **It stays,** with `update`, `replace` and `import` |
-| The same, but the address or the protection of the connection changes, such as `--ssl` | The change is refused, and nothing is sent. Give the secret again |
+| LDAP bind password, RADIUS and TACACS+ servers, pre-shared key of an IKE gateway, BGP and OSPF authentication profiles, passcode and uninstall password of agent profiles, passwords of HTTP profiles, external dynamic lists and PPPoE, OSPF and OSPFv3 in a logical router | **It stays,** with `update`, `replace` and `import` |
+| The same, but the address or the protection of the connection changes, such as `--ssl`, or the `spi` or algorithm of an OSPFv3 key | The change is refused, and nothing is sent. Give the secret again |
 | A server or a key in a list that is new, or has a new name | It needs its own secret |
 | Every other one, such as BGP of remote networks and service connections, post-quantum keys and keytabs | The change is refused until you give the secret |
 

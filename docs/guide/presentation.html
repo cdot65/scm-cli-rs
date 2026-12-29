@@ -953,7 +953,7 @@ ip_netmask: "192.0.2.10"</i></pre></div>
     <p class="lead">The service shows some secrets as an encrypted text. If you say nothing of one, <code>scm</code> sends that text back.</p>
     <div class="cols">
       <dl class="notes wide">
-        <div><dt>You change another field</dt><dd><strong>The secret stays:</strong> in LDAP, RADIUS, TACACS+, BGP, OSPF, HTTP and agent profiles, IKE gateways, external dynamic lists and PPPoE.</dd></div>
+        <div><dt>You change another field</dt><dd><strong>The secret stays:</strong> in LDAP, RADIUS, TACACS+, BGP, OSPF, HTTP and agent profiles, IKE gateways, external dynamic lists, PPPoE and logical routers.</dd></div>
         <div><dt>You change the address or its protection</dt><dd>Refused, also for <code>--ssl</code>. Give the secret again: a stored one never goes to another server.</dd></div>
       </dl>
       <dl class="notes wide">
@@ -1760,7 +1760,7 @@ scm tenant use <b>lab</b></pre></div>
         <p class="lead">An export has no secrets. <code>[redacted]</code> stands where one was.</p>
         <p>Put the secret into the file, or remove the field. With the secret in it, keep the file private and out of Git. <a href="#files">Export and import</a></p>
       </section>
-      <section class="entry wrap" id="m-other-address" data-short="another address"><h3>this change has another address or connection than … was given for</h3>
+      <section class="entry wrap" id="m-other-address" data-short="another address"><h3>this change has another address, connection or protection than … was given for</h3>
         <p class="lead"><code>scm</code> sends no stored secret to a new address, or over a connection that is protected in another way.</p>
         <p>Give the secret again in the same change. <a href="#kept-secrets">Which secrets stay</a></p>
       </section>

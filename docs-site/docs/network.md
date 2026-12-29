@@ -517,7 +517,10 @@ A change or a deletion of a router, or a new one with the same interface, can ta
 - **A router has no `description`.** The service drops it without an error, so `scm` has no flag for it and refuses it in a file. Those of the entries inside, such as a route aggregation of BGP, are not meant.
 - **The service adds `routing_stack` by itself.** If the file of `replace` does not have it, the router keeps its own.
 - **`hold_time` and `keep_alive_interval` of a BGP peer** are whole numbers.
-- **An MD5 key of OSPF stays if you say nothing of it.** `scm` finds it by the names of the key, its profile and its VRF. A `password` of OSPF and the keys of OSPFv3 are needed again for every change, also for one of the description and for an `import` that changes nothing: put them into the file, or null where there is none.
+- **A password or an MD5 key of OSPF and a key of OSPFv3 stay if you say nothing of them.** The service shows each as an encrypted text, and `scm` sends that back. It finds a secret by the names of its profile and VRF, and an MD5 key also by its own.
+  - One real tenant kept each secret then, but nobody has tried a sign-in with a neighbour: look at the neighbours after the first push. Of the keys in `ah` and `esp.authentication`, only those of `sha1` were tried.
+  - A key of OSPFv3 is needed again if its profile has another `spi`, or if its algorithm is another one. A profile with another name needs its secret too.
+  - A new router needs all its secrets in the file, or null where there is none.
 - **Output has `[redacted]` for every secret.** It also has that for whatever is called `key`, and for each text in settings for signing in that `scm` does not know to be harmless.
 - **`delete` asks first.** It does not check what still names the item.
 - **An item without an ID,** such as one of the vendor's, makes the whole list an error.

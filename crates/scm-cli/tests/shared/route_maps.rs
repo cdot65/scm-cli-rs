@@ -720,9 +720,9 @@ fn a_change_of_a_router_names_what_goes_from_deep_inside() {
     world.done();
 }
 
-/// Of these, nobody has tried whether the service takes the encrypted text back.
+/// The service gives all of them back encrypted, and `scm` sends that back. A new router has none to send back.
 #[test]
-fn a_password_and_the_keys_of_ospfv3_are_needed_again() {
+fn every_secret_of_a_router_stays_and_a_new_router_needs_each() {
     let hash = |key: &str| json!({"sha256": {"key": key}});
     let secrets = |key: Option<&str>| {
         let mut vrf = json!({
@@ -758,57 +758,41 @@ fn a_password_and_the_keys_of_ospfv3_are_needed_again() {
         "/routing_stack",
         "legacy".into(),
     );
-    let world = done(World::new(6));
+    let world = done(World::new(5));
     let hides = |run: &Run| {
         let shown = format!("{}{}", run.stdout_text(), run.stderr_text());
         assert!(!shown.contains("petrel"), "{shown}");
     };
 
-    // No other change without them.
+    // Nothing is said of any of them.
+    let changed = with(&there, "/routing_stack", "legacy".into());
     let update = words(ROUTERS, &format!("update {} --routing-stack legacy", id(1)));
     let replace = words(ROUTERS, &format!("replace {} --file -", id(1)));
-    for (words, stdin) in [(&update, String::new()), (&replace, bare.to_string())] {
+    let file = with(&bare, "/routing_stack", "legacy".into());
+    for (words, stdin) in [(&update, String::new()), (&replace, file.to_string())] {
         world.expect(one(ROUTERS), there.clone());
+        world.expect(put(ROUTERS, &changed), changed.clone());
         let run = world.run_with(words, &stdin);
-        let error = failure(&run, 1);
-        assert!(
-            error.contains("`vrf.*.ospf.auth_profile.*.password`"),
-            "{error}"
-        );
+        assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
         hides(&run);
     }
-    // One after the other is asked for, also if only that one is missing.
-    for (at, field) in [
-        (
-            "/vrf/0/ospfv3/auth_profile/0/esp/encryption",
-            "vrf.*.ospfv3.auth_profile.*.esp.encryption.key",
-        ),
-        (
-            "/vrf/0/ospfv3/auth_profile/1/ah/sha256",
-            "vrf.*.ospfv3.auth_profile.*.ah.sha256.key",
-        ),
-    ] {
-        let mut file = clear.clone();
-        file.pointer_mut(at)
-            .unwrap()
-            .as_object_mut()
-            .unwrap()
-            .remove("key");
-        world.expect(one(ROUTERS), there.clone());
-        let error = failure(&world.run_with(&replace, &file.to_string()), 1);
-        assert!(error.contains(field), "{error}");
-    }
-
-    // An export has none of them, so the file needs them too.
     lists(&world, ROUTERS, "200", &there);
     let same = world.run_with(
         &words(ROUTERS, "import --file - --output json"),
         &json!([bare]).to_string(),
     );
-    assert_eq!(same.code(), Some(1));
-    let says = "would lose `vrf.*.ospf.auth_profile.*.password`";
-    assert!(same.stdout_text().contains(says), "{same:?}");
+    assert_eq!(data(&same)[0]["result"], "unchanged");
     hides(&same);
+
+    // One that the service shows in another form is needed again.
+    let masked = with(
+        &there,
+        "/vrf/0/ospfv3/auth_profile/1/ah/sha256/key",
+        "********".into(),
+    );
+    world.expect(one(ROUTERS), masked);
+    let error = failure(&world.run(&update), 1);
+    assert!(error.contains("ah.sha256.key"), "{error}");
 
     world.expect(one(ROUTERS), there);
     world.expect(put(ROUTERS, &clear), clear.clone());

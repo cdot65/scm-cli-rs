@@ -103,6 +103,40 @@ fn replace() -> String {
     format!("replace {} --file -", id(1))
 }
 
+/// A router with one OSPFv3 profile, which has the `key` at `at`.
+fn router_v3(at: &'static str, mut profile: Value) -> Case {
+    profile["name"] = "a".into();
+    profile["spi"] = "00000100".into();
+    let holders = [
+        ("/ah/sha1", "/vrf/0/ospfv3/auth_profile/0/ah/sha1"),
+        ("/ah/sha512", "/vrf/0/ospfv3/auth_profile/0/ah/sha512"),
+        (
+            "/esp/authentication/sha1",
+            "/vrf/0/ospfv3/auth_profile/0/esp/authentication/sha1",
+        ),
+        (
+            "/esp/authentication/md5",
+            "/vrf/0/ospfv3/auth_profile/0/esp/authentication/md5",
+        ),
+        (
+            "/esp/encryption",
+            "/vrf/0/ospfv3/auth_profile/0/esp/encryption",
+        ),
+    ];
+    let holder = holders.into_iter().find(|(place, _)| *place == at);
+    let (_, holder) = holder.unwrap_or_else(|| panic!("no place {at}"));
+    Case {
+        command: ROUTERS,
+        path: "/config/network/v1/logical-routers",
+        item: json!({"id": id(1), "name": "one", "folder": "Texas", "vrf": [
+            {"name": "default", "ospfv3": {"auth_profile": [profile]}},
+        ]}),
+        secret: (holder, "key"),
+        flags: None,
+        address: Some(("/vrf/0/ospfv3/auth_profile/0/spi", "00000200".into())),
+    }
+}
+
 fn cases() -> Vec<Case> {
     let case = |command, path, fields: Value, secret| {
         let mut item = json!({"id": id(1), "name": "one", "folder": "Texas"});
@@ -185,6 +219,29 @@ fn cases() -> Vec<Case> {
                 {"name": 1, "key": FIRST, "preferred": true}, {"name": 2, "key": SECOND, "preferred": false},
             ]}]}}]}),
             ("/vrf/0/ospf/auth_profile/0/md5/0", "key"),
+        ),
+        Case {
+            flags: Some(("--routing-stack legacy", "/routing_stack", "legacy".into())),
+            ..case(
+                ROUTERS,
+                "/config/network/v1/logical-routers",
+                json!({"vrf": [{"name": "default", "ospf": {"auth_profile": [{"name": "a", "password": FIRST}]}}]}),
+                ("/vrf/0/ospf/auth_profile/0", "password"),
+            )
+        },
+        router_v3("/ah/sha1", json!({"ah": {"sha1": {"key": FIRST}}})),
+        router_v3("/ah/sha512", json!({"ah": {"sha512": {"key": FIRST}}})),
+        router_v3(
+            "/esp/authentication/sha1",
+            json!({"esp": {"authentication": {"sha1": {"key": FIRST}}}}),
+        ),
+        router_v3(
+            "/esp/authentication/md5",
+            json!({"esp": {"authentication": {"md5": {"key": FIRST}}}}),
+        ),
+        router_v3(
+            "/esp/encryption",
+            json!({"esp": {"authentication": {"none": {}}, "encryption": {"algorithm": "aes-256-cbc", "key": FIRST}}}),
         ),
         Case {
             flags: Some((
@@ -807,4 +864,91 @@ fn a_key_of_a_router_stays_with_its_name_if_the_lists_have_another_order() {
     ] {
         case.refuses(&there, &bare(&unknown), &case.field());
     }
+}
+
+/// A router with these OSPFv3 profiles in its one VRF.
+fn router_with(profiles: &[Value]) -> Value {
+    json!({"id": id(1), "name": "one", "folder": "Texas", "vrf": [
+        {"name": "default", "ospfv3": {"auth_profile": profiles}},
+    ]})
+}
+
+/// The SPI and the algorithm say what a key is for. Another profile that had them before does not count.
+#[test]
+fn a_key_of_ospfv3_goes_back_only_for_the_same_spi_and_algorithm() {
+    let case = case_of(ROUTERS);
+    let esp = |name: &str, spi: &str, algorithm: &str, first: &str, second: &str| {
+        json!({"name": name, "spi": spi, "esp": {
+            "authentication": {"sha1": {"key": first}}, "encryption": {"algorithm": algorithm, "key": second},
+        }})
+    };
+    let ah = |name: &str, spi: &str, hash: &str, key: &str| json!({"name": name, "spi": spi, "ah": {hash: {"key": key}}});
+    let (third, fourth) = (format!("{FIRST}third"), format!("{FIRST}fourth"));
+    let one = esp("a", "00000100", "aes-128-cbc", FIRST, SECOND);
+    let two = esp("b", "00000200", "aes-256-cbc", &third, &fourth);
+    let there = router_with(&[one.clone(), two.clone()]);
+    // By the name of the profile, in any order, and without the other one.
+    for profiles in [&[two.clone(), one.clone()][..], std::slice::from_ref(&two)] {
+        let changed = router_with(profiles);
+        case.takes(&there, &bare(&changed), &changed);
+    }
+    let authentication = "`vrf.*.ospfv3.auth_profile.*.esp.authentication.sha1.key`";
+    let encryption = "`vrf.*.ospfv3.auth_profile.*.esp.encryption.key`";
+    // The two swap their SPIs.
+    let swapped = router_with(&[
+        esp("a", "00000200", "aes-128-cbc", FIRST, SECOND),
+        esp("b", "00000100", "aes-256-cbc", &third, &fourth),
+    ]);
+    case.refuses(&there, &bare(&swapped), authentication);
+    // The two swap their algorithms, and then only the keys of the encryption are needed.
+    let swapped = |first: &str, second: &str| {
+        router_with(&[
+            esp("a", "00000100", "aes-256-cbc", FIRST, first),
+            esp("b", "00000200", "aes-128-cbc", &third, second),
+        ])
+    };
+    case.refuses(&there, &bare(&swapped(SECOND, &fourth)), encryption);
+    let clear = swapped(CLEAR, "petrel-harbour-clear-5");
+    case.takes(&there, &bare(&clear), &clear);
+    // A file without them says nothing of what the key is for.
+    for (holder, field) in [
+        ("/vrf/0/ospfv3/auth_profile/0", "spi"),
+        ("/vrf/0/ospfv3/auth_profile/0/esp/encryption", "algorithm"),
+    ] {
+        let file = without(&bare(&there), holder, field);
+        case.refuses(&there, &file, "another address, connection or protection");
+    }
+
+    // Another hash, or the other header, has a key of its own.
+    let there = router_with(&[ah("a", "00000100", "sha1", FIRST)]);
+    for (other, field) in [
+        (ah("a", "00000100", "sha256", FIRST), "ah.sha256.key`"),
+        (
+            json!({"name": "a", "spi": "00000100", "esp": {"authentication": {"sha1": {"key": FIRST}}}}),
+            "esp.authentication.sha1.key`",
+        ),
+    ] {
+        case.refuses(&there, &bare(&router_with(&[other])), field);
+    }
+}
+
+/// The old password does not go along with the keys that take its place.
+#[test]
+fn md5_keys_of_a_router_take_the_place_of_its_password() {
+    let case = case_of(ROUTERS);
+    let router = |profile: Value| {
+        json!({"id": id(1), "name": "one", "folder": "Texas", "vrf": [
+            {"name": "default", "ospf": {"auth_profile": [profile]}},
+        ]})
+    };
+    let password = |password: &str| router(json!({"name": "a", "password": password}));
+    let md5 = |key: &str| router(json!({"name": "a", "md5": [{"name": 1, "key": key}]}));
+    case.takes(&password(FIRST), &md5(CLEAR), &md5(CLEAR));
+    case.takes(&md5(FIRST), &password(CLEAR), &password(CLEAR));
+    case.refuses(&password(FIRST), &bare(&md5(FIRST)), "md5.*.key`");
+    case.refuses(&md5(FIRST), &bare(&password(FIRST)), "password`");
+    // A renamed profile is a new one.
+    let mut renamed = password(FIRST);
+    put_at(&mut renamed, "/vrf/0/ospf/auth_profile/0/name", "b".into());
+    case.refuses(&password(FIRST), &bare(&renamed), "password`");
 }

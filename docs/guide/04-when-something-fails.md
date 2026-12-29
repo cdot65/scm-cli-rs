@@ -106,7 +106,7 @@ checked either.
 | `it names a snippet and a folder` | A new item can have only one place | Give `--snippet`, or remove one |
 | `` `bind_password` is `[redacted]` `` | An export has no secrets | Put the secret in, or remove the field |
 | ``this change would lose `…`, a secret that the service does not give back`` | The new definition lacks a secret | Put it in, or `null` if it is to go |
-| ``this change has another address or connection than `…` was given for`` | `scm` sends no stored secret to a new address, or over a connection that is protected in another way | Give the secret again. [Items with a secret](03-using-scm.md#items-with-a-secret) |
+| ``this change has another address, connection or protection than `…` was given for`` | `scm` sends no stored secret to a new address, or over a connection that is protected in another way. A key of OSPFv3 needs the same `spi` and algorithm | Give the secret again. [Items with a secret](03-using-scm.md#items-with-a-secret) |
 | ``… begins with `-AQ==`, as the service shows a secret that it has encrypted`` | You gave the encrypted text | Give the secret itself, or leave it out to keep the one that is there |
 | `` `description` cannot be set: the service drops it without an error`` | Regions, HTTP profiles and logical routers have no description | Take it out of the file |
 | `the definition does not have the fields and types that the service takes` | A field is wrong or has the wrong type | Compare with `get --output json` |
