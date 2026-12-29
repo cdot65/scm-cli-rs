@@ -7,6 +7,8 @@ description: How to download, check, install, upgrade and remove scm.
 
 `scm` is an early preview. It comes as an archive, on the [releases page](https://github.com/cdot65/scm-cli-rs/releases) on GitHub. You can also [build it yourself](index.md#try-the-build).
 
+This site describes the newest state of the source, which can be [ahead of the last release](index.md#status).
+
 There is no package for npm, Homebrew or crates.io. A package with a similar name is not this program.
 
 ## Is there another scm already? {#another-scm}
