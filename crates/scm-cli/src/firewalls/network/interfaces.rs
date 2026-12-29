@@ -13,15 +13,21 @@ pub(super) const NOTE: &str = concat!(
      `get '$lan'`."
 );
 
+/// The help of each change of an interface, for a note that goes on after it with `concat!`.
+macro_rules! can_cut_off {
+    () => {
+        "A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to \
+         the management service. Zones and other items name an interface by its name, and nobody knows whether they \
+         follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`."
+    };
+}
+pub(super) use can_cut_off;
+
 /// Adds what holds for every kind to its description.
 pub(super) fn interface<C: 'static>(resource: Resource<C>) -> Resource<C> {
     resource
         .help_note(NOTE)
-        .change_help(
-            "A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to \
-             the management service. Zones and other items name an interface by its name, and nobody knows whether \
-             they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.",
-        )
+        .change_help(can_cut_off!())
         .delete_help(
             "This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the \
              management service. scm does not look for zones and other items that still name it. Put a name that \

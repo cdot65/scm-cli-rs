@@ -92,8 +92,8 @@ pub(crate) use file::{
 pub(crate) use item::{has_hidden, is_plain, keep_texts, merge};
 pub(crate) use receipt::{is_same, is_same_or_more};
 pub(crate) use run::{
-    has_mask, hide_in_addresses, hide_suspects, hide_suspects_in_place, is_mask, masked_suspect,
-    refuse_secret_address,
+    has_mask, hide_in_addresses, hide_suspects, hide_suspects_in_place, is_encrypted, is_mask,
+    masked_suspect, refuse_secret_address,
 };
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
 

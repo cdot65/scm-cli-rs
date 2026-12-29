@@ -13,12 +13,18 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::resource::Area;
 use crate::shared::calls::TRIED;
-use crate::shared::settle::{is_untold, refuse_untold};
+use crate::shared::settle::{is_untold, kept_secret, refuse_untold};
 
 /// For profiles whose servers each have a secret.
-const NEEDS_SECRETS: &str = "The servers come from a file, which has the whole list with the secret of each: use \
-                             `replace` or `import`. Each change needs these secrets again, so `update` refuses a \
-                             profile that has a server.";
+const SERVERS_FROM_FILE: &str =
+    "The servers come from a file, which has the whole list: use `replace` or `import`.";
+
+/// The same for `update`, `replace` and `import`.
+const SECRETS_OF_SERVERS: &str = concat!(
+    kept_secret!(),
+    " A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its \
+     secret, or null where there is none."
+);
 
 pub(crate) fn area() -> Area {
     Area::new("identity", "Profiles for how users sign in")

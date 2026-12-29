@@ -22,6 +22,7 @@ mod ike_gateways;
 mod incidents;
 mod insights;
 mod jobs;
+mod kept_secrets;
 mod labels;
 mod log_forwarding_profiles;
 mod mobile_agent;

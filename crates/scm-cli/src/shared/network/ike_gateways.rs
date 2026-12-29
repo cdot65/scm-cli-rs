@@ -4,7 +4,7 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{TRIED, changing_calls, reading_calls, with_cause};
-use crate::shared::settle::{is_untold, refuse_untold, settle_choice};
+use crate::shared::settle::{is_untold, kept_secret, refuse_untold, settle_choice};
 use crate::tenant::Service;
 
 macro_rules! not_checked {
@@ -47,7 +47,7 @@ pub(super) fn ike_gateways() -> Resource<IkeGatewayClient> {
     .fields([
         Field::secret(
             "pre-shared-key",
-            WhenUnchanged::Refuse,
+            WhenUnchanged::SendBackEncrypted(&["/peer_address"]),
             "the pre-shared key",
         )
         .at("/authentication/pre_shared_key/key")
@@ -162,7 +162,7 @@ pub(super) fn ike_gateways() -> Resource<IkeGatewayClient> {
     .untyped("/protocol/ikev2/pq_ppk")
     .untyped("/protocol/ikev2/pq_kem")
     .untyped("/protocol/ikev2/ikev2_fragment")
-    // Nobody knows in which form the service sends a key, so none is ever sent back.
+    // Nobody knows in which form the service sends one, so none is ever sent back.
     .secret_at(QUANTUM_KEY, WhenUnchanged::Refuse)
     .untyped(QUANTUM_KEY)
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
@@ -173,10 +173,14 @@ pub(super) fn ike_gateways() -> Resource<IkeGatewayClient> {
          too. ",
         not_checked!()
     ))
-    .change_help(not_checked!())
+    .change_help(concat!(
+        kept_secret!(),
+        " That is only so for the pre-shared key, and with another address of the other side a change needs it again \
+         too. ",
+        not_checked!()
+    ))
     .update_note(
-        "Each change needs the pre-shared key again, with `--pre-shared-key-stdin` or `--pre-shared-key-file`, unless \
-         the gateway has a certificate. A gateway with post-quantum keys needs them all again too, so `update` refuses \
+        "Each change of a gateway with post-quantum keys needs all of these again, so `update` refuses \
          it: use `replace` or `import` with a file that has them. The certificate, a dynamic peer and dead peer \
          detection also come from a file. A key takes the place of the certificate and of everything about it.",
     )
@@ -218,10 +222,10 @@ fn is_no_secret(_: &Value, name: &str) -> bool {
     )
 }
 
-fn settle(before: &mut Value, _: &mut Value, given: &Value) -> Result<(), Error> {
-    let shared = &given["authentication"]["pre_shared_key"];
-    // Unlike other secrets, it cannot be null: the gateway signs in with it.
-    if shared.is_object() && shared["key"].is_null() {
+fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
+    let shared = |item: &Value| item["authentication"]["pre_shared_key"].clone();
+    // Unlike other secrets, it cannot be null: the gateway signs in with it. What it has can be in `after` alone.
+    if shared(given).is_object() && shared(after)["key"].is_null() {
         return Err(Error::Operational(
             "`authentication.pre_shared_key.key` is required".into(),
         ));

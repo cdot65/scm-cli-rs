@@ -634,10 +634,8 @@ fn help_says_what_was_tried() {
         (" auth-profiles", tried),
         (" kerberos-profiles list", tried),
         (" saml-profiles", tried),
-        (
-            " ldap-profiles",
-            "gave the bind password back as another text",
-        ),
+        (" ldap-profiles", tried),
+        (" ldap-profiles update", "sends back the encrypted text"),
         (" radius-profiles", tried),
         (" tacacs-profiles", tried),
     ] {

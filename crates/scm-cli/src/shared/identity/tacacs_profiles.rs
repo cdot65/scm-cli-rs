@@ -1,7 +1,7 @@
 use scm_sdk::strata::identity::TacacsServerProfileClient;
 use serde_json::Value;
 
-use super::{NEEDS_SECRETS, is_no_secret, refuse_new_without_secrets};
+use super::{SECRETS_OF_SERVERS, SERVERS_FROM_FILE, is_no_secret, refuse_new_without_secrets};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
@@ -38,11 +38,15 @@ pub(super) fn tacacs_profiles() -> Resource<TacacsServerProfileClient> {
             "Whether one connection is used for everything",
         ),
     ])
-    .secret_at("/server/*/secret", WhenUnchanged::Refuse)
+    .secret_at(
+        "/server/*/secret",
+        WhenUnchanged::SendBackEncrypted(&["/address", "/port"]),
+    )
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
     .settle(settle)
     .help_note(TRIED)
-    .update_note(NEEDS_SECRETS);
+    .update_note(SERVERS_FROM_FILE)
+    .change_help(SECRETS_OF_SERVERS);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 

@@ -3,7 +3,7 @@ use scm_sdk::strata::network::BgpAuthProfileClient;
 use super::is_no_secret;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
-use crate::shared::settle::{is_untold, refuse_untold};
+use crate::shared::settle::{is_untold, kept_secret, refuse_untold};
 use crate::tenant::Service;
 
 pub(in crate::firewalls) fn bgp_auth_profiles() -> Resource<BgpAuthProfileClient> {
@@ -17,10 +17,9 @@ pub(in crate::firewalls) fn bgp_auth_profiles() -> Resource<BgpAuthProfileClient
         Service::Strata,
         BgpAuthProfileClient::new,
     )
-    // Nobody knows in which form the service sends it, so it is never sent back.
     .fields([Field::secret(
         "secret",
-        WhenUnchanged::Refuse,
+        WhenUnchanged::SendBackEncrypted(&[]),
         "the secret that both sides have",
     )])
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
@@ -34,8 +33,9 @@ pub(in crate::firewalls) fn bgp_auth_profiles() -> Resource<BgpAuthProfileClient
         "It needs `--secret-stdin` or `--secret-file`. A profile without a secret comes from a file with null for it.",
     )
     .update_note(
-        "Each change needs the secret again. If there is none, use `import` with a file that has null for it.",
+        "If there is no secret, a change needs a file that has null for it: use `import`.",
     )
+    .change_help(kept_secret!())
     .help_note(TRIED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

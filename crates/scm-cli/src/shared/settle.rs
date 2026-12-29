@@ -4,6 +4,18 @@ use serde_json::Value;
 
 use crate::error::Error;
 
+/// The help of each change of an item with a secret that goes back encrypted
+/// ([`WhenUnchanged::SendBackEncrypted`](crate::resource::WhenUnchanged::SendBackEncrypted)), for a note that goes on
+/// with `concat!`.
+macro_rules! kept_secret {
+    () => {
+        "If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins \
+         with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after \
+         a push. If the service shows anything else, the change needs the secret again."
+    };
+}
+pub(crate) use kept_secret;
+
 /// Whether `holder` leaves the secret `name` out. Null says that there is none.
 pub(crate) fn is_untold(holder: &Value, name: &str) -> bool {
     holder.get(name).is_none_or(|secret| secret == "")

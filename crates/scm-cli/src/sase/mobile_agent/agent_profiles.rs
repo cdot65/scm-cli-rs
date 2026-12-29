@@ -13,7 +13,7 @@ use crate::error::Error;
 use crate::resource::{Failure, Field, Identity, Names, Resource, WhenUnchanged, is_same};
 use crate::sase::{check_named, named};
 use crate::shared::calls::{PAGE, page};
-use crate::shared::settle::{is_untold, refuse_untold};
+use crate::shared::settle::{is_untold, kept_secret, refuse_untold};
 use crate::tenant::Service;
 
 const PATH: &str = "/config/mobile-agent/v1/agent-profiles";
@@ -69,10 +69,10 @@ pub(super) fn agent_profiles() -> Resource<Clients> {
     .update_note(
         "What has no flag comes from a file: use `replace` or `import`.",
     )
-    .change_help(
-        "Each change needs every secret again that the profile has in `agent_ui`, the passcode and the uninstall \
-         password, or null in a file to remove it. If it has one, `replace` refuses a file without `agent_ui`: null \
-         for it takes out all of them.\n\n\
+    .change_help(concat!(
+        kept_secret!(),
+        " That is so for the passcode and the uninstall password in `agent_ui`, and null in a file removes one. If the \
+         profile has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.\n\n\
          An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: \
          `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.\n\n\
          With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although \
@@ -85,7 +85,7 @@ pub(super) fn agent_profiles() -> Resource<Clients> {
          refused a profile with timeouts for the override in `agent_ui`.\n\n\
          It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the \
          profiles counts, and no command can change it.",
-    )
+    ))
     .delete_help("It decides how the agent of its mobile users signs in and connects.")
     .prepare(check_named::<AgentProfilesUpdateModel>);
     by_name(with_calls(resource))
@@ -102,7 +102,7 @@ fn fields() -> Vec<Field> {
     let in_file = |name, at| Field::only_in_file(name).at(at).only_if_there();
     let lifetime = |name, at| in_file(name, at).one_of("lifetime");
     let secret = |flag, at, help| {
-        Field::secret(flag, WhenUnchanged::Refuse, help)
+        Field::secret(flag, WhenUnchanged::SendBackEncrypted(&[]), help)
             .at(at)
             .only_if_there()
     };

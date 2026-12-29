@@ -1,12 +1,12 @@
 use scm_sdk::strata::network::EthernetInterfaceClient;
 use serde_json::Value;
 
-use super::interfaces::comment;
+use super::interfaces::{can_cut_off, comment};
 use super::layers::{self, with_layers};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{changing_calls, reading_calls, with_cause};
-use crate::shared::settle::is_untold;
+use crate::shared::settle::{is_untold, kept_secret};
 use crate::tenant::Service;
 
 /// What the SDK insists on (scm-sdk-rs 0.13.0), and the service may leave out.
@@ -63,7 +63,7 @@ pub(super) fn ethernet_interfaces() -> Resource<EthernetInterfaceClient> {
             .only_in_json(),
         Field::secret(
             "pppoe-password",
-            WhenUnchanged::Refuse,
+            WhenUnchanged::SendBackEncrypted(&[]),
             "the password for PPPoE",
         )
         .at("/layer3/pppoe/password")
@@ -87,7 +87,7 @@ pub(super) fn ethernet_interfaces() -> Resource<EthernetInterfaceClient> {
     .untyped("/aggregate_group");
     let kinds = [in_file("tap"), in_file("aggregate-group")];
     let resource = with_layers(resource, kinds, [in_file("pppoe").heading("PPPoE")])
-        // Nobody knows in which form the service sends the password, so it is never sent back.
+        // Nobody knows what else the service can have there.
         .secret_unless("/layer3/pppoe/**", WhenUnchanged::Refuse, is_no_secret)
         .settle(settle)
         .create_note(
@@ -97,12 +97,17 @@ pub(super) fn ethernet_interfaces() -> Resource<EthernetInterfaceClient> {
              begins with `$` in single quotes, as in `--name '$lan'`.",
         )
         .update_note(
-            "Each change of an interface with PPPoE needs the PPPoE password again, with `--pppoe-password-stdin` or \
-             `--pppoe-password-file`. The flags for PPPoE take the place of the addresses or DHCP. These, ARP entries, \
+            "The flags for PPPoE take the place of the addresses or DHCP. These, ARP entries, \
              dynamic DNS and what else has no flag come from a file, which has each whole list: use `replace` or \
              `import`. So does another layer: a flag for the layer that the interface does not have is refused. \
              `update` also refuses an interface with dynamic DNS, because each change needs its secret again.",
-        );
+        )
+        .change_help(concat!(
+            can_cut_off!(),
+            "\n\n",
+            kept_secret!(),
+            " That is only so for the PPPoE password."
+        ));
     let resource = reading_calls!(resource, ContainerKind::ALL, cause: CAUSE);
     let resource = resource.get_checked(async |client, id| {
         let read = client.get(&id, None).await;

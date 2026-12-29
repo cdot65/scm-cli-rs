@@ -671,7 +671,7 @@ fn help_says_what_was_tried_and_what_a_change_needs() {
         words.split_whitespace().collect::<Vec<_>>().join(" ")
     };
     assert!(help("").contains("every command here worked with one real tenant"));
-    assert!(help("update").contains("needs the pre-shared key again"));
+    assert!(help("update").contains("sends back the encrypted text"));
     for verb in ["create", "update", "replace", "import"] {
         let help = help(verb);
         let says = "scm does not check whether they are there";

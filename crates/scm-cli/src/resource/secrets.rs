@@ -52,6 +52,15 @@ impl<'a> Rule<'a> {
         self.is_public.is_some() || self.is_public_text.is_some()
     }
 
+    /// Whether the user has to give such a secret again, unless the service shows what can go back.
+    pub(super) fn must_be_told(&self) -> bool {
+        self.when_unchanged == WhenUnchanged::Refuse || self.sends_back_encrypted()
+    }
+
+    pub(super) fn sends_back_encrypted(&self) -> bool {
+        matches!(self.when_unchanged, WhenUnchanged::SendBackEncrypted(_))
+    }
+
     /// Whether only the description can tell if a change loses such a secret.
     pub(super) fn leaves_losses_to_description(&self) -> bool {
         self.is_public_text.is_some()

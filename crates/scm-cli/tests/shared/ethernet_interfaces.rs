@@ -683,10 +683,7 @@ fn help_says_what_a_change_can_cut_off_and_what_comes_from_a_file() {
         assert!(help(resource, "create").contains("come only from a file"));
     }
     let update = help(ETHERNET, "update");
-    assert!(
-        update.contains("needs the PPPoE password again"),
-        "{update}"
-    );
+    assert!(update.contains("sends back the encrypted text"), "{update}");
     for resource in [ETHERNET, AGGREGATE, DHCP] {
         assert!(help(resource, "").contains(TRIED), "{resource}");
     }

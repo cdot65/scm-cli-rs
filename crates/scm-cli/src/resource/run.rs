@@ -701,6 +701,7 @@ impl<'a> Call<'a> {
             None => {
                 let item = self.typed_fields(true)?;
                 self.check(&item, Needs::Everything)?;
+                self.refuse_encrypted(&item)?;
                 item
             }
         };
@@ -1149,6 +1150,7 @@ impl<'a> Call<'a> {
             ));
         }
         self.check(&changes, Needs::Nothing)?;
+        self.refuse_encrypted(&changes)?;
         self.refuse_blank(&changes, &Value::Null)?;
         Ok(changes)
     }
@@ -2747,6 +2749,7 @@ impl<'a> Call<'a> {
         }
         item::merge(&mut result, changes);
         self.settle_kinds(current, &mut result, changes)?;
+        self.keep_encrypted(current, &mut result, changes)?;
         for field in self.spec.fields.iter().filter(|field| field.required) {
             let is_missing = match field.object {
                 // The file may have only another part of the object, which was enough if the item had this one.
@@ -2993,6 +2996,7 @@ impl<'a> Call<'a> {
             }
         }
         self.settle_kinds(current, &mut result, definition)?;
+        self.keep_encrypted(current, &mut result, definition)?;
         if let Some(settle) = self.spec.settle {
             settle(&mut current.clone(), &mut result, definition)?;
         }
@@ -3348,6 +3352,68 @@ impl<'a> Call<'a> {
             .count()
     }
 
+    /// Puts the encrypted secrets that `current` has into `result` where `given` says nothing of them. See
+    /// [`WhenUnchanged::SendBackEncrypted`]. What is left out is asked for later, as any other secret.
+    fn keep_encrypted(
+        &self,
+        current: &Value,
+        result: &mut Value,
+        given: &Value,
+    ) -> Result<(), Error> {
+        for rule in self.secrets() {
+            let WhenUnchanged::SendBackEncrypted(goes_to) = rule.when_unchanged else {
+                continue;
+            };
+            let (holders, key) = rule.pointer.rsplit_once('/').unwrap_or_default();
+            for holder in item::find(result, holders) {
+                let pointer = format!("{holder}/{key}");
+                if !result.pointer(&holder).is_some_and(Value::is_object)
+                    || given.pointer(&pointer).is_some()
+                    || self.gave_way(&pointer, result)
+                {
+                    continue;
+                }
+                let Some((before, after, rest)) = same_entry(current, result, &pointer) else {
+                    continue;
+                };
+                let stored = before.pointer(rest).and_then(Value::as_str);
+                let Some(stored) = stored.filter(|stored| is_encrypted(stored)) else {
+                    continue;
+                };
+                if goes_to.iter().any(|to| has_new(before, after, to)) {
+                    return Err(Error::Operational(format!(
+                        "this change has another address, port or protocol than `{}` was given for, and scm sends no stored \
+                         secret there; {}",
+                        spell(rule.pointer),
+                        self.how_to_give(rule.pointer)
+                    )));
+                }
+                let stored = stored.into();
+                if let Some(Value::Object(fields)) = result.pointer_mut(&holder) {
+                    fields.insert(item::unescape(key), stored);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Fails if the user gives the encrypted form of a secret: nobody knows whether another item takes it for the same
+    /// secret, and what this one has goes back without it.
+    fn refuse_encrypted(&self, given: &Value) -> Result<(), Error> {
+        let rules = self.secrets().filter(|rule| rule.sends_back_encrypted());
+        for pointer in rules.flat_map(|rule| rule.find(given)) {
+            let texts = given.pointer(&pointer).map(item::texts);
+            if texts.is_some_and(|texts| texts.iter().any(|text| is_encrypted(text))) {
+                return Err(Error::Operational(format!(
+                    "`{}` begins with `{ENCRYPTED}`, as the service shows a secret that it has encrypted; give the \
+                     secret itself, or leave it out to keep the one that the item has",
+                    spell(&item::pattern(given, &pointer))
+                )));
+            }
+        }
+        Ok(())
+    }
+
     /// Where `body` loses a secret of `rule`, as [`loses_secret`] says. Below `**`, that is looked at for each name
     /// apart, because what is in a list can be at another place in it now.
     fn lost_secret(
@@ -3379,8 +3445,7 @@ impl<'a> Call<'a> {
         if !rule.pointer.ends_with("/**") {
             // An export has an empty text where the service shows one in place of a secret, and that is no word on it.
             // A header can be empty.
-            let must_be_told =
-                rule.when_unchanged == WhenUnchanged::Refuse && !rule.has_free_names();
+            let must_be_told = rule.must_be_told() && !rule.has_free_names();
             let mut sent = rule.find(body).into_iter();
             let is_empty = sent.any(|pointer| body.pointer(&pointer) == Some(&"".into()));
             let is_lost = must_be_told && is_empty || is_lost(rule.pointer);
@@ -3388,7 +3453,15 @@ impl<'a> Call<'a> {
         }
         let mut patterns = BTreeSet::new();
         for item in [current, body] {
+            // These have a rule of their own.
+            let kept = self.secrets().filter(|rule| rule.sends_back_encrypted());
+            let kept: Vec<String> = kept
+                .flat_map(|rule| item::find(item, rule.pointer))
+                .collect();
             for pointer in rule.find(item) {
+                if kept.contains(&pointer) {
+                    continue;
+                }
                 let pattern = item::pattern(item, &pointer);
                 // What is in a list can also lack the object that had the secret.
                 let first = pattern.find("/*/").map_or(pattern.len(), |list| list + 3);
@@ -3603,9 +3676,18 @@ impl<'a> Call<'a> {
     }
 
     fn needs_secret(&self, pattern: &str) -> Error {
+        Error::Operational(format!(
+            "this change would lose `{}`, a secret that the service does not give back or that the \
+             file leaves out; {}",
+            spell(pattern),
+            self.how_to_give(pattern)
+        ))
+    }
+
+    fn how_to_give(&self, pattern: &str) -> String {
         let offers = self.api.offers();
         let mut fields = self.spec.fields.iter();
-        let how = match fields.find(|field| field.pointer == pattern) {
+        match fields.find(|field| field.pointer == pattern) {
             Some(field) => format!(
                 "give it again with `--{}` or `--{}`, or in the file",
                 field.stdin_flag(),
@@ -3630,12 +3712,7 @@ impl<'a> Call<'a> {
                     format!("use {with} with a file that has it, or has null where there is none")
                 }
             }
-        };
-        Error::Operational(format!(
-            "this change would lose `{}`, a secret that the service does not give back or that the \
-             file leaves out; {how}",
-            spell(pattern)
-        ))
+        }
     }
 
     /// Says so if the answer to `command` has a secret that the service made itself, because nothing
@@ -3846,6 +3923,7 @@ impl<'a> Call<'a> {
     /// showed in place of a secret, and a name that YAML reads as a number, so that `1.10` is `1.1`.
     pub(super) fn check_file(&self, item: &Value, needs: Needs) -> Result<(), Error> {
         self.check(item, needs)?;
+        self.refuse_encrypted(item)?;
         if let (Some(rulebase), Some(own)) = (self.rulebase(), item.pointer(RULEBASE))
             && !own.is_null()
             && own != rulebase
@@ -4340,7 +4418,11 @@ fn loses_secret(
     let is_untold = |pointer: &str| {
         // The service gives a mask, or this is one that it was not said to give.
         let text = item::text(body, pointer).unwrap_or_default();
-        when_unchanged == WhenUnchanged::Refuse || has_mask(&text)
+        match when_unchanged {
+            // Nobody can give one, so it is the one that the item has.
+            WhenUnchanged::SendBackEncrypted(_) => !is_encrypted(&text),
+            _ => rule.must_be_told() || has_mask(&text),
+        }
     };
     let mut sent = rule.find(body).into_iter();
     if sent.any(|pointer| given.pointer(&pointer).is_none() && is_untold(&pointer)) {
@@ -4379,7 +4461,7 @@ fn loses_secret(
         if is_there || rule.is_public_in(value, key) || (holder.is_empty() && !is_whole) {
             return false;
         }
-        if when_unchanged == WhenUnchanged::Refuse {
+        if rule.must_be_told() {
             return true;
         }
         let Some(entry) = entry_of(body, &holder) else {
@@ -4395,6 +4477,43 @@ fn loses_secret(
             None => !had.is_empty(),
         }
     })
+}
+
+/// `current` and `result`, or what each has in the outermost list on the way to `pointer` in `result` as the entry with
+/// the same name, and the rest of the pointer. Nothing if there is no such entry, or more than one, because a place in a
+/// list says nothing.
+fn same_entry<'a>(
+    current: &'a Value,
+    result: &'a Value,
+    pointer: &'a str,
+) -> Option<(&'a Value, &'a Value, &'a str)> {
+    let Some(entry) = entry_of(result, pointer) else {
+        return Some((current, result, pointer));
+    };
+    let (list, _) = entry.rsplit_once('/')?;
+    let after = result.pointer(entry)?;
+    let name = after.get("name").filter(|name| !name.is_null())?;
+    let only = |item: &'a Value| {
+        let entries = item.pointer(list)?.as_array()?;
+        let mut same = entries.iter().filter(|entry| entry["name"] == *name);
+        same.next().filter(|_| same.next().is_none())
+    };
+    only(result)?;
+    Some((only(current)?, after, &pointer[entry.len()..]))
+}
+
+/// Whether `after` has something at `pattern` that `before` has nowhere there. What is missing counts too.
+fn has_new(before: &Value, after: &Value, pattern: &str) -> bool {
+    let (holders, key) = pattern.rsplit_once('/').unwrap_or_default();
+    let key = format!("/{key}");
+    let all = |item: &Value| -> Vec<Value> {
+        let holders = item::find(item, holders).into_iter();
+        let holders = holders.filter_map(|holder| item.pointer(&holder));
+        let values = holders.map(|holder| holder.pointer(&key).cloned());
+        values.map(Option::unwrap_or_default).collect()
+    };
+    let before = all(before);
+    all(after).iter().any(|value| !before.contains(value))
 }
 
 fn is_container(value: &Value) -> bool {
@@ -4452,6 +4571,14 @@ pub(crate) fn hide_in_addresses(message: &str) -> String {
 pub(crate) fn is_mask(text: &str) -> bool {
     let is_marked = text.to_ascii_lowercase().contains(HIDDEN);
     !text.is_empty() && (is_marked || text.chars().all(|c| "*•".contains(c)))
+}
+
+/// How a secret begins that Strata Cloud Manager has encrypted.
+const ENCRYPTED: &str = "-AQ==";
+
+/// Whether the service shows this in place of a secret that it has encrypted.
+pub(crate) fn is_encrypted(text: &str) -> bool {
+    text.starts_with(ENCRYPTED) && !has_mask(text)
 }
 
 /// Whether a part of `text` is masked, as in `sk-****1234`. Such a text is never sent back.

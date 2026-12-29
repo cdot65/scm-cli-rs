@@ -536,7 +536,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service gave the bind password back as another text, which is encrypted.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls identity ldap-profiles`, `scm sase identity ldap-profiles`.
 The folder decides what it touches, not the domain.
@@ -564,7 +564,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service gave the bind password back as another text, which is encrypted.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls identity ldap-profiles list`, `scm sase identity ldap-profiles list`.
 The folder decides what it touches, not the domain.
@@ -669,7 +669,9 @@ Options:
   -h, --help
           Print help
 
-The servers come from a file, which has the whole list: use `replace` or `import`. Each change needs the bind password again. If there is none, use `import` with a file that has null for it.
+The servers come from a file, which has the whole list: use `replace` or `import`. If there is no bind password, a change needs a file that has null for it.
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too.
 
 The same command: `scm firewalls identity ldap-profiles update`, `scm sase identity ldap-profiles update`.
 The folder decides what it touches, not the domain.
@@ -696,6 +698,8 @@ Options:
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too.
 
 The same command: `scm firewalls identity ldap-profiles replace`, `scm sase identity ldap-profiles replace`.
 The folder decides what it touches, not the domain.
@@ -774,6 +778,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too.
 
 The same command: `scm firewalls identity ldap-profiles import`, `scm sase identity ldap-profiles import`.
 The folder decides what it touches, not the domain.
@@ -908,7 +914,9 @@ Options:
       --retries <N>         How often a server is tried again, from 1 to 5
   -h, --help                Print help
 
-The servers come from a file, which has the whole list with the secret of each: use `replace` or `import`. Each change needs these secrets again, so `update` refuses a profile that has a server.
+The servers come from a file, which has the whole list: use `replace` or `import`.
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its secret, or null where there is none.
 
 The same command: `scm firewalls identity radius-profiles update`, `scm sase identity radius-profiles update`.
 The folder decides what it touches, not the domain.
@@ -935,6 +943,8 @@ Options:
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its secret, or null where there is none.
 
 The same command: `scm firewalls identity radius-profiles replace`, `scm sase identity radius-profiles replace`.
 The folder decides what it touches, not the domain.
@@ -1013,6 +1023,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its secret, or null where there is none.
 
 The same command: `scm firewalls identity radius-profiles import`, `scm sase identity radius-profiles import`.
 The folder decides what it touches, not the domain.
@@ -1450,7 +1462,9 @@ Options:
   -h, --help
           Print help
 
-The servers come from a file, which has the whole list with the secret of each: use `replace` or `import`. Each change needs these secrets again, so `update` refuses a profile that has a server.
+The servers come from a file, which has the whole list: use `replace` or `import`.
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its secret, or null where there is none.
 
 The same command: `scm firewalls identity tacacs-profiles update`, `scm sase identity tacacs-profiles update`.
 The folder decides what it touches, not the domain.
@@ -1477,6 +1491,8 @@ Options:
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its secret, or null where there is none.
 
 The same command: `scm firewalls identity tacacs-profiles replace`, `scm sase identity tacacs-profiles replace`.
 The folder decides what it touches, not the domain.
@@ -1555,6 +1571,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its secret, or null where there is none.
 
 The same command: `scm firewalls identity tacacs-profiles import`, `scm sase identity tacacs-profiles import`.
 The folder decides what it touches, not the domain.

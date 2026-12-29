@@ -5,7 +5,7 @@ use super::is_no_secret;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
-use crate::shared::settle::{is_untold, refuse_untold};
+use crate::shared::settle::{is_untold, kept_secret, refuse_untold};
 use crate::tenant::Service;
 
 pub(in crate::firewalls) fn ospf_auth_profiles() -> Resource<OspfAuthProfileClient> {
@@ -19,11 +19,10 @@ pub(in crate::firewalls) fn ospf_auth_profiles() -> Resource<OspfAuthProfileClie
         Service::Strata,
         OspfAuthProfileClient::new,
     )
-    // Nobody knows in which form the service sends them, so they are never sent back.
     .fields([
         Field::secret(
             "password",
-            WhenUnchanged::Refuse,
+            WhenUnchanged::SendBackEncrypted(&[]),
             "the password that both sides have",
         )
         .one_of("kind")
@@ -33,7 +32,7 @@ pub(in crate::firewalls) fn ospf_auth_profiles() -> Resource<OspfAuthProfileClie
             .one_of("kind")
             .only_if_there(),
     ])
-    .secret_at("/md5/*/key", WhenUnchanged::Refuse)
+    .secret_at("/md5/*/key", WhenUnchanged::SendBackEncrypted(&[]))
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
     .settle(settle)
     .create_note(
@@ -41,9 +40,13 @@ pub(in crate::firewalls) fn ospf_auth_profiles() -> Resource<OspfAuthProfileClie
          a file with null for the password.",
     )
     .update_note(
-        "Each change needs the password again. A password takes the place of all MD5 keys. Those come from a file, \
-         which has the whole list with every key: use `replace` or `import`.",
+        "A password takes the place of all MD5 keys. Those come from a file, which has the whole list: use `replace` \
+         or `import`.",
     )
+    .change_help(concat!(
+        kept_secret!(),
+        " An MD5 key in a file goes by its `name`, and a new one needs its `key`."
+    ))
     .help_note(TRIED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

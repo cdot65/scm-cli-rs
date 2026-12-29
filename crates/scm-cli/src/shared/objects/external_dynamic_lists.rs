@@ -3,9 +3,12 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::redact;
-use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
+use crate::resource::{
+    ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged, is_encrypted,
+};
 use crate::shared::calls::{changing_calls, reading_calls};
 use crate::shared::keep_only_given;
+use crate::shared::settle::kept_secret;
 use crate::tenant::Service;
 
 /// The kinds that `scm` reads from a server of the customer, at an interval.
@@ -41,8 +44,10 @@ pub(super) fn external_dynamic_lists() -> Resource<ExternalDynamicListsClient> {
         only_shown("override-loc"),
         only_shown("override-type"),
     ])
-    // Nobody knows what the service shows in its place.
-    .secret_at("/type/*/auth/password", WhenUnchanged::Refuse)
+    .secret_at(
+        "/type/*/auth/password",
+        WhenUnchanged::SendBackEncrypted(&["/type/*/url"]),
+    )
     .address_at("/type/*/url")
     // It goes back only to where it came from: it is the address.
     .secret_unless("/type/*/url", WhenUnchanged::SendBack, |settings, name| {
@@ -55,14 +60,15 @@ pub(super) fn external_dynamic_lists() -> Resource<ExternalDynamicListsClient> {
          beside its `auth`.",
     )
     .update_note(
-        "Everything else comes from a file: use `replace` or `import`. If the list has a password, `update` is \
-         refused, and the file needs the password for every change, or null for `auth` if the list is to sign in no \
-         more.",
+        "Everything else comes from a file: use `replace` or `import`.",
     )
-    .change_help(
+    .change_help(concat!(
+        kept_secret!(),
+        " A file with another `url` or another kind needs the password too. Null for `auth` says that the list is to \
+         sign in no more, and a file for `replace` without `auth` is refused.\n\n",
         "If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in \
          the file can lose it.",
-    );
+    ));
     changing_calls!(reading_calls!(resource, ContainerKind::ALL))
 }
 
@@ -84,7 +90,7 @@ fn settle(current: &mut Value, result: &mut Value, given: &Value) -> Result<(), 
                 .into(),
         ));
     }
-    refuse_lost_password(current, given)?;
+    refuse_lost_password(current, result, given)?;
     for kind in WITH_INTERVAL {
         let settings = &result["type"][kind];
         let intervals = settings["recurring"].as_object();
@@ -99,11 +105,16 @@ fn settle(current: &mut Value, result: &mut Value, given: &Value) -> Result<(), 
 }
 
 /// Also for another kind: the file then has to say in its settings how the list signs in, or null for the old kind.
-fn refuse_lost_password(current: &Value, given: &Value) -> Result<(), Error> {
+fn refuse_lost_password(current: &Value, result: &Value, given: &Value) -> Result<(), Error> {
     let mut kinds = current["type"].as_object().into_iter().flatten();
     let Some((old, _)) = kinds.find(|(_, settings)| !settings["auth"].is_null()) else {
         return Ok(());
     };
+    // The one that this list has goes back only in its encrypted form.
+    let kept = result["type"][old]["auth"]["password"].as_str();
+    if kept.is_some_and(is_encrypted) {
+        return Ok(());
+    }
     let given = &given["type"];
     let is_said = |settings: &Value| {
         settings.get("auth").is_some_and(Value::is_null) || settings["auth"]["password"].is_string()

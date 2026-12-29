@@ -2397,7 +2397,7 @@ Options:
 
 What has no flag comes from a file: use `replace` or `import`.
 
-Each change needs every secret again that the profile has in `agent_ui`, the passcode and the uninstall password, or null in a file to remove it. If it has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is so for the passcode and the uninstall password in `agent_ui`, and null in a file removes one. If the profile has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
 
 An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
 
@@ -2425,7 +2425,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Each change needs every secret again that the profile has in `agent_ui`, the passcode and the uninstall password, or null in a file to remove it. If it has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is so for the passcode and the uninstall password in `agent_ui`, and null in a file removes one. If the profile has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
 
 An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
 
@@ -2494,7 +2494,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Each change needs every secret again that the profile has in `agent_ui`, the passcode and the uninstall password, or null in a file to remove it. If it has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is so for the passcode and the uninstall password in `agent_ui`, and null in a file removes one. If the profile has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
 
 An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
 

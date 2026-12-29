@@ -1,6 +1,6 @@
 use scm_sdk::strata::identity::RadiusServerProfileClient;
 
-use super::{NEEDS_SECRETS, is_no_secret, refuse_new_without_secrets};
+use super::{SECRETS_OF_SERVERS, SERVERS_FROM_FILE, is_no_secret, refuse_new_without_secrets};
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
 use crate::tenant::Service;
@@ -43,10 +43,14 @@ pub(super) fn radius_profiles() -> Resource<RadiusServerProfileClient> {
         .at("/timeout"),
         Field::integer("retries", "How often a server is tried again, from 1 to 5"),
     ])
-    .secret_at("/server/*/secret", WhenUnchanged::Refuse)
+    .secret_at(
+        "/server/*/secret",
+        WhenUnchanged::SendBackEncrypted(&["/ip_address", "/port"]),
+    )
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
     .settle(|before, _, given| refuse_new_without_secrets(before, given))
     .help_note(TRIED)
-    .update_note(NEEDS_SECRETS);
+    .update_note(SERVERS_FROM_FILE)
+    .change_help(SECRETS_OF_SERVERS);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

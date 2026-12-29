@@ -4,8 +4,8 @@ use serde_json::Value;
 use super::is_no_secret;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NO_ID, changing_calls, reading_calls, tried};
-use crate::shared::settle::{is_untold, refuse_untold, settle_choice};
+use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
+use crate::shared::settle::{is_untold, kept_secret, refuse_untold, settle_choice};
 use crate::tenant::Service;
 
 const TYPES: &[&str] = &["active-directory", "e-directory", "sun", "other"];
@@ -32,7 +32,8 @@ pub(super) fn ldap_profiles() -> Resource<LdapServerProfileClient> {
         Field::text("bind-dn", "The DN with which the firewall signs in").heading("Bind DN"),
         Field::secret(
             "bind-password",
-            WhenUnchanged::Refuse,
+            // It is for every server, so a new one stops it too.
+            WhenUnchanged::SendBackEncrypted(&["/server/*/address", "/server/*/port"]),
             "the password for the bind DN",
         ),
         Field::text(
@@ -57,14 +58,15 @@ pub(super) fn ldap_profiles() -> Resource<LdapServerProfileClient> {
     ])
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
     .settle(settle)
-    .help_note(concat!(
-        tried!(),
-        " The service gave the bind password back as another text, which is encrypted."
-    ))
+    .help_note(TRIED)
     .update_note(
-        "The servers come from a file, which has the whole list: use `replace` or `import`. Each change needs the \
-         bind password again. If there is none, use `import` with a file that has null for it.",
-    );
+        "The servers come from a file, which has the whole list: use `replace` or `import`. If there is no bind \
+         password, a change needs a file that has null for it.",
+    )
+    .change_help(concat!(
+        kept_secret!(),
+        " The bind password goes to every server, so a file with a new address or port for one needs it too."
+    ));
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 

@@ -3,9 +3,11 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::redact;
-use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
+use crate::resource::{
+    ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged, is_encrypted,
+};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
-use crate::shared::settle::refuse_untold;
+use crate::shared::settle::{kept_secret, refuse_untold};
 use crate::tenant::Service;
 
 /// `description`, and `username` and `password` of a server, have no flag: the SDK knows them, and the vendor's
@@ -35,25 +37,29 @@ pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
         let address = server[name].as_str();
         !address.is_some_and(redact::has_key_in_path)
     })
-    // `refuse_lost` asks for one that is not there.
+    // `refuse_lost` asks for one that the service does not show.
     .secret_unless(
         "/server/*/password",
-        WhenUnchanged::Refuse,
+        WhenUnchanged::SendBackEncrypted(&["/address", "/port", "/protocol"]),
         |server, name| server[name].is_null(),
     )
     // Each can have the key of a service that takes logs, and nobody can tell it from the rest.
     .secret_unless("/format/**", WhenUnchanged::Refuse, is_harmless)
     .settle(settle)
     .update_note(
-        "The servers and the formats come from a file: use `replace` or `import`. If the profile has a secret, \
-         `update` is refused, and the file needs every secret for every change. What scm hides counts as one, such \
-         as a payload. Null for one says that it is to go, and null as the `value` of a header or a parameter takes \
+        "The servers and the formats come from a file: use `replace` or `import`. If a format has a secret, `update` is \
+         refused, and the file needs every secret of the formats for every change. What scm hides there counts as one, \
+         such as a payload. Null for one says that it is to go, and null as the `value` of a header or a parameter takes \
          out the whole entry.",
     )
-    .change_help(
+    .change_help(concat!(
+        kept_secret!(),
+        " That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and \
+         one with another address, port or protocol, needs its password, or null where there is none. So does each \
+         server without one if another signs in.\n\n",
         "If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change \
          without them in the file can lose them.",
-    );
+    ));
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 
@@ -124,7 +130,12 @@ fn refuse_lost(current: &Value, result: &Value, given: &Value) -> Result<(), Err
     let signs_in =
         servers.any(|server| !(server["username"].is_null() && server["password"].is_null()));
     let count = result["server"].as_array().map_or(0, Vec::len);
-    if signs_in && (0..count).any(|index| given["server"][index].get("password").is_none()) {
+    // What the profile has goes back only in its encrypted form.
+    let is_untold = |index: usize| {
+        let sent = result["server"][index]["password"].as_str();
+        given["server"][index].get("password").is_none() && !sent.is_some_and(is_encrypted)
+    };
+    if signs_in && (0..count).any(is_untold) {
         return lost("server.*.password");
     }
     if let Some(field) = left_out(&current["format"], given.get("format"), "format") {

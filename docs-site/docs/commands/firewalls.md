@@ -209,7 +209,9 @@ Options:
       --secret-file <PATH>  Read the secret that both sides have from this file
   -h, --help                Print help
 
-Each change needs the secret again. If there is none, use `import` with a file that has null for it.
+If there is no secret, a change needs a file that has null for it: use `import`.
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again.
 ```
 
 ## `scm firewalls network bgp-auth-profiles replace`
@@ -233,6 +235,8 @@ Options:
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again.
 ```
 
 ## `scm firewalls network bgp-auth-profiles delete`
@@ -302,6 +306,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again.
 ```
 
 ## `scm firewalls network nat-rules`
@@ -1014,7 +1020,9 @@ Options:
       --password-file <PATH>  Read the password that both sides have from this file
   -h, --help                  Print help
 
-Each change needs the password again. A password takes the place of all MD5 keys. Those come from a file, which has the whole list with every key: use `replace` or `import`.
+A password takes the place of all MD5 keys. Those come from a file, which has the whole list: use `replace` or `import`.
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. An MD5 key in a file goes by its `name`, and a new one needs its `key`.
 ```
 
 ## `scm firewalls network ospf-auth-profiles replace`
@@ -1038,6 +1046,8 @@ Options:
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. An MD5 key in a file goes by its `name`, and a new one needs its `key`.
 ```
 
 ## `scm firewalls network ospf-auth-profiles delete`
@@ -1107,6 +1117,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. An MD5 key in a file goes by its `name`, and a new one needs its `key`.
 ```
 
 ## `scm firewalls network pbf-rules`
@@ -1512,9 +1524,11 @@ Options:
       --management-profile <TEXT>   The name of the interface management profile
   -h, --help                        Print help
 
-Each change of an interface with PPPoE needs the PPPoE password again, with `--pppoe-password-stdin` or `--pppoe-password-file`. The flags for PPPoE take the place of the addresses or DHCP. These, ARP entries, dynamic DNS and what else has no flag come from a file, which has each whole list: use `replace` or `import`. So does another layer: a flag for the layer that the interface does not have is refused. `update` also refuses an interface with dynamic DNS, because each change needs its secret again.
+The flags for PPPoE take the place of the addresses or DHCP. These, ARP entries, dynamic DNS and what else has no flag come from a file, which has each whole list: use `replace` or `import`. So does another layer: a flag for the layer that the interface does not have is refused. `update` also refuses an interface with dynamic DNS, because each change needs its secret again.
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password.
 ```
 
 ## `scm firewalls network ethernet-interfaces replace`
@@ -1540,6 +1554,8 @@ Options:
   -h, --help               Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password.
 ```
 
 ## `scm firewalls network ethernet-interfaces delete`
@@ -1613,6 +1629,8 @@ Options:
   -h, --help               Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password.
 ```
 
 ## `scm firewalls network aggregate-interfaces`

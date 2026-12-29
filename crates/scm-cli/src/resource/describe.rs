@@ -344,6 +344,15 @@ pub enum WhenUnchanged {
     LeaveOut,
     /// The API would lose the secret, so `update` insists on being given it.
     Refuse,
+    /// The API shows the secret as an encrypted text that begins with `-AQ==`, and a live test showed that it takes that
+    /// text back for the same secret. So it goes back if nothing is said of the secret, but only the one that this very
+    /// item has now, and in a list that of the entry with the same `name`. Anything else that the API shows counts as
+    /// for [`Refuse`](Self::Refuse), and nobody can give such a text.
+    ///
+    /// The pointers say where the secret goes, such as `/address`, from the entry of the outermost list that has the
+    /// secret, or else from the item. If something there is new, the secret has to be given again: it could reach
+    /// somebody else's server.
+    SendBackEncrypted(&'static [&'static str]),
 }
 
 impl WorkspaceForm {

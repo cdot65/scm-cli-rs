@@ -420,9 +420,9 @@ Options:
       --fragmentation <BOOLEAN>      Whether large IKE messages are divided [possible values: true, false]
   -h, --help                         Print help
 
-Each change needs the pre-shared key again, with `--pre-shared-key-stdin` or `--pre-shared-key-file`, unless the gateway has a certificate. A gateway with post-quantum keys needs them all again too, so `update` refuses it: use `replace` or `import` with a file that has them. The certificate, a dynamic peer and dead peer detection also come from a file. A key takes the place of the certificate and of everything about it.
+Each change of a gateway with post-quantum keys needs all of these again, so `update` refuses it: use `replace` or `import` with a file that has them. The certificate, a dynamic peer and dead peer detection also come from a file. A key takes the place of the certificate and of everything about it.
 
-A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the pre-shared key, and with another address of the other side a change needs it again too. A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
 
 The same command: `scm firewalls network ike-gateways update`, `scm sase network ike-gateways update`.
 The folder decides what it touches, not the domain.
@@ -450,7 +450,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the pre-shared key, and with another address of the other side a change needs it again too. A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
 
 The same command: `scm firewalls network ike-gateways replace`, `scm sase network ike-gateways replace`.
 The folder decides what it touches, not the domain.
@@ -530,7 +530,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the pre-shared key, and with another address of the other side a change needs it again too. A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
 
 The same command: `scm firewalls network ike-gateways import`, `scm sase network ike-gateways import`.
 The folder decides what it touches, not the domain.

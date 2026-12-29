@@ -160,7 +160,7 @@ fn an_unchanged_export_is_unchanged_unless_it_has_secrets() {
     world.done();
 }
 
-/// The service sends a text of its own for a secret. Nothing of that goes back.
+/// What the service shows in any other form than its encrypted one never goes back.
 #[test]
 fn each_change_needs_both_secrets_again() {
     let mut empty = profile();
@@ -187,6 +187,70 @@ fn each_change_needs_both_secrets_again() {
         assert_eq!(data(&dry)[0]["result"], "would update");
         world.done();
     }
+}
+
+/// The form in which a real service showed both on 2026-12-26, and took them back.
+#[test]
+fn an_encrypted_secret_goes_back_unless_the_file_has_a_word_on_it() {
+    const SHOWN: [(&str, &str); 2] = [
+        ("passcode", "-AQ==petrel/Code+1=="),
+        ("uninstall_password", "-AQ==petrel/Password+2=="),
+    ];
+    let mut there = profile();
+    let mut bare = profile();
+    for (secret, text) in SHOWN {
+        there["agent_ui"][secret] = text.into();
+        bare["agent_ui"].as_object_mut().unwrap().remove(secret);
+    }
+    let changed = |secrets: [Value; 2]| {
+        let mut changed = there.clone();
+        changed["os"] = json!(["Mac"]);
+        let [code, password] = secrets;
+        changed["agent_ui"]["passcode"] = code;
+        changed["agent_ui"]["uninstall_password"] = password;
+        changed
+    };
+    let kept = SHOWN.map(|(_, text)| json!(text));
+    let mut file = bare.clone();
+    file["os"] = json!(["Mac"]);
+    let mut new_code = file.clone();
+    new_code["agent_ui"]["passcode"] = CODE.into();
+    let mut no_code = file.clone();
+    no_code["agent_ui"]["passcode"] = Value::Null;
+    let replace = "replace staff --file -";
+    let import = "import --file -";
+    for (words, stdin, body) in [
+        ("update staff --os Mac", Value::Null, changed(kept.clone())),
+        (replace, file.clone(), changed(kept.clone())),
+        (import, file, changed(kept.clone())),
+        (import, new_code, changed([CODE.into(), kept[1].clone()])),
+        (replace, no_code, changed([Value::Null, kept[1].clone()])),
+    ] {
+        let world = done(World::new(1));
+        find(&world, &there);
+        world.expect(put(&body), alone(&body));
+        find(&world, &body);
+        let run = run(&world, words, &stdin.to_string());
+        assert_eq!(run.code(), Some(0), "{words}: {}", run.stderr_text());
+        let shown = format!("{}{}", run.stdout_text(), run.stderr_text());
+        assert!(!shown.contains("petrel"), "{shown}");
+        world.done();
+    }
+
+    let world = done(World::new(2));
+    find(&world, &there);
+    let same = run(&world, import, &bare.to_string());
+    assert_eq!(data(&same)[0]["result"], "unchanged");
+    // Without `agent_ui` the file says nothing of what else goes.
+    find(&world, &there);
+    let error = failure(&run(&world, replace, "{\"os\": [\"Mac\"]}"), 1);
+    assert!(error.contains("`agent_ui.passcode`"), "{error}");
+    let error = failure(&run(&world, import, &there.to_string()), 1);
+    assert!(
+        error.contains("`agent_ui.passcode` begins with `-AQ==`"),
+        "{error}"
+    );
+    world.done();
 }
 
 /// The service gives every profile a welcome page in `agent_ui`, and shows no secret there because it has none.
