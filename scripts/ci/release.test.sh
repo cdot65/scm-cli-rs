@@ -118,7 +118,7 @@ case "$method $argument" in
         touch "$STATE/assets"
         jq -s --argjson draft "$draft" '{draft: $draft, assets: .}' "$STATE/assets" | answer 200
         ;;
-    "GET https://git.cdot.io/cdot.io/scm-cli-rs/releases/download/v0.1.0/"*)
+    "GET https://git.cdot.io/cdot.io/scm-cli-rs/releases/download/v$FAKE_VERSION/"*)
         answer 200 < "$STATE/files/${argument##*/}"
         ;;
     "POST "*"/releases")
@@ -154,6 +154,8 @@ case "$1 $2" in
                 echo "{\"permissions\": {\"push\": $push}}"
                 ;;
             "repos/cdot65/scm-cli-rs/releases?per_page=100")
+                # Without it, the real one shows only the first page.
+                [[ "$*" == *" --paginate "* ]] || exit 1
                 if [ -e "$STATE/github-releases" ]; then cat "$STATE/github-releases"; else echo '[]'; fi
                 ;;
             *) exit 1 ;;
@@ -161,7 +163,7 @@ case "$1 $2" in
         exit
         ;;
 esac
-[[ "$*" == "release "*" v0.1.0 --repo github.com/cdot65/scm-cli-rs "* ]] || exit 1
+[[ "$*" == "release "*" v$FAKE_VERSION --repo github.com/cdot65/scm-cli-rs "* ]] || exit 1
 case "$2" in
     create)
         [ ! -e "$STATE/github-refuses" ] || exit 1
@@ -180,7 +182,8 @@ case "$2" in
         ;;
     edit)
         [ ! -e "$STATE/github-publish-fails" ] || exit 1
-        touch "$STATE/github-published"
+        # Another edit leaves the release a draft.
+        [[ "$*" != *" --draft=false"* ]] || [ -e "$STATE/github-stays-draft" ] || touch "$STATE/github-published"
         ;;
     view)
         draft=true
@@ -240,13 +243,14 @@ ci_status() {
     ])}' > "$STATE/ci"
 }
 
-# Makes a repository in which a release works, for the test called $1.
+# Makes a repository in which a release of the version $2, or 0.1.0, works, for the test called $1.
 prepare() {
     count=$((count + 1))
     test_name=$1
     folder=$sandbox/$count
     checkout=$folder/checkout
     export LOG=$folder/log STATE=$folder/state FAKE_SYSTEM="Darwin arm64" HOME=$folder/home
+    export FAKE_VERSION=${2:-0.1.0}
     export SCM_RELEASE_SIGN_IDENTITY="Developer ID Application: Example (TEAM)"
     export SCM_RELEASE_NOTARY_PROFILE=example
     unset SCM_RELEASE_TEA_LOGIN CARGO_HOME RUSTUP_HOME
@@ -267,10 +271,10 @@ prepare() {
         chmod +x "$checkout/scripts/ci/check-$check-binary.sh"
     done
     printf 'env:\n  RUST_VERSION: "1.2.3"\n' > "$checkout/.forgejo/workflows/ci.yml"
-    printf '[workspace.package]\nversion = "0.1.0"\n\n[other]\nversion = "9.9.9"\n' > "$checkout/Cargo.toml"
+    printf '[workspace.package]\nversion = "%s"\n\n[other]\nversion = "9.9.9"\n' "$FAKE_VERSION" > "$checkout/Cargo.toml"
     printf '/target/\n' > "$checkout/.gitignore"
-    printf '# Changelog\n\n## 0.2.0\n\nLater.\n\n## 0.1.0 (2026-01-01)\n\nThe first one.\n\n## 0.0.1\n\nEarlier.\n' \
-        > "$checkout/CHANGELOG.md"
+    printf '# Changelog\n\n## 0.2.0\n\nLater.\n\n## %s (2026-01-01)\n\nThe first one.\n\n## 0.0.1\n\nEarlier.\n' \
+        "$FAKE_VERSION" > "$checkout/CHANGELOG.md"
     for document in README.md LICENSE NOTICE THIRD-PARTY-LICENSES.txt; do
         echo "$document" > "$checkout/$document"
     done
@@ -510,10 +514,10 @@ exits 1
 says "it is not known whether the tag v0.1.0 is on origin. If it is, the release 7 may be public already"
 [ ! -e "$STATE/published" ] || wrong "it published"
 
-# Makes a release on Forgejo for the test called $1, with a mirror that has the tag, and forgets how.
+# Makes a release on Forgejo as prepare says, with a mirror that has the tag, and forgets how.
 prepare_github() {
-    prepare "$1"
-    release 0.1.0
+    prepare "$@"
+    release "$FAKE_VERSION"
     exits 0
     ! grep -q '^gh ' "$LOG" || wrong "a release on Forgejo used gh"
     mirror
@@ -558,8 +562,15 @@ diff -r "$STATE/files" "$STATE/github" > /dev/null || wrong "GitHub has other fi
 [ -e "$STATE/github-published" ] || wrong "the release on GitHub is still a draft"
 order=$(grep -o -E '^gh release [a-z]+' "$LOG" | cut -d ' ' -f 3 | tr '\n' ' ')
 [ "$order" = "create download edit view " ] || wrong "the order is wrong: $order"
+! grep -q '^gh release create .* --prerelease' "$LOG" || wrong "it is marked as a prerelease"
 ! grep -E -q '^(cargo|codesign|xcrun|git|tea releases|tea .*-X (POST|PATCH|PUT|DELETE))' "$LOG" ||
     wrong "it did more than to copy the release"
+
+prepare_github "a prerelease on GitHub" 0.2.0-rc.1
+release 0.2.0-rc.1 --github
+exits 0
+did '^gh release create .* --prerelease '
+[ -e "$STATE/github-published" ] || wrong "the release on GitHub is still a draft"
 
 prepare_github "a tag that is not on GitHub"
 "$real_git" --git-dir "$folder/github.git" tag -d v0.1.0 > /dev/null
@@ -619,6 +630,13 @@ prepare_github "a draft on GitHub that cannot be published"
 touch "$STATE/github-publish-fails"
 release 0.1.0 --github
 exits 1
+says "v0.1.0 may be public on GitHub already"
+
+prepare_github "a release on GitHub that is still a draft after publishing it"
+touch "$STATE/github-stays-draft"
+release 0.1.0 --github
+exits 1
+says "the release does not show as published"
 says "v0.1.0 may be public on GitHub already"
 
 prepare "wrong arguments"
