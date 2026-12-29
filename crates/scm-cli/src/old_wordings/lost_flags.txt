@@ -110,6 +110,7 @@ network qos-profiles | create update | --aggregate-bandwidth --class-bandwidth-t
 network qos-rules | create update | --action --action-class=--class --dscp-tos
 network route-access-lists | create update | --entry
 network route-prefix-lists | create update | --entry
+network route-prefix-lists | create | --description --name | `create` takes only a file
 network tunnel-interfaces | create update | --ip
 network vlan-interfaces | create update | --arp --ddns-config --dhcp-client --ip
 network zone-protection-profiles | create update | --flood --ipv6 --l2-sec-group-tag-protection --non-ip-protocol --scan --scan-white-list

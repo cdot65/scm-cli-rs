@@ -411,7 +411,7 @@ For the [routing of firewalls](network.md#routing-of-firewalls):
 
 - `bgp-filtering-profiles` keeps its flags for IPv4 unicast: `--inbound-route-map`, `--outbound-route-map`, `--inbound-prefix-list`, `--outbound-prefix-list`, `--inbound-filter-list`, `--outbound-filter-list` and `--unsuppress-map`. `--ipv4-unicast`, `--ipv4-multicast` and `--multicast-inherit` are now fields of a file.
 - `bgp-address-family-profiles` and `bgp-redistribution-profiles` have no flags for their fields any more, such as `--next-hop` or `--connected`: they come from a file.
-- `--description` of `route-access-lists` and `route-prefix-lists` is still there. `--entry` is now a field of a file, which has the whole list. An old `backup` of `route-prefix-lists` has the entries in `ipv4.ipv4_entry`: they are now in `type.ipv4.ipv4_entry`.
+- `--description` of `route-access-lists` and `route-prefix-lists` is still there for `update`. For a prefix list, `create` takes only a file, because a list needs an entry. `--entry` is now a field of a file, which has the whole list. An old `backup` of `route-prefix-lists` has the entries in `ipv4.ipv4_entry`: they are now in `type.ipv4.ipv4_entry`.
 - `bgp-route-maps`, `bgp-route-map-redistributions` and `logical-routers` have no `create`, `update`, `backup` or `load`, and so none of the flags of those. `list --folder <folder> --all --output json` has the data, for logical routers with the secrets hidden.
 
 For [`network ethernet-interfaces`, `aggregate-interfaces` and `dhcp-interfaces`](network.md#ethernet-and-aggregate-interfaces):
