@@ -2065,7 +2065,7 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 | Installed commands | `scm` only, until prisma-airs-cli is retired; then `airs` as well |
 | SDK | `scm-sdk`, pinned to an exact version |
 
-prisma-airs-cli also installs a `scm` command. A later 9.x release is to warn that it is going away, and prisma-airs-cli 10.0 is to remove it so both packages can be installed side by side. The Python `pan-scm-cli` installs a `scm` command as well. Until these are gone, the first one in `PATH` runs. So a user keeps only one, or puts this one in a folder of its own, and the README says so at its top.
+prisma-airs-cli also installs a `scm` command. Since 9.11.0 (2026-12-29) it warns that it is going away, and prisma-airs-cli 10.0 is to remove it so both packages can be installed side by side. The Python `pan-scm-cli` installs a `scm` command as well. Until these are gone, the first one in `PATH` runs. So a user keeps only one, or puts this one in a folder of its own, and the README says so at its top.
 
 ### The archives
 
@@ -2101,4 +2101,4 @@ The domains were built in this order:
 - Best Practice Assessments (from the Python CLI) may return as a later feature.
 - The Prisma AIRS Harness renames its own `airs` command before scm-cli installs `airs`.
 - The future Desktop app keeps credentials in the operating system's key vault and does not read either config folder.
-- Work in prisma-airs-cli: the `scm` deprecation warning in 9.x and its removal in 10.0.
+- Work in prisma-airs-cli: the removal of its `scm` command in 10.0. Its deprecation warning is in 9.11.0.

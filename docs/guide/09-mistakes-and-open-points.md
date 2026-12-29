@@ -165,7 +165,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 
 | Issue | What is open | What you can do |
 |---|---|---|
-| #347 | The first public release. The repository and the docs site are public. Archives on GitHub, npm, Homebrew and a warning in prisma-airs-cli about its command `scm` are still to come | Is for the maintainer |
+| #347 | The first public release. The repository and the docs site are public. Archives of 0.1.1 are on GitHub, and prisma-airs-cli 9.11.0 warns about its command `scm`. npm and Homebrew are not decided | Is for the maintainer |
 | #271 | Requests to models, red team scans and AgentGuard were never run on a real tenant. Red team scans use quota | Needs the owner, and for AgentGuard a role that nobody knows |
 | #273 | ZTNA Connector: no tenant to try it on | Needs a tenant with the license |
 | #338 | `dlp`: a real incident, a report and an EDM dataset | Needs traffic or a scan that breaks a DLP rule |
