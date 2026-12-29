@@ -609,6 +609,10 @@ fn help_says_what_was_not_tried_and_what_comes_from_a_file() {
                 help.contains("Nobody has tried any other command here with one yet"),
                 "{help}"
             );
+            assert!(
+                help.contains("The names of the fields are those of the vendor's documents"),
+                "{help}"
+            );
             assert!(!help.contains("held back"), "{help}");
         }
         for verb in ["create", "replace", "import"] {

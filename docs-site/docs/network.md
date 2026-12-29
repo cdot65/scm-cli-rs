@@ -307,7 +307,7 @@ scm firewalls network interface-management-profiles update office --ssh false --
 scm firewalls network dns-proxies create --name office --interface '$lan' --default-primary 192.0.2.3 --folder Texas
 ```
 
-**Nobody has tried `create`, `update`, `replace`, `delete`, `export` or `import` of these with a real tenant yet.** What is known comes from requests of their own on 2026-12-28, not from these commands: the service keeps the names of fields with underscores, and drops those with hyphens without an error.
+**Nobody has tried `create`, `update`, `replace`, `delete`, `export` or `import` of these with a real tenant yet.** What is known comes from requests of their own on 2026-12-28, not from these commands: of the fields that were tried, the service kept the names with underscores, and dropped those with hyphens without an error. Not all were tried. The other names are those of the vendor's documents.
 
 - **In a file, every name has underscores,** such as `http_ocsp` and `domain_servers`. Any field that `scm` does not know is an error, also inside another one, and the error names the right one if there is one. An old backup has hyphens, so change them first. An item that already has such a field is not changed. `get` shows it with `--output json`.
 - **The addresses that may use the services come only from a file.** Without `permitted_ip`, the profile limits nobody. Each address is an object with a `name`, in a list, and any other form is an error:

@@ -2101,7 +2101,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands.
+With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those.
 ```
 
 ## `scm firewalls network interface-management-profiles list`
@@ -2126,7 +2126,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands.
+With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those.
 ```
 
 ## `scm firewalls network interface-management-profiles get`
@@ -2381,7 +2381,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands.
+With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those.
 ```
 
 ## `scm firewalls network dns-proxies list`
@@ -2406,7 +2406,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands.
+With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those.
 ```
 
 ## `scm firewalls network dns-proxies get`
@@ -5338,7 +5338,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands. Those lists were empty.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those. Those lists were empty.
 ```
 
 ## `scm firewalls network route-prefix-lists list`
@@ -5363,7 +5363,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands. Those lists were empty.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those of the vendor's documents. Only some were tried, on 2026-12-28, in requests of their own and not from these commands, and the service kept those. Those lists were empty.
 ```
 
 ## `scm firewalls network route-prefix-lists get`

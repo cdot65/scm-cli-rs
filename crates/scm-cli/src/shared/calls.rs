@@ -266,13 +266,13 @@ macro_rules! only_listed {
 }
 pub(crate) use only_listed;
 
-/// For the help of what came after the tries of 2026-12-26, with the names of the fields that raw requests showed on
+/// For the help of what came after the tries of 2026-12-26, of whose fields raw requests tried some on
 /// 2026-12-28 (scm-sdk-rs issue 35).
 macro_rules! only_names_tried {
     () => {
         "With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. \
-         The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not \
-         from these commands."
+         The names of the fields are those of the vendor's documents. Only some were tried, on \
+         2026-12-28, in requests of their own and not from these commands, and the service kept those."
     };
 }
 pub(crate) use only_names_tried;

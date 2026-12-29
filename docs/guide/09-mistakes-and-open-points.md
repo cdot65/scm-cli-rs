@@ -118,7 +118,7 @@ error: a command is required
 |---|---|---|
 | `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag | `quarantined-devices`: `list` and `create` were HTTP 400. |
 | Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
-| `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists` | `list`. The names of the fields come from raw requests (2026-12-28) | Every other command (#351) |
+| `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists` | `list`. The names of the fields are those of the vendor's documents, of which raw requests tried some (2026-12-28) | Every other command (#351) |
 | `commit` | A folder with one firewall, `Mobile Users`, `Remote Networks`, the three folders of Prisma Access together, and two pushes at once | `--admin all`, another administrator, several firewalls. `Service Connections` alone was committed, but not delivered. A folder without a firewall was HTTP 400 |
 | Rules on a real firewall | All kinds, enabled. Only security rules were seen in the firewall's own answer | **A rule that matches traffic** |
 | `workflows deploy` | Files of every area, and one push to a firewall | A push of Prisma Access |
