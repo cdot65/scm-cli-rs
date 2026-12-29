@@ -36,7 +36,7 @@ const SENT: Sent = Sent {
     ],
 };
 
-/// The SDK (scm-sdk-rs 0.13.0) takes a filter without an ID, and insists only on the name.
+/// The SDK (scm-sdk-rs 0.14.0) takes a filter without an ID, and insists only on the name.
 const CAUSE: &str = "one known cause is a filter with a setting of another type than the SDK knows, such as a text in \
                      `risk`, which scm cannot read here yet";
 
@@ -108,10 +108,6 @@ pub(super) fn application_filters() -> Resource<ApplicationFiltersClient> {
             .one_of("tagging")
             .only_if_there(),
     ])
-    // The SDK has another name for the one, and names the other only in an answer.
-    .untyped("/subcategory")
-    .untyped("/tagging/tag")
-    .untyped("/tagging/no_tag")
     .settle(|before, after, given| {
         refuse_false(before, given)?;
         SENT.refuse_change(before, after)

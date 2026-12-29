@@ -1361,9 +1361,9 @@ dependencies = [
 
 [[package]]
 name = "scm-sdk"
-version = "0.13.1"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07bff8fb0d9ad6443ae751e3b7dd20a62dfa0621889b5205adb3061168375d3b"
+checksum = "d4e452bdca6a96d46d0dbbce21815ec016c5305071efbb9ad9a747fefd1ff82e"
 dependencies = [
  "base64 0.22.1",
  "bytes",

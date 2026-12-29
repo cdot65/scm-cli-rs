@@ -17,8 +17,8 @@ macro_rules! no_description {
     };
 }
 
-/// `description`, and `username` and `password` of a server, have no flag: the SDK knows them, and the vendor's
-/// specification does not. The service drops the description.
+/// `username` and `password` of a server have no flag: the SDK and the service know them, and the vendor's specification
+/// does not. `description` is here only to be refused: the service drops it, and older files can have it.
 pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
     let resource = Resource::new(
         Names {
@@ -38,6 +38,7 @@ pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
             .only_if_there(),
         Field::only_in_file("description").only_if_there(),
     ])
+    .untyped("/description")
     .address_at("/server/*/address")
     // It goes back only to where it came from: it is the address.
     .secret_unless("/server/*/address", WhenUnchanged::SendBack, |server, name| {

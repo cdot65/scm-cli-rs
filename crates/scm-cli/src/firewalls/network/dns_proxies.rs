@@ -8,7 +8,7 @@ use crate::shared::calls::{changing_calls, reading_calls, tried_since, with_caus
 use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::tenant::Service;
 
-/// From the vendor's specification, whose names the service has. Those of the SDK (scm-sdk-rs 0.13.1) have hyphens.
+/// The names of the service. prisma-airs-cli has some with hyphens.
 const SENT: Sent = Sent {
     fields: &[
         "device",
@@ -57,7 +57,7 @@ const SENT: Sent = Sent {
     ],
 };
 
-/// What the SDK insists on (scm-sdk-rs 0.13.1).
+/// What the SDK insists on (scm-sdk-rs 0.14.0).
 const CAUSE: &str = "known causes are a DNS proxy without an ID, such as one of the vendor's, one with a `default` \
                      without `primary`, and one with a `cache` without `enabled`, which scm cannot read here yet";
 
@@ -157,15 +157,6 @@ pub(super) fn dns_proxies() -> Resource<DnsProxyClient> {
         .heading("Cache max TTL")
         .only_if_there(),
     ])
-    .untyped("/domain_servers")
-    .untyped("/static_entries")
-    .untyped("/tcp_queries/enabled")
-    .untyped("/tcp_queries/max_pending_requests")
-    .untyped("/udp_queries/retries/interval")
-    .untyped("/udp_queries/retries/attempts")
-    .untyped("/cache/cache_edns")
-    .untyped("/cache/max_ttl/enabled")
-    .untyped("/cache/max_ttl/time_to_live")
     .settle(|before, after, _| SENT.refuse_change(before, after))
     .prepare(|body, _| {
         SENT.refuse_others(body)?;

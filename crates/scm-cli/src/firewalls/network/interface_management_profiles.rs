@@ -9,7 +9,7 @@ use crate::tenant::Service;
 
 const PERMITTED: &str = "permitted_ip";
 
-/// From the vendor's specification, whose names the service has. Those of the SDK (scm-sdk-rs 0.13.1) have hyphens.
+/// The names of the service. prisma-airs-cli has some with hyphens.
 const SENT: Sent = Sent {
     fields: &[
         "device",
@@ -18,7 +18,7 @@ const SENT: Sent = Sent {
         "telnet",
         "ssh",
         "ping",
-        // Only the SDK has it, and the service kept it (2026-12-29).
+        // The vendor's specification does not have it, and the service kept it (2026-12-29).
         "snmp",
         "http_ocsp",
         "response_pages",
@@ -93,12 +93,6 @@ pub(super) fn interface_management_profiles() -> Resource<InterfaceManagementPro
         .heading("User-ID syslog listener (UDP)"),
         Field::only_in_file("permitted-ip").heading("Permitted addresses"),
     ])
-    .untyped("/http_ocsp")
-    .untyped("/response_pages")
-    .untyped("/userid_service")
-    .untyped("/userid_syslog_listener_ssl")
-    .untyped("/userid_syslog_listener_udp")
-    .untyped("/permitted_ip")
     .settle(|before, after, _| SENT.refuse_change(before, after))
     .prepare(|body, _| {
         SENT.refuse_others(body)?;
@@ -122,8 +116,7 @@ pub(super) fn interface_management_profiles() -> Resource<InterfaceManagementPro
         .delete_warning(async |_, found| Ok(SENT.cannot_make_again(&found.item)))
 }
 
-/// The SDK has a list of texts, which the service refuses. Nobody knows what it does with another form, and without an
-/// address the profile limits nobody.
+/// The service refuses a list of texts, which prisma-airs-cli sent. Without an address the profile limits nobody.
 fn refuse_texts(body: &Value) -> Result<(), Error> {
     let has_name = |entry: &Value| {
         entry["name"]

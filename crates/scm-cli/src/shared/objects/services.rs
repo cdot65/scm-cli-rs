@@ -44,9 +44,6 @@ pub(super) fn services() -> Resource<ServiceClient> {
             .heading("UDP source port"),
         Field::text("description", "What it is for"),
         Field::texts("tag", "The name of a tag").without_commas(),
-    ])
-    // The vendor's specification has them, and the SDK sends them as they are.
-    .untyped("/protocol/tcp/source_port")
-    .untyped("/protocol/udp/source_port");
+    ]);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL))
 }

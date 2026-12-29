@@ -69,34 +69,7 @@ const SENT: Sent = Sent {
     ],
 };
 
-/// What the types of the SDK (scm-sdk-rs 0.13.1) do not name. They keep it all the same.
-const UNTYPED: [&str; 23] = [
-    "/default/port",
-    "/default/ident_by_ip_protocol",
-    "/default/ident_by_icmp_type",
-    "/default/ident_by_icmp6_type",
-    "/evasive_behavior",
-    "/consume_big_bandwidth",
-    "/able_to_transfer_file",
-    "/has_known_vulnerability",
-    "/tunnel_other_application",
-    "/tunnel_applications",
-    "/pervasive_use",
-    "/file_type_ident",
-    "/virus_ident",
-    "/data_ident",
-    "/no_appid_caching",
-    "/alg_disable_capability",
-    "/timeout",
-    "/tcp_timeout",
-    "/udp_timeout",
-    "/tcp_half_closed_timeout",
-    "/tcp_time_wait_timeout",
-    "/parent_app",
-    "/signature",
-];
-
-/// What the SDK insists on (scm-sdk-rs 0.13.0). It takes an application without an ID.
+/// What the SDK insists on (scm-sdk-rs 0.14.0). It takes an application without an ID.
 const CAUSE: &str = "known causes are an application without a `category` or a `risk`, and one with a setting of another \
                      type than the SDK knows, which scm cannot read here yet";
 
@@ -208,7 +181,6 @@ pub(super) fn applications() -> Resource<ApplicationClient> {
         " An application that has such a field already cannot be changed. `import` takes it if the file has it \
          unchanged."
     ));
-    let resource = UNTYPED.into_iter().fold(resource, Resource::untyped);
     let resource = reading_calls!(resource, NO_DEVICE, cause: CAUSE);
     changing_calls!(resource.get_checked(async |client, id| {
         let read = client.get(&id, None).await;

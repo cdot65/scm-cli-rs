@@ -20,7 +20,8 @@ const MOST: u32 = 1000;
 /// Beside every command that takes a file.
 const NOT_KEPT: &str = "The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.";
 
-/// `description` and `tag` have no flag: only the SDK knows them. The service drops the one and refuses the other.
+/// `description` and `tag` are here only to be refused: the service drops the one and refuses the other, and older
+/// files can have them.
 pub(super) fn regions() -> Resource<RegionClient> {
     let resource = Resource::new(
         Names {
@@ -41,6 +42,8 @@ pub(super) fn regions() -> Resource<RegionClient> {
         Field::only_in_file("description").only_if_there(),
         Field::only_in_file("tag").only_if_there(),
     ])
+    .untyped("/description")
+    .untyped("/tag")
     .settle(|before, result, given| {
         refuse_not_kept("description", DROPPED, before, result, given)?;
         refuse_not_kept(

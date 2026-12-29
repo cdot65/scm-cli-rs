@@ -9,7 +9,7 @@ use crate::tenant::Service;
 
 const ENTRIES: &str = "/type/ipv4/ipv4_entry";
 
-/// From the vendor's specification, whose names the service has. The SDK (scm-sdk-rs 0.13.1) has no `type`.
+/// The names of the service. prisma-airs-cli has no `type`.
 const SENT: Sent = Sent {
     fields: &["device", "description", "type"],
     inside: &[
@@ -54,7 +54,6 @@ pub(super) fn route_prefix_lists() -> Resource<RoutePrefixListClient> {
             .heading("IPv4 entries")
             .required(),
     ])
-    .untyped(ENTRIES)
     .settle(|before, after, _| SENT.refuse_change(before, after))
     .prepare(|body, _| {
         SENT.refuse_others(body)?;
