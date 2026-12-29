@@ -6,8 +6,9 @@ use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, s
 use crate::shared::calls::{changing_calls, reading_calls, with_cause};
 use crate::tenant::Service;
 
-const TRIED: &str = "On 2026-12-26, `list`, `get`, `create` and `delete` worked with one real tenant in a snippet. The \
-                     request of a change worked there on 2026-12-28, but not yet from `update`, `replace` or `import`.";
+const TRIED: &str = "On 2026-12-28 and 2026-12-29, every command here worked with one real tenant in a snippet, though not \
+                     with every criterion. Of `severity`, `greater_equal` and `is` were tried, and of `has_malware` only \
+                     `no`.";
 
 /// What the SDK insists on (scm-sdk-rs 0.14.0), and the service does not.
 const CAUSE: &str = "known causes are a HIP object without an ID, such as one of the vendor's, a category without \

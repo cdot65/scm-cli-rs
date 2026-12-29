@@ -7,7 +7,7 @@ use crate::firewalls::network::names_in;
 use crate::resource::{
     ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged, is_encrypted,
 };
-use crate::shared::calls::{NO_ID, changing_calls, not_tried_yet, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
 use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::shared::settle::{DROPPED, is_untold, refuse_not_kept, refuse_untold};
 use crate::tenant::Service;
@@ -62,10 +62,18 @@ macro_rules! can_cut_off {
     };
 }
 
+/// For the help of every command (issue 351).
+macro_rules! tried {
+    () => {
+        "On 2026-12-29, `create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant in a \
+         snippet, for a router with a BGP peer and OSPF. `export` and `import` were not tried, and nothing was pushed."
+    };
+}
+
 /// For each command that sends something.
 macro_rules! names {
     () => {
-        concat!(not_tried_yet!(), " ",
+        concat!(tried!(), " ",
         "In a file, everything is in `vrf`, such as `{\"name\": \"default\", \"interface\": [\"$inside\"], \"routing_table\": \
          {\"ip\": {\"static_route\": [{\"name\": \"out\", \"destination\": \"0.0.0.0/0\", \"nexthop\": {\"ip_address\": \
          \"192.0.2.1\"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm \
@@ -154,7 +162,7 @@ pub(super) fn logical_routers() -> Resource<LogicalRouterClient> {
             can_cut_off!(),
             ". scm does not check what still names it."
         ))
-        .help_note(not_tried_yet!());
+        .help_note(tried!());
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID)).delete_warning(
         async |_, found| {
             let mut notes = vec![concat!("which ", can_cut_off!()).to_owned()];

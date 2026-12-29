@@ -4,7 +4,7 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::firewalls::network::what_is_taken_out;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, changing_calls, not_tried_yet, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
 use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::tenant::Service;
 
@@ -109,10 +109,19 @@ const SENT: Sent = Sent {
 /// Two names, for a message that has one between the marks.
 const IN_MATCH: &str = "match.address` and `match.next_hop";
 
+/// For the help of every command (issue 351).
+macro_rules! tried {
+    () => {
+        "On 2026-12-29, `create`, `replace`, `delete`, `export` and `import` worked with one real tenant in a snippet: \
+         for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other \
+         ways were tried only with raw requests, `update` was not tried, and nothing was pushed."
+    };
+}
+
 /// For each command that sends something.
 macro_rules! names {
     () => {
-        concat!(not_tried_yet!(), " ",
+        concat!(tried!(), " ",
         "In a file, the entries are in `route_map` below where the routes come from and where they go, such as \
          `{\"connected_static\": {\"bgp\": {\"route_map\": [{\"name\": 10, \"action\": \"permit\", \"set\": \
          {\"aspath_prepend\": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. \
@@ -204,7 +213,7 @@ pub(super) fn bgp_route_map_redistributions() -> Resource<BgpRouteMapRedistribut
         super::can_change_routes!()
     ))
     .delete_help("scm does not check which profiles and logical routers still name it.")
-    .help_note(not_tried_yet!());
+    .help_note(tried!());
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
         .delete_warning(async |_, found| Ok(SENT.cannot_make_again(&found.item)))
 }

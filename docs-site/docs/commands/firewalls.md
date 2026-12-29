@@ -4860,7 +4860,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
+On 2026-12-29, `create`, `replace`, `delete`, `export` and `import` worked with one real tenant in a snippet: for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other ways were tried only with raw requests, `update` was not tried, and nothing was pushed.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions list`
@@ -4885,7 +4885,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
+On 2026-12-29, `create`, `replace`, `delete`, `export` and `import` worked with one real tenant in a snippet: for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other ways were tried only with raw requests, `update` was not tried, and nothing was pushed.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions get`
@@ -4928,7 +4928,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-The entries come only from a file. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error.
+The entries come only from a file. On 2026-12-29, `create`, `replace`, `delete`, `export` and `import` worked with one real tenant in a snippet: for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other ways were tried only with raw requests, `update` was not tried, and nothing was pushed. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions update`
@@ -4956,7 +4956,7 @@ Options:
 
 The entries come from a file, which has the whole list: use `replace` or `import`.
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
+On 2026-12-29, `create`, `replace`, `delete`, `export` and `import` worked with one real tenant in a snippet: for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other ways were tried only with raw requests, `update` was not tried, and nothing was pushed. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions replace`
@@ -4981,7 +4981,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
+On 2026-12-29, `create`, `replace`, `delete`, `export` and `import` worked with one real tenant in a snippet: for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other ways were tried only with raw requests, `update` was not tried, and nothing was pushed. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions delete`
@@ -5054,7 +5054,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
+On 2026-12-29, `create`, `replace`, `delete`, `export` and `import` worked with one real tenant in a snippet: for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other ways were tried only with raw requests, `update` was not tried, and nothing was pushed. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network bgp-route-maps`
@@ -5081,7 +5081,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed.
 ```
 
 ## `scm firewalls network bgp-route-maps list`
@@ -5106,7 +5106,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed.
 ```
 
 ## `scm firewalls network bgp-route-maps get`
@@ -5151,7 +5151,7 @@ Options:
       --description <TEXT>  What it is for
   -h, --help                Print help
 
-The entries come only from a file. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error.
+The entries come only from a file. On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error.
 ```
 
 ## `scm firewalls network bgp-route-maps update`
@@ -5179,7 +5179,7 @@ Options:
 
 The entries come from a file, which has the whole list: use `replace` or `import`.
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network bgp-route-maps replace`
@@ -5204,7 +5204,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network bgp-route-maps delete`
@@ -5277,7 +5277,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
+On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
 
 ## `scm firewalls network logical-routers`
@@ -5304,7 +5304,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
+On 2026-12-29, `create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant in a snippet, for a router with a BGP peer and OSPF. `export` and `import` were not tried, and nothing was pushed.
 ```
 
 ## `scm firewalls network logical-routers list`
@@ -5329,7 +5329,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet.
+On 2026-12-29, `create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant in a snippet, for a router with a BGP peer and OSPF. `export` and `import` were not tried, and nothing was pushed.
 ```
 
 ## `scm firewalls network logical-routers get`
@@ -5374,7 +5374,7 @@ Options:
       --routing-stack <VALUE>  Which routing engine it is for; the service puts in one if nobody says [possible values: legacy, advanced]
   -h, --help                   Print help
 
-The routes and everything else of its VRFs come only from a file. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. Two routers that have the same interface, or a wrong route, can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service.
+The routes and everything else of its VRFs come only from a file. On 2026-12-29, `create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant in a snippet, for a router with a BGP peer and OSPF. `export` and `import` were not tried, and nothing was pushed. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. Two routers that have the same interface, or a wrong route, can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service.
 ```
 
 ## `scm firewalls network logical-routers update`
@@ -5402,7 +5402,7 @@ Options:
 
 The VRFs come from a file, which has the whole list: use `replace` or `import`, best with a file from `export`.
 
-A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. A router that has such a field already cannot be changed.
+A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. On 2026-12-29, `create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant in a snippet, for a router with a BGP peer and OSPF. `export` and `import` were not tried, and nothing was pushed. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. A router that has such a field already cannot be changed.
 
 If nothing is said of a password or an MD5 key of OSPF or a key of OSPFv3, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept each secret then, but nobody has tried a sign-in with a neighbour. Of the keys in `ah` and `esp.authentication`, only those of `sha1` were tried. A secret goes by the names of its profile and VRF, and an MD5 key also by its own. A key of OSPFv3 is needed again if its `spi` or algorithm is another one. If the service shows anything else, the change needs the secret again.
 ```
@@ -5429,7 +5429,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. A router that has such a field already cannot be changed.
+A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. On 2026-12-29, `create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant in a snippet, for a router with a BGP peer and OSPF. `export` and `import` were not tried, and nothing was pushed. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. A router that has such a field already cannot be changed.
 
 If nothing is said of a password or an MD5 key of OSPF or a key of OSPFv3, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept each secret then, but nobody has tried a sign-in with a neighbour. Of the keys in `ah` and `esp.authentication`, only those of `sha1` were tried. A secret goes by the names of its profile and VRF, and an MD5 key also by its own. A key of OSPFv3 is needed again if its `spi` or algorithm is another one. If the service shows anything else, the change needs the secret again.
 ```
@@ -5504,7 +5504,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. `create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. A router that has such a field already cannot be changed.
+A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. On 2026-12-29, `create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant in a snippet, for a router with a BGP peer and OSPF. `export` and `import` were not tried, and nothing was pushed. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. A router that has such a field already cannot be changed.
 
 If nothing is said of a password or an MD5 key of OSPF or a key of OSPFv3, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept each secret then, but nobody has tried a sign-in with a neighbour. Of the keys in `ah` and `esp.authentication`, only those of `sha1` were tried. A secret goes by the names of its profile and VRF, and an MD5 key also by its own. A key of OSPFv3 is needed again if its `spi` or algorithm is another one. If the service shows anything else, the change needs the secret again.
 ```

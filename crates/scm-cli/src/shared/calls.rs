@@ -265,15 +265,6 @@ macro_rules! tried_since {
 }
 pub(crate) use tried_since;
 
-/// For the help of what nobody has changed with `scm` in a real tenant yet (issue 351). What replaces it once that is
-/// done is [`tried_since`].
-macro_rules! not_tried_yet {
-    () => {
-        "`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet."
-    };
-}
-pub(crate) use not_tried_yet;
-
 /// The text of [`TRIED`], for a note that goes on after it with `concat!`.
 macro_rules! tried {
     () => {

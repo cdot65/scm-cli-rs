@@ -46,7 +46,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Nearly all of these commands worked with one real tenant in December 2026, though not with every flag, and most of them in a snippet. The [quarantined devices](#quarantined-devices) failed there, and two lists in [`network`](network.md) are special. Of what has only `list`, `get` and `delete` in `network`, `scm` has read only the lists. Pushes to [a firewall and to Prisma Access](#push-the-changes) were delivered.
+Nearly all of these commands worked with one real tenant in December 2026, though not with every flag, and most of them in a snippet. The [quarantined devices](#quarantined-devices) failed there, and two lists in [`network`](network.md) are special. Pushes to [a firewall and to Prisma Access](#push-the-changes) were delivered.
 
 `scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
@@ -468,7 +468,7 @@ disk_encryption:
           no: {}
   ```
 
-  `severity` has one of `greater_equal`, `greater_than`, `is`, `is_not`, `less_equal` and `less_than`, and `has_malware` has `no` or `yes`. With `yes`, `excludes` can list apps. Both were tried only with raw requests, not with `scm`.
+  `severity` has one of `greater_equal`, `greater_than`, `is`, `is_not`, `less_equal` and `less_than`, and `has_malware` has `no` or `yes`. With `yes`, `excludes` can list apps. With `scm`, `greater_equal`, `is` and `no` worked with one real tenant on 2026-12-29. The others were not tried with it.
 - **`last_checkin_time` needs `within` or `not_within`,** such as `within: {days: 30}`.
 - **One that `scm` cannot read makes the whole list fail,** and with it `export` and `import`. Known causes are one without an ID, as the vendor's own may be, a category without `criteria`, and a certificate attribute without a `value`. The error names them all. `scm` does not change or show such a HIP object, so it cannot lose anything: use the web interface for it.
 

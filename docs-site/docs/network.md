@@ -30,7 +30,7 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 
 :::note[Tried with one real tenant]
 
-Every command of what can be created here worked in a snippet, though not with every flag. The exceptions are [route maps, their redistributions and logical routers](#route-maps-and-logical-routers), of which `scm` has read only the lists.
+Every command of what can be created here worked in a snippet, though not with every flag. The exceptions are a few commands of [redistributions and logical routers](#route-maps-and-logical-routers).
 
 :::
 
@@ -445,9 +445,15 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
 
 ### Route maps and logical routers
 
-:::caution[Not tried against the real service yet]
+:::caution[Not tried on a firewall]
 
-`create`, `update`, `replace`, `delete`, `export` and `import` of these three were not tried against the real service yet. The forms below are those that it took in raw requests. Begin in a snippet, with `--dry-run`.
+On 2026-12-29, these worked with one real tenant, in a snippet that nothing used. Nothing was pushed to a firewall.
+
+- **Route maps:** every command.
+- **Redistributions:** every command but `update`, from OSPF and connected or static routes to BGP, and from BGP to OSPF and `rib`. The three other ways were tried only with raw requests.
+- **Logical routers:** `create`, `update --routing-stack`, `replace` and `delete`, for a router with a BGP peer and OSPF. `export` and `import` were not tried.
+
+Begin in a snippet, with `--dry-run`.
 
 :::
 

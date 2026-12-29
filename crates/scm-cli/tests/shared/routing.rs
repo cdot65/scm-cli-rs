@@ -22,8 +22,6 @@ const NAMED: [&str; 3] = [MAPS, MAP_REDISTRIBUTIONS, ROUTERS];
 /// What only it does is in `service_names.rs`.
 const PREFIXES: &str = "route-prefix-lists";
 
-const NOT_TRIED: &str = "were not tried against the real service yet";
-
 const TRIED: &str = "On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.";
 
 fn path(resource: &str) -> String {
@@ -543,8 +541,9 @@ fn sase_names_the_command_of_firewalls() {
             let help = world.run(&format!("firewalls network {resource}{words} --help"));
             let help = help.stdout_text().replace('\n', " ");
             let says = match resource {
-                PREFIXES => "On 2026-12-29, every command here worked",
-                _ if NAMED.contains(&resource) => NOT_TRIED,
+                PREFIXES | MAPS => "On 2026-12-29, every command here worked",
+                MAP_REDISTRIBUTIONS => "`update` was not tried, and nothing was pushed",
+                ROUTERS => "`export` and `import` were not tried, and nothing was pushed",
                 _ => TRIED,
             };
             assert!(help.contains(says), "{help}");

@@ -851,25 +851,31 @@ fn an_item_that_the_sdk_cannot_read_is_an_error_that_names_the_cause() {
 }
 
 #[test]
-fn help_says_what_was_not_tried_and_what_a_change_can_do() {
+fn help_says_what_was_tried_and_what_a_change_can_do() {
     let world = done(World::new(0));
     let help = |resource: &str, verb: &str| {
         let help = world.run(&words(resource, &format!("{verb} --help")));
         let help = help.stdout_text();
         help.split_whitespace().collect::<Vec<_>>().join(" ")
     };
+    let tried = |resource: &str| match resource {
+        MAPS => "On 2026-12-29, every command here worked with one real tenant in a snippet",
+        REDISTRIBUTIONS => {
+            "The three other ways were tried only with raw requests, `update` was not tried"
+        }
+        _ => {
+            "`create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant"
+        }
+    };
     for resource in ALL {
         for verb in ["", "list"] {
             let help = help(resource, verb);
-            assert!(
-                help.contains("were not tried against the real service yet"),
-                "{help}"
-            );
+            assert!(help.contains(tried(resource)), "{help}");
         }
         for verb in ["create", "replace", "import"] {
             let help = help(resource, verb);
             assert!(help.contains("does not know"), "{resource} {verb}");
-            assert!(help.contains("were not tried against"), "{resource} {verb}");
+            assert!(help.contains(tried(resource)), "{resource} {verb}");
         }
     }
     for verb in ["create", "update", "replace", "import", "delete"] {

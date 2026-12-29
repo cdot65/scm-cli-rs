@@ -1,7 +1,7 @@
 use scm_sdk::strata::network::BgpRouteMapClient;
 
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, changing_calls, not_tried_yet, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, reading_calls, tried_since};
 use crate::shared::sent::{Sent, refuse_other_than_objects};
 use crate::tenant::Service;
 
@@ -67,7 +67,7 @@ const SENT: Sent = Sent {
 /// For each command that sends something.
 macro_rules! names {
     () => {
-        concat!(not_tried_yet!(), " ",
+        concat!(tried_since!(), " ",
         "In a file, the entries are in `route_map`, such as `{\"name\": 10, \"action\": \"permit\", \"match\": {\"ipv4\": \
          {\"address\": {\"prefix_list\": \"branches\"}}}, \"set\": {\"aspath_prepend\": [65001]}}`. `name` is the place in \
          the order, a whole number. Any field that scm does not know is an error, because the service could ignore it \
@@ -110,7 +110,7 @@ pub(super) fn bgp_route_maps() -> Resource<BgpRouteMapClient> {
         super::can_change_routes!()
     ))
     .delete_help("scm does not check which profiles and logical routers still name it.")
-    .help_note(not_tried_yet!());
+    .help_note(tried_since!());
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
         .delete_warning(async |_, found| Ok(SENT.cannot_make_again(&found.item)))
 }

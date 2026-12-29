@@ -278,9 +278,12 @@ fn help_of_hip_objects_says_what_needs_a_file_and_the_form_of_a_criterion() {
     for (verb, says) in [
         (
             "",
-            "`list`, `get`, `create` and `delete` worked with one real tenant",
+            "every command here worked with one real tenant in a snippet, though not with every criterion",
         ),
-        (" list", "not yet from `update`, `replace` or `import`"),
+        (
+            " list",
+            "Of `severity`, `greater_equal` and `is` were tried",
+        ),
         (" create", "`{\"greater_equal\": 3}`"),
         (" replace", "`{\"yes\": {}}`"),
         (" update", "The criteria come from a file"),

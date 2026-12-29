@@ -35,7 +35,7 @@ All of these were in `main`, with green tests. A **push** sends the changed conf
 | Entries with the names of snippets stood among the rules | They are the places of attached snippets | They are shown, and every change of one is refused | `7f4eb14c` |
 | `setup folders delete` said "deleted", and the folder was still there (#348) | The service answers HTTP 200 for a folder with another one below it, and deletes nothing | `scm` looks afterwards, and warns before | `b822dccc` |
 | Fields of applications and filters were lost without an error (#349) | The service drops a name that it does not know, and the SDK had such names | `scm` sends the names of the service, and refuses any other | `d8ebd775` |
-| The description of a region or an HTTP profile was lost without an error (#350) | The SDK has the field, the service has not | It is refused | `19d65b19` |
+| The description of a region, an HTTP profile or a logical router was lost without an error (#350, #351) | The SDK has the field, the service has not | It is refused | `19d65b19` |
 | `scm` refused `snmp` of a management profile, and its help allowed a prefix list without entries | Both were believed from documents. The service keeps the one and refuses the other | Both are right now, and were tried again | `6a0c5b77` |
 | A session of runtime security could not be shown (#337) | The service sends `null` for a latency, and the SDK knew only a missing one | It is read | `2f32d17a` |
 | The first real changes in the AI Gateway showed several faults (#187) | The service leaves out what nobody set, and adds fields by itself | `scm` compares before and after, and knows both | `e3faaf73` |
@@ -123,7 +123,7 @@ error: a command is required
 | `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag. All of HIP objects, applications and application filters again on 2026-12-28, with their new fields | `quarantined-devices`: `list` and `create` were HTTP 400. |
 | Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
 | `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists` | Every command, on 2026-12-29, in a snippet | A push. An interface that is there, for a DNS proxy |
-| `firewalls network`: `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | `list`. The forms of the fields, with raw requests | Every other command of `scm`, and a push (#351) |
+| `firewalls network`: `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | On 2026-12-29, in a snippet: every command of route maps; `create`, `replace`, `delete`, `export` and `import` of redistributions, in four of seven ways; `create`, `update --routing-stack`, `replace` and `delete` of a router with BGP and OSPF | A push. `update` of a redistribution, and three ways of it but with raw requests. `export` and `import` of a router. A sign-in with a neighbour (#351) |
 | `firewalls setup devices` | `list` and `get`, with one firewall | `update` |
 | `commit` | A folder with one firewall, `Mobile Users`, `Remote Networks`, the three folders of Prisma Access together, and two pushes at once | `--admin all`, another administrator, several firewalls. `Service Connections` alone was committed, but not delivered. A folder without a firewall was HTTP 400 |
 | Rules on a real firewall | All kinds, enabled. Only security rules were seen in the firewall's own answer | **A rule that matches traffic** |
@@ -174,7 +174,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #270 | The rest of the live checks of shared configuration and Prisma Access: traffic, mobile users, settings of the whole tenant | Needs a tenant where that harms nobody |
 | #220 | Live checks of `setup`, `jobs` and `commit`: a change of a device, `--admin all`, several firewalls | Needs a second firewall, and the owner's word for `all` |
 | #234 | The list of quarantined devices, which the service refused. The rest is answered | Needs a tenant where quarantine works |
-| #351 | The changes of BGP route maps, their redistributions and logical routers are built, but not tried with a real tenant | Try them in a snippet, without a push |
+| #351 | BGP route maps, their redistributions and logical routers were changed only in a snippet that nothing used | A push to a firewall that may lose its network |
 | #235 | Automatic tag actions. On 2026-12-28 the service refused every call with HTTP 403, also those that only read | Waits for the SDK, and for a service account that may do it |
 | None known | `scripts/release.sh --github` has never run for real | Begin with `--dry-run`: [Releases](08-sdk-and-releases.md#releases) |
 | None known | Whether a sign-in works after a push, if `scm` sent the encrypted secret back. #309 is closed | Try one after your first push of such an item: [below](#encrypted-secrets-309) |

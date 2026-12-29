@@ -1917,7 +1917,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, `list`, `get`, `create` and `delete` worked with one real tenant in a snippet. The request of a change worked there on 2026-12-28, but not yet from `update`, `replace` or `import`.
+On 2026-12-28 and 2026-12-29, every command here worked with one real tenant in a snippet, though not with every criterion. Of `severity`, `greater_equal` and `is` were tried, and of `has_malware` only `no`.
 
 The same commands: `scm firewalls objects hip-objects`, `scm sase objects hip-objects`.
 The folder decides what it touches, not the domain.
@@ -1945,7 +1945,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, `list`, `get`, `create` and `delete` worked with one real tenant in a snippet. The request of a change worked there on 2026-12-28, but not yet from `update`, `replace` or `import`.
+On 2026-12-28 and 2026-12-29, every command here worked with one real tenant in a snippet, though not with every criterion. Of `severity`, `greater_equal` and `is` were tried, and of `has_malware` only `no`.
 
 The same command: `scm firewalls objects hip-objects list`, `scm sase objects hip-objects list`.
 The folder decides what it touches, not the domain.
