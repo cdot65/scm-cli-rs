@@ -513,4 +513,14 @@ fn a_description_is_refused_unless_the_service_has_the_same() {
     let replaced = world.run_with(&replace, &other.to_string());
     assert_eq!(replaced.code(), Some(0), "{}", replaced.stderr_text());
     world.done();
+
+    // Null asks for nothing, so it is not sent.
+    let world = done(World::new(1));
+    let mut file = plain();
+    file["description"] = Value::Null;
+    world.expect(Expect::post(PATH).json(sent(&plain())), plain());
+    let create = format!("{PROFILES} create --file -");
+    let created = world.run_with(&create, &file.to_string());
+    assert_eq!(created.code(), Some(0), "{}", created.stderr_text());
+    world.done();
 }

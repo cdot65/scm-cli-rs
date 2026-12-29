@@ -29,21 +29,25 @@ pub(crate) fn refuse_untold(at: &str) -> Error {
     ))
 }
 
-/// Refuses a field at the pointer `at` that the SDK has and the service does not keep, for the reason `why`, unless the
-/// service has the same there already. Null asks for nothing.
+/// Refuses the `field` of an item that the SDK has and the service does not keep, for the reason `why`, unless the
+/// service has the same there already. Null asks for nothing, so it is taken out of `result`.
 pub(crate) fn refuse_not_kept(
-    at: &str,
+    field: &str,
     why: &str,
     before: &Value,
+    result: &mut Value,
     given: &Value,
 ) -> Result<(), Error> {
-    match given.pointer(at) {
-        Some(value) if !value.is_null() && before.pointer(at) != Some(value) => {
-            Err(Error::Operational(format!(
-                "`{}` cannot be set: {why}; take it out of the file",
-                at.trim_start_matches('/').replace('/', ".")
-            )))
+    match given.get(field) {
+        Some(Value::Null) => {
+            if let Some(fields) = result.as_object_mut() {
+                fields.remove(field);
+            }
+            Ok(())
         }
+        Some(value) if before.get(field) != Some(value) => Err(Error::Operational(format!(
+            "`{field}` cannot be set: {why}; take it out of the file"
+        ))),
         _ => Ok(()),
     }
 }

@@ -10,6 +10,13 @@ use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
 use crate::shared::settle::{DROPPED, kept_secret, refuse_not_kept, refuse_untold};
 use crate::tenant::Service;
 
+/// Beside every command that takes a file.
+macro_rules! no_description {
+    () => {
+        "The service keeps no `description` for an HTTP profile, so scm refuses one in a file."
+    };
+}
+
 /// `description`, and `username` and `password` of a server, have no flag: the SDK knows them, and the vendor's
 /// specification does not. The service drops the description.
 pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
@@ -52,7 +59,7 @@ pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
     // Each can have the key of a service that takes logs, and nobody can tell it from the rest.
     .secret_unless("/format/**", WhenUnchanged::Refuse, is_harmless)
     .settle(settle)
-    .help_note("The service keeps no `description` for an HTTP profile, so scm refuses one in a file.")
+    .create_note(no_description!())
     .update_note(
         "The servers and the formats come from a file: use `replace` or `import`. If a format has a secret, `update` is \
          refused, and the file needs every secret of the formats for every change. What scm hides there counts as one, \
@@ -65,7 +72,8 @@ pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
          one with another address, port, protocol, `tls_version` or `certificate_profile`, needs its password, or null \
          where there is none. So does each server without one if another signs in.\n\n",
         "If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change \
-         without them in the file can lose them.",
+         without them in the file can lose them.\n\n",
+        no_description!(),
     ));
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
@@ -84,7 +92,7 @@ fn is_harmless(holder: &Value, name: &str) -> bool {
 
 /// Takes out what null says is to go, and refuses a change that loses a secret.
 fn settle(current: &mut Value, result: &mut Value, given: &Value) -> Result<(), Error> {
-    refuse_not_kept("/description", DROPPED, current, given)?;
+    refuse_not_kept("description", DROPPED, current, result, given)?;
     if current.is_null() {
         let mut servers = given["server"].as_array().into_iter().flatten();
         // For a profile that is there already, the rule for its secrets asks for it.

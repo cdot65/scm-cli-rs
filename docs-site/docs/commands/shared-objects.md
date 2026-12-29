@@ -2413,8 +2413,6 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service keeps no `description` for an HTTP profile, so scm refuses one in a file.
-
 The same commands: `scm firewalls objects http-profiles`, `scm sase objects http-profiles`.
 The folder decides what it touches, not the domain.
 ```
@@ -2440,8 +2438,6 @@ Options:
       --all                Show every item, however many there are
       --offset <N>         Skip this many items first
   -h, --help               Print help
-
-The service keeps no `description` for an HTTP profile, so scm refuses one in a file.
 
 The same command: `scm firewalls objects http-profiles list`, `scm sase objects http-profiles list`.
 The folder decides what it touches, not the domain.
@@ -2490,6 +2486,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
+The service keeps no `description` for an HTTP profile, so scm refuses one in a file.
+
 The same command: `scm firewalls objects http-profiles create`, `scm sase objects http-profiles create`.
 The folder decides what it touches, not the domain.
 ```
@@ -2523,6 +2521,8 @@ If nothing is said of a secret, scm sends back the encrypted text that the servi
 
 If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
 
+The service keeps no `description` for an HTTP profile, so scm refuses one in a file.
+
 The same command: `scm firewalls objects http-profiles update`, `scm sase objects http-profiles update`.
 The folder decides what it touches, not the domain.
 ```
@@ -2552,6 +2552,8 @@ Options:
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port, protocol, `tls_version` or `certificate_profile`, needs its password, or null where there is none. So does each server without one if another signs in.
 
 If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
+
+The service keeps no `description` for an HTTP profile, so scm refuses one in a file.
 
 The same command: `scm firewalls objects http-profiles replace`, `scm sase objects http-profiles replace`.
 The folder decides what it touches, not the domain.
@@ -2634,6 +2636,8 @@ Options:
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port, protocol, `tls_version` or `certificate_profile`, needs its password, or null where there is none. So does each server without one if another signs in.
 
 If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
+
+The service keeps no `description` for an HTTP profile, so scm refuses one in a file.
 
 The same command: `scm firewalls objects http-profiles import`, `scm sase objects http-profiles import`.
 The folder decides what it touches, not the domain.
@@ -3004,8 +3008,6 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
-
 The same commands: `scm firewalls objects regions`, `scm sase objects regions`.
 The folder decides what it touches, not the domain.
 ```
@@ -3031,8 +3033,6 @@ Options:
       --all                Show every item, however many there are
       --offset <N>         Skip this many items first
   -h, --help               Print help
-
-The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
 
 The same command: `scm firewalls objects regions list`, `scm sase objects regions list`.
 The folder decides what it touches, not the domain.
@@ -3085,6 +3085,8 @@ Options:
       --longitude <NUMBER>  Where it is, from -180 to 180
   -h, --help                Print help
 
+The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
+
 The same command: `scm firewalls objects regions create`, `scm sase objects regions create`.
 The folder decides what it touches, not the domain.
 ```
@@ -3114,6 +3116,8 @@ Options:
       --longitude <NUMBER>  Where it is, from -180 to 180
   -h, --help                Print help
 
+The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
+
 The same command: `scm firewalls objects regions update`, `scm sase objects regions update`.
 The folder decides what it touches, not the domain.
 ```
@@ -3139,6 +3143,8 @@ Options:
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+
+The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
 
 The same command: `scm firewalls objects regions replace`, `scm sase objects regions replace`.
 The folder decides what it touches, not the domain.
@@ -3217,6 +3223,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
+
+The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
 
 The same command: `scm firewalls objects regions import`, `scm sase objects regions import`.
 The folder decides what it touches, not the domain.

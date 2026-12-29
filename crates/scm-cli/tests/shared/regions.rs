@@ -291,7 +291,7 @@ fn a_description_and_a_tag_are_refused_unless_the_service_has_the_same() {
         }
     }
 
-    // What the service has is no change, and null asks for nothing.
+    // What the service has is no change.
     let world = done(World::new(1));
     let mut moved = there.clone();
     moved["address"] = json!(["203.0.113.0/24"]);
@@ -299,10 +299,59 @@ fn a_description_and_a_tag_are_refused_unless_the_service_has_the_same() {
     world.expect(put(&moved), moved.clone());
     let replaced = world.run_with(&replace, &moved.to_string());
     assert_eq!(replaced.code(), Some(0), "{}", replaced.stderr_text());
-    let mut nothing = new("description", Value::Null);
-    nothing["tag"] = Value::Null;
-    let create = format!("{REGIONS} create --file - --dry-run");
-    let run = world.run_with(&create, &nothing.to_string());
-    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}
+
+/// Whoever writes the file reads it before the error.
+#[test]
+fn the_help_of_each_command_with_a_file_says_what_is_not_kept() {
+    for words in ["create", "update", "replace", "import"] {
+        for (resource, says) in [
+            ("regions", "keeps no `description` and takes no `tag`"),
+            ("http-profiles", "keeps no `description`"),
+        ] {
+            let world = done(World::new(0));
+            let help = world.run(&format!("sase objects {resource} {words} --help"));
+            let help = help.stdout_text();
+            let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(help.contains(says), "{resource} {words}: {help}");
+        }
+    }
+}
+
+/// Null asks for nothing, and the service could refuse it as it refuses a `tag`.
+#[test]
+fn null_for_a_description_or_a_tag_is_not_sent() {
+    let mut bare = region();
+    for field in ["description", "tag"] {
+        bare.as_object_mut().map(|fields| fields.remove(field));
+    }
+    let mut file = bare.clone();
+    file["description"] = Value::Null;
+    file["tag"] = Value::Null;
+    let world = done(World::new(4));
+    world.expect(Expect::post(PATH).json(sent(&bare)), bare.clone());
+    let created = world.run_with(
+        &format!("{REGIONS} create --file - --output json"),
+        &file.to_string(),
+    );
+    assert_eq!(data(&created), bare);
+
+    let import = format!("{REGIONS} import --file - --output json");
+    world.expect(whole_list(), page(0, std::slice::from_ref(&bare), 1));
+    let same = world.run_with(&import, &file.to_string());
+    assert_eq!(data(&same)[0]["result"], "unchanged");
+
+    // Also where there is something to take out.
+    let replace = format!("{REGIONS} replace {} --file - --output json", id(1));
+    let mut moved = bare.clone();
+    moved["address"] = json!(["203.0.113.0/24"]);
+    file["address"] = moved["address"].clone();
+    for there in [&bare, &region()] {
+        world.expect(one(), there.clone());
+        world.expect(put(&moved), moved.clone());
+        let replaced = world.run_with(&replace, &file.to_string());
+        assert_eq!(data(&replaced), moved);
+    }
     world.done();
 }

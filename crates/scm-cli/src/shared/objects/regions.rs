@@ -17,6 +17,9 @@ use crate::tenant::Service;
 /// How many regions `scm` asks for, all at once. A real tenant took this number.
 const MOST: u32 = 1000;
 
+/// Beside every command that takes a file.
+const NOT_KEPT: &str = "The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.";
+
 /// `description` and `tag` have no flag: only the SDK knows them. The service drops the one and refuses the other.
 pub(super) fn regions() -> Resource<RegionClient> {
     let resource = Resource::new(
@@ -38,16 +41,18 @@ pub(super) fn regions() -> Resource<RegionClient> {
         Field::only_in_file("description").only_if_there(),
         Field::only_in_file("tag").only_if_there(),
     ])
-    .settle(|before, _, given| {
-        refuse_not_kept("/description", DROPPED, before, given)?;
+    .settle(|before, result, given| {
+        refuse_not_kept("description", DROPPED, before, result, given)?;
         refuse_not_kept(
-            "/tag",
+            "tag",
             "the service refuses it (HTTP 400) for a region",
             before,
+            result,
             given,
         )
     })
-    .help_note("The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.")
+    .create_note(NOT_KEPT)
+    .change_help(NOT_KEPT)
     .prepare(refuse_half_a_location);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, page: page))
 }
