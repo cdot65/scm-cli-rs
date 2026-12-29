@@ -391,7 +391,7 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
 
 - **An address family profile comes from a file,** with its settings in `ipv4.unicast` and `ipv4.multicast`. Some are one of several objects, most of them empty, such as `next_hop: {self: {}}`. The new one takes the place of the old one, two at once are an error, and so is one that `scm` does not know, unless the profile has it already. These are `allowas_in`, `next_hop`, `remove_private_AS`, `send_community`, and `action` in `maximum_prefix`.
 - **The flags of a filtering profile are only for IPv4 unicast.** Its description, `distribute_list` and `conditional_advertisement`, and all of `ipv4.multicast` come from a file. Multicast has filters of its own or `inherit: true`, not both. An `import` with the one takes out the other, and a message says if filters are gone.
-- **An address family or a redistribution profile cannot get another name:** the service answered `update --name` with HTTP 404.
+- **An address family, a redistribution, a BGP authentication or an OSPF authentication profile cannot get another name:** the service answered `update --name` with HTTP 404.
 - **A redistribution profile needs `ipv4`,** which comes from a file:
 
   ```yaml

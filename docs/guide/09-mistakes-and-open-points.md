@@ -189,7 +189,8 @@ new description needs no password.
 | Password of a server of an HTTP profile, of an external dynamic list, and for PPPoE of an Ethernet interface | 2026-12-29 |
 
 **How that was shown:** the same clear secret always gives the same encrypted text. After a change with the encrypted
-text it was still the same, so the service had not taken it for a new password. **Nobody has checked a sign-in with a
+text it was still the same, so the service had not taken it for a new password. On 2026-12-29 `scm` itself then changed
+an item of every kind without its secret, and each kept it. **Nobody has checked a sign-in with a
 real server after a push.** Try one after your first push of such an item.
 
 What holds:

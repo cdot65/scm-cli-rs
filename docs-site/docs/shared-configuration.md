@@ -314,6 +314,8 @@ They live in a folder, snippet or device, so everything about addresses and tags
 
 **What is in the `format` of an HTTP profile is needed again with every change.** `scm` refuses it, unless the file for `replace` or `import` has all of these secrets, or null for one that is to go. `update` is then refused too, also for a new name.
 
+**An HTTP profile cannot get another name:** the service answered `update --name` with HTTP 404, also for one without a secret.
+
 :::
 
 ### External dynamic lists

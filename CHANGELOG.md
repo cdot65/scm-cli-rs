@@ -10,6 +10,10 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 - **A change no longer needs every secret again** ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)). If you say nothing of one of these, the item keeps it: the bind password of LDAP profiles, the secrets of RADIUS and TACACS+ servers, the pre-shared key of IKE gateways, the secrets of BGP and OSPF authentication profiles, the passcode and uninstall password of agent profiles, and the passwords of HTTP profiles, external dynamic lists and PPPoE. **Nobody has checked a sign-in with a real server after a push.** Try one after your first. Another address, or another protection of the connection such as `ssl`, still needs the secret again. So does every change of an item with another kind of secret, such as remote networks with BGP and IKE gateways with post-quantum keys.
 - `scm` refuses a `description` of regions and HTTP profiles in a file, because the service drops it without an error, and a `tag` of regions, which the service refuses ([#350](https://git.cdot.io/cdot.io/scm-cli-rs/issues/350)).
+- **New commands to change things:** HIP objects ([#349](https://git.cdot.io/cdot.io/scm-cli-rs/issues/349)), and in `firewalls network` interface management profiles, DNS proxies and route prefix lists ([#351](https://git.cdot.io/cdot.io/scm-cli-rs/issues/351)). All have `create`, `update`, `replace`, `export` and `import`.
+- **Applications and application filters take all fields of the service,** such as ports, timeouts, signatures and tags. In a file they have the service's names, and `scm` refuses any other. `--tag` and `--no-certifications` of applications are gone, and `--sub-category` of filters is now `--subcategory` ([#349](https://git.cdot.io/cdot.io/scm-cli-rs/issues/349)).
+- `setup folders delete` no longer says "deleted" for a folder that is still there, because another one is below it ([#348](https://git.cdot.io/cdot.io/scm-cli-rs/issues/348)).
+- Pushes of `Remote Networks`, of all of Prisma Access at once and of every kind of enabled rule were delivered on one real tenant.
 
 ## 0.1.0 (2026-12-28)
 
