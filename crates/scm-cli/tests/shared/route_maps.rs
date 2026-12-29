@@ -76,6 +76,14 @@ fn redistribution(source: &str, target: &str) -> Value {
     named(json!({source: {target: {"route_map": [entry]}}}))
 }
 
+/// It never has a description: the service drops that.
+fn router(vrf: Value) -> Value {
+    without(
+        &named(json!({"routing_stack": "advanced", "vrf": vrf})),
+        "description",
+    )
+}
+
 fn item(resource: &str) -> Value {
     match resource {
         MAPS => {
@@ -87,7 +95,7 @@ fn item(resource: &str) -> Value {
             named(map)
         }
         REDISTRIBUTIONS => redistribution("connected_static", "bgp"),
-        _ => named(json!({"routing_stack": "advanced", "vrf": [{
+        _ => router(json!([{
             "name": "default", "interface": ["$inside", "$outside"],
             "routing_table": {"ip": {"static_route": [
                 {
@@ -114,7 +122,7 @@ fn item(resource: &str) -> Value {
             "ospfv3": {"enable": false, "area": [{"name": "0.0.0.0", "authentication": "ours", "type": {"stub": {}}}]},
             "ecmp": {"enable": true, "algorithm": {"ip_hash": {"src_only": true}}},
             "multicast": {"enable": true, "pim": {"interface": [{"name": "$inside", "send_bsm": true}]}},
-        }]})),
+        }])),
     }
 }
 
@@ -187,10 +195,14 @@ fn they_have_every_everyday_command_with_the_names_of_the_service() {
         assert!(created.stderr_text().ends_with(NOT_LIVE), "{resource}");
 
         // The whole item goes back, also what no flag can say, and the path as numbers.
-        let mine = with(&new, "/description", "Mine".into());
+        let (place, value, flag) = match resource {
+            ROUTERS => ("/routing_stack", "legacy", "--routing-stack legacy"),
+            _ => ("/description", "Mine", "--description Mine"),
+        };
+        let mine = with(&new, place, value.into());
         world.expect(one(resource), there.clone());
         world.expect(put(resource, &mine), mine.clone());
-        let updated = run(&format!("update {} --description Mine", id(1)), "");
+        let updated = run(&format!("update {} {flag}", id(1)), "");
         assert_eq!(data(&updated), mine);
 
         let changed = changed(resource);
@@ -482,7 +494,12 @@ fn an_item_with_a_field_that_scm_does_not_send_is_shown_and_not_changed() {
         }
         let get = words(resource, &format!("get {} --output json", id(1)));
         assert_eq!(data(&world.run(&get)), there);
-        let update = words(resource, &format!("update {} --description Mine", id(1)));
+        let flag = if resource == ROUTERS {
+            "--routing-stack legacy"
+        } else {
+            "--description Mine"
+        };
+        let update = words(resource, &format!("update {} {flag}", id(1)));
         let error = failure(&world.run(&update), 1);
         assert!(error.contains("has `later`"), "{error}");
         let dry = world.run(&words(resource, &format!("delete {} --dry-run", id(1))));
@@ -516,14 +533,59 @@ fn a_router_keeps_the_engine_that_the_service_put_in() {
 }
 
 #[test]
-fn flags_set_the_description_and_the_engine_of_a_router() {
+fn a_flag_sets_the_engine_of_a_router() {
     let world = done(World::new(1));
-    let new = json!({"name": "edge", "folder": "Texas", "description": "Ours", "routing_stack": "advanced"});
+    let new = json!({"name": "edge", "folder": "Texas", "routing_stack": "advanced"});
     let mut there = new.clone();
     there["id"] = id(1).into();
     world.expect(Expect::post(path(ROUTERS)).json(new), there.clone());
-    let create = "create --name edge --folder Texas --description Ours --routing-stack advanced --output json";
+    let create = "create --name edge --folder Texas --routing-stack advanced --output json";
     assert_eq!(data(&world.run(&words(ROUTERS, create))), there);
+    world.done();
+}
+
+/// A real tenant dropped it on 2026-12-29 without an error.
+#[test]
+fn a_router_has_no_description() {
+    let world = done(World::new(3));
+    let there = item(ROUTERS);
+    for verb in [
+        "create --name edge --folder Texas".to_owned(),
+        format!("update {}", id(1)),
+    ] {
+        let run = world.run(&words(ROUTERS, &format!("{verb} --description Mine")));
+        let error = failure(&run, 2);
+        assert!(error.contains("unexpected argument"), "{error}");
+    }
+    let mut file = there.clone();
+    file["description"] = "Mine".into();
+    let says = "`description` cannot be set: the service drops it";
+    let error = failure(&dry_create(&world, ROUTERS, &file), 1);
+    assert!(error.contains(says), "{error}");
+    let replace = words(ROUTERS, &format!("replace {} --file -", id(1)));
+    world.expect(one(ROUTERS), there.clone());
+    let error = failure(&world.run_with(&replace, &file.to_string()), 1);
+    assert!(error.contains(says), "{error}");
+    lists(&world, ROUTERS, "200", &there);
+    let import = words(ROUTERS, "import --file - --output json");
+    let run = world.run_with(&import, &json!([file]).to_string());
+    assert_eq!(run.code(), Some(1));
+    assert!(run.stdout_text().contains(says), "{run:?}");
+    // Null asks for nothing, so it is not sent.
+    file["description"] = Value::Null;
+    world.expect(one(ROUTERS), there.clone());
+    world.expect(put(ROUTERS, &there), there.clone());
+    let run = world.run_with(&replace, &file.to_string());
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    for verb in ["create", "replace", "import"] {
+        let help = world.run(&words(ROUTERS, &format!("{verb} --help")));
+        let help = help
+            .stdout_text()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(help.contains("keeps no `description`"), "{verb}: {help}");
+    }
     world.done();
 }
 
@@ -687,11 +749,15 @@ fn a_password_and_the_keys_of_ospfv3_are_needed_again() {
                 .remove("key");
             ospfv3[1]["ah"] = json!({"sha256": {}});
         }
-        named(json!({"vrf": [vrf]}))
+        router(json!([vrf]))
     };
     let there = secrets(Some("-AQ==petrel/one=="));
     let bare = secrets(None);
-    let clear = with(&secrets(Some("petrel-two")), "/description", "Mine".into());
+    let clear = with(
+        &secrets(Some("petrel-two")),
+        "/routing_stack",
+        "legacy".into(),
+    );
     let world = done(World::new(6));
     let hides = |run: &Run| {
         let shown = format!("{}{}", run.stdout_text(), run.stderr_text());
@@ -699,7 +765,7 @@ fn a_password_and_the_keys_of_ospfv3_are_needed_again() {
     };
 
     // No other change without them.
-    let update = words(ROUTERS, &format!("update {} --description Mine", id(1)));
+    let update = words(ROUTERS, &format!("update {} --routing-stack legacy", id(1)));
     let replace = words(ROUTERS, &format!("replace {} --file -", id(1)));
     for (words, stdin) in [(&update, String::new()), (&replace, bare.to_string())] {
         world.expect(one(ROUTERS), there.clone());

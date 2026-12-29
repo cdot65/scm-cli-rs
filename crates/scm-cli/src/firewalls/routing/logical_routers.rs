@@ -7,14 +7,13 @@ use crate::firewalls::network::names_in;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, changing_calls, not_tried_yet, reading_calls};
 use crate::shared::sent::{Sent, refuse_other_than_objects};
-use crate::shared::settle::{is_untold, refuse_untold};
+use crate::shared::settle::{DROPPED, is_untold, refuse_not_kept, refuse_untold};
 use crate::tenant::Service;
 
 /// The names of the vendor's specification. Only `routing_stack` is not in it: the service adds that to every router.
 const SENT: Sent = Sent {
     fields: &[
         "device",
-        "description",
         "routing_stack",
         "snippet_location",
         "override",
@@ -67,10 +66,12 @@ macro_rules! names {
         "In a file, everything is in `vrf`, such as `{\"name\": \"default\", \"interface\": [\"$inside\"], \"routing_table\": \
          {\"ip\": {\"static_route\": [{\"name\": \"out\", \"destination\": \"0.0.0.0/0\", \"nexthop\": {\"ip_address\": \
          \"192.0.2.1\"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm \
-         does not know is an error, because the service could ignore it without an error.")
+         does not know is an error, because the service could ignore it without an error. The service keeps no \
+         `description` for a logical router, so scm refuses one in a file.")
     };
 }
 
+/// `description` is here only to be refused: the service drops it without an error (seen on 2026-12-29).
 pub(super) fn logical_routers() -> Resource<LogicalRouterClient> {
     let mut resource = Resource::new(
         Names {
@@ -83,7 +84,6 @@ pub(super) fn logical_routers() -> Resource<LogicalRouterClient> {
         LogicalRouterClient::new,
     )
     .fields([
-        Field::text("description", "What it is for").only_if_there(),
         Field::choice(
             "routing-stack",
             &["legacy", "advanced"],
@@ -92,8 +92,8 @@ pub(super) fn logical_routers() -> Resource<LogicalRouterClient> {
         .file_takes_any()
         .in_list(),
         Field::only_in_file("vrf").heading("VRFs"),
+        Field::only_in_file("description").only_if_there(),
     ])
-    // The SDK keeps it all the same.
     .untyped("/description")
     // A real tenant took the encrypted text back for the same key of a router (2026-12-28).
     .secret_at(MD5_KEY, WhenUnchanged::SendBackEncrypted(&[]))
@@ -164,6 +164,7 @@ fn is_public(_: &Value, place: &str, _: &str) -> bool {
 }
 
 fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
+    refuse_not_kept("description", DROPPED, before, after, given)?;
     if before.is_null() {
         // For a router that is there already, the rules for its secrets ask for them.
         return refuse_untold_secrets(given);

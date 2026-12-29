@@ -451,7 +451,7 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
 
 :::
 
-Flags set only the description, and `--routing-stack` of a router. All else comes from a file, and a list in it takes the place of the whole old one. The service drops a field that it does not know without an error, so **`scm` refuses each field that it does not know at that place,** also deep inside. It does not change an item that has such a field already.
+Flags set only the description of a route map or a redistribution, and `--routing-stack` of a router. All else comes from a file, and a list in it takes the place of the whole old one. The service drops a field that it does not know without an error, so **`scm` refuses each field that it does not know at that place,** also deep inside. It does not change an item that has such a field already.
 
 **The entries of a route map** are in `route_map`. Their `name` is a whole number, and says the order:
 
@@ -514,6 +514,7 @@ A change or a deletion of a router, or a new one with the same interface, can ta
 :::
 
 - **To change one route,** use `export`, edit the file, and give it to `replace`.
+- **A router has no `description`.** The service drops it without an error, so `scm` has no flag for it and refuses it in a file. Those of the entries inside, such as a route aggregation of BGP, are not meant.
 - **The service adds `routing_stack` by itself.** If the file of `replace` does not have it, the router keeps its own.
 - **`hold_time` and `keep_alive_interval` of a BGP peer** are whole numbers.
 - **An MD5 key of OSPF stays if you say nothing of it.** `scm` finds it by the names of the key, its profile and its VRF. A `password` of OSPF and the keys of OSPFv3 are needed again for every change, also for one of the description and for an `import` that changes nothing: put them into the file, or null where there is none.

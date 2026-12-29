@@ -40,7 +40,7 @@ impl Case {
     fn touch(&self, item: &mut Value) {
         match self.command {
             // Unknown fields are refused there.
-            ROUTERS => put_at(item, "/description", "other".into()),
+            ROUTERS => put_at(item, "/routing_stack", "legacy".into()),
             _ => put_at(item, "/not_known_to_scm", json!([1])),
         }
     }

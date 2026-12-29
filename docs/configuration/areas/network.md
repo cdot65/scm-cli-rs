@@ -198,7 +198,7 @@ The SDK keeps a field that it does not know and sends it again, so an `update` d
   - IKE and IPsec: `ake` of both crypto profiles; `ipv6`, `local_address`, `pq_ppk`, `pq_kem` and `ikev2_fragment` of a gateway; `ipv6` and `tunnel_interface` of a tunnel
   - interfaces: `netflow_profile`, `vlan_object` and `aggregate_group`; `ipv6` of a tunnel interface; `anycast`, `prefix` and `interface_id` in the IPv6 of a loopback; `server.option.user_defined` of DHCP
   - BGP: `description`, `exist_map` and `non_exist_map` of a filtering profile; `description` and the IPv4 matches of a route map
-  - logical routers: `description`, `snippet_location`, `override`, and many fields of a `vrf`
+  - logical routers: `description` (which the service drops without an error, seen on 2026-12-29, so `scm` refuses it), `snippet_location`, `override`, and many fields of a `vrf`
 - **Only in the SDK:** `dos_profile` and `dos_log_setting` of a zone; `slot`, and in `layer3` `adjust_tcp_mss`, `bonjour`, `ipv6`, `lldp`, `ndp_proxy` and `untagged_sub_interface` of an Ethernet interface; `routing_stack` of a logical router.
 - **Open objects in the SDK,** where a wrong key is found only by the service: the lifetimes of IPsec, the bandwidths of QoS, `ipv6` of zone protection, and `ospfv3` and `multicast` of a logical router.
 - **No difference in names or types:** `bgp-address-family-profiles`, `bgp-auth-profiles`, `bgp-redistribution-profiles`, `ospf-auth-profiles`, `route-access-lists`.
