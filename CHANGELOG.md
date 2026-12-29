@@ -18,7 +18,7 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 ## 0.1.0 (2026-12-28)
 
-The first preview of `scm`, one command line for everything managed through Strata Cloud Manager. It is for a few people with an account on this server. It is no product of Palo Alto Networks.
+The first preview of `scm`, one command line for everything managed through Strata Cloud Manager. It is no product of Palo Alto Networks.
 
 **Begin with a test tenant, and run each change with `--dry-run` first. Nothing can undo a push or `scm browser publish`.**
 
