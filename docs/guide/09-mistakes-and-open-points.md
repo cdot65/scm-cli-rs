@@ -116,7 +116,7 @@ error: a command is required
 
 | Part | Worked | Not tried, or refused |
 |---|---|---|
-| `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag | `quarantined-devices`: `list` and `create` were HTTP 400 |
+| `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag | `quarantined-devices`: `list` and `create` were HTTP 400. Not tried with `scm`, only with raw requests: changes, export and import of HIP objects, and the ports, most switches, timeouts, signatures, subcategories and tags of applications and their filters (#234) |
 | Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
 | `commit` | A folder with one firewall, `Mobile Users`, and both together | `Remote Networks`, `--admin all`, another administrator, several firewalls. `Service Connections` was committed, but not delivered. A folder without a firewall was HTTP 400 |
 | Rules on a real firewall | Security and NAT rules, enabled | **A rule that matches traffic.** Enabled rules of the other kinds. A move past the places of snippets |

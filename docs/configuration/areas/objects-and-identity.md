@@ -283,7 +283,7 @@ The old CLI had 172 commands here: 24 times seven, and four for quarantined devi
 | `addresses` | `--ip-netmask`, `--ip-range`, `--ip-wildcard`, `--fqdn`, `--description`, `--tag` | | |
 | `address-groups` | `--member`, `--dynamic-filter`, `--description`, `--tag` | | |
 | `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description`, `--prone-to-misuse`, `--used-by-malware`, `--port`, `--evasive`, `--excessive-bandwidth-use`, `--has-known-vulnerabilities`, `--pervasive`, `--transfers-files`, `--tunnels-other-apps` | | Gone: `--tag`, `--no-certifications` |
-| `application-filters` | `--category`, `--subcategory`, `--tag`, `--technology`, `--exclude`, `--saas-certification`, `--saas-risk`, `--tag` and the ten switches of section 2.3 | `--risk` | `--sub-category` → `--subcategory` |
+| `application-filters` | `--category`, `--subcategory`, `--technology`, `--exclude`, `--saas-certification`, `--saas-risk`, `--tag` and the ten switches of section 2.3 | `--risk` | `--sub-category` → `--subcategory` |
 | `application-groups` | `--member` | | |
 | `auto-tag-actions` | | | All: `--log-type`, `--filter`, `--description`, `--quarantine`, `--send-to-panorama`, `--action` |
 | `dynamic-user-groups` | `--filter`, `--description`, `--tag` | | |
