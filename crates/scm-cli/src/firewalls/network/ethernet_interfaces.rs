@@ -106,7 +106,8 @@ pub(super) fn ethernet_interfaces() -> Resource<EthernetInterfaceClient> {
             can_cut_off!(),
             "\n\n",
             kept_secret!(),
-            " That is only so for the PPPoE password."
+            " That is only so for the PPPoE password. A file for `replace` without `pppoe` takes PPPoE out with its \
+             password, and a message says so."
         ));
     let resource = reading_calls!(resource, ContainerKind::ALL, cause: CAUSE);
     let resource = resource.get_checked(async |client, id| {

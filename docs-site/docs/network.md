@@ -268,7 +268,7 @@ scm firewalls network aggregate-interfaces import --file bundles.yaml --dry-run
 **The password for PPPoE is a secret,** and the rules for [keys](#keys) hold for it:
 
 - It never shows, also not under a name that `scm` does not know in `pppoe`, and an export has `[redacted]` in its place. Take that line out before an import, or put the password in for a new interface.
-- A change that says nothing of it keeps it. `--pppoe-password-stdin`, `--pppoe-password-file` or a file gives another one. It cannot be null.
+- A change that says nothing of it keeps it, as long as the interface keeps PPPoE. A file for `replace` without `pppoe` takes PPPoE out with its password, and a message says so. `--pppoe-password-stdin`, `--pppoe-password-file` or a file gives another one. It cannot be null.
 - If the service leaves it out, `scm` cannot read the interface yet, nor a list that has it. The error says so. After a change it also says that the interface may be saved all the same: look in the web interface.
 
 ### DHCP interfaces

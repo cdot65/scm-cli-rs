@@ -696,6 +696,20 @@ fn another_kind_leaves_nothing_of_the_old_secret() {
     );
 }
 
+/// The help says so, because everywhere else a secret stays if nothing is said of it.
+#[test]
+fn a_replacement_without_pppoe_takes_the_password_out_and_says_so() {
+    let interface = case_of(ETHERNET);
+    let changed = without(&interface.item, "/layer3", "pppoe");
+    let run = interface.run(&interface.item, &replace(), &changed, Some(&changed));
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    let said = run.stderr_text();
+    assert!(said.contains("this takes out `layer3.pppoe`"), "{said}");
+    // An import only changes what is in the file.
+    let same = interface.run(&interface.item, IMPORT, &changed, None);
+    assert_eq!(data(&same)[0]["result"], "unchanged");
+}
+
 /// Leaving out what holds the password is no word on it, and null for that is one.
 #[test]
 fn a_list_signs_in_no_more_only_if_the_file_says_so() {

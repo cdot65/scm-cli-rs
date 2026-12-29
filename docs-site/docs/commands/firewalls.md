@@ -1528,7 +1528,7 @@ The flags for PPPoE take the place of the addresses or DHCP. These, ARP entries,
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password. A file for `replace` without `pppoe` takes PPPoE out with its password, and a message says so.
 ```
 
 ## `scm firewalls network ethernet-interfaces replace`
@@ -1555,7 +1555,7 @@ Options:
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password. A file for `replace` without `pppoe` takes PPPoE out with its password, and a message says so.
 ```
 
 ## `scm firewalls network ethernet-interfaces delete`
@@ -1630,7 +1630,7 @@ Options:
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the PPPoE password. A file for `replace` without `pppoe` takes PPPoE out with its password, and a message says so.
 ```
 
 ## `scm firewalls network aggregate-interfaces`
