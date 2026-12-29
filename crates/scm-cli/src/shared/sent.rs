@@ -7,21 +7,19 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::resource::{ContainerKind, spell_all};
+use crate::resource::spell_all;
 
-/// The clients take no device.
-pub(super) const CONTAINERS: &[ContainerKind] = &[ContainerKind::Folder, ContainerKind::Snippet];
-
-/// What every item has beside the fields that a resource names.
+/// What every item has beside the fields that a resource names. If it can live in a device, the resource names
+/// `device`.
 const EVERY_ITEM: [&str; 4] = ["id", "name", "folder", "snippet"];
 
 /// The fields of one kind of item.
-pub(super) struct Sent {
-    pub(super) fields: &'static [&'static str],
+pub(crate) struct Sent {
+    pub(crate) fields: &'static [&'static str],
     /// The fields of the objects at or in a field, by the name of that field. What is not named here is sent as it is.
-    pub(super) inside: &'static [(&'static str, &'static [&'static str])],
+    pub(crate) inside: &'static [(&'static str, &'static [&'static str])],
     /// The names that the service drops or refuses, and what takes the place of each, if anything does.
-    pub(super) wrong: &'static [(&'static str, Option<&'static str>)],
+    pub(crate) wrong: &'static [(&'static str, Option<&'static str>)],
 }
 
 impl Sent {
@@ -63,7 +61,7 @@ impl Sent {
     /// For `.settle`: refuses to change an item that has another field already, also if the change would only take it
     /// out, because `scm` could not put it back. It first takes out what is null in both, so that it is no change and
     /// is not sent.
-    pub(super) fn refuse_change(&self, before: &mut Value, after: &mut Value) -> Result<(), Error> {
+    pub(crate) fn refuse_change(&self, before: &mut Value, after: &mut Value) -> Result<(), Error> {
         let (old, new) = (before.clone(), after.clone());
         for item in [&mut *before, &mut *after] {
             if let Some(fields) = item.as_object_mut() {
@@ -85,7 +83,7 @@ impl Sent {
     }
 
     /// For `.prepare`, which sees all that is sent: refuses every other field.
-    pub(super) fn refuse_others(&self, body: &Value) -> Result<(), Error> {
+    pub(crate) fn refuse_others(&self, body: &Value) -> Result<(), Error> {
         let others = self.others(body);
         if others.is_empty() {
             return Ok(());
@@ -106,7 +104,7 @@ impl Sent {
     }
 
     /// For the question of `delete`.
-    pub(super) fn cannot_make_again(&self, item: &Value) -> Option<String> {
+    pub(crate) fn cannot_make_again(&self, item: &Value) -> Option<String> {
         let others = self.others(item);
         (!others.is_empty()).then(|| {
             format!(

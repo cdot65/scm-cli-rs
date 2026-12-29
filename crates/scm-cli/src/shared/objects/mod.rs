@@ -14,13 +14,15 @@ mod log_forwarding_profiles;
 mod quarantined_devices;
 mod regions;
 mod schedules;
-mod sent;
 mod service_groups;
 mod services;
 mod syslog_profiles;
 mod tags;
 
-use crate::resource::Area;
+use crate::resource::{Area, ContainerKind};
+
+/// For applications and their filters, whose clients take no device.
+const NO_DEVICE: &[ContainerKind] = &[ContainerKind::Folder, ContainerKind::Snippet];
 
 /// For the groups with members: two people often change the same one.
 const WHOLE_LIST: &str = "The service takes only the whole list. `--add-member` and `--remove-member` read it, change it and \

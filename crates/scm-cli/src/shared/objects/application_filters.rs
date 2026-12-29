@@ -1,10 +1,11 @@
 use scm_sdk::strata::objects::ApplicationFiltersClient;
 use serde_json::Value;
 
-use super::sent::{CONTAINERS, Sent};
+use super::NO_DEVICE;
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls, tried, with_cause};
+use crate::shared::sent::Sent;
 use crate::tenant::Service;
 
 const SENT: Sent = Sent {
@@ -131,7 +132,7 @@ pub(super) fn application_filters() -> Resource<ApplicationFiltersClient> {
         " A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. \
          A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it."
     ));
-    let resource = reading_calls!(resource, CONTAINERS, cause: CAUSE);
+    let resource = reading_calls!(resource, NO_DEVICE, cause: CAUSE);
     changing_calls!(resource.get_checked(async |client, id| {
         let read = client.get(&id, None).await;
         read.map_err(|error| with_cause(error.into(), CAUSE))
