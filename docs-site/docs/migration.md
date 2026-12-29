@@ -382,7 +382,7 @@ The error for a command that had `--position` names `--rulebase` also if you did
 
 This table is not about `ztna connectors scheduled-upgrade` and `ztna connector-groups scheduled-upgrade` (their flags are below, at `ztna`), `insights alerts query` (at `insights`) and `load` of `mobile-agent infrastructure-settings`, because their new forms work in another way. The flags of single resources are below too.
 
-For [`setup devices`](shared-configuration.md#devices), `update` has only `--display-name` and `--description`. `--folder`, `--label`, `--snippet`, `--hostname` and `--device-only` are gone: another folder moves the firewall, and the service does not take the last two. Nobody has tried `update` with a real firewall yet.
+For [`setup devices`](shared-configuration.md#devices), `update` has only `--display-name` and `--description`. `--folder`, `--label`, `--snippet`, `--hostname` and `--device-only` are gone: another folder moves the firewall, and the service does not take the last two. Nobody has tried `--display-name` with a real firewall yet.
 
 For `setup folders`, these are gone too: `--type`, `--model`, `--serial-number` and `--device-only`, which describe a firewall, and `--snippet`, whose list only the file of `replace` or `import` can have. scm changes no entry that is a firewall, and `export` leaves it out.
 

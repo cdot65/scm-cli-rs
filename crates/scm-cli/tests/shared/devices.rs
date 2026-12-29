@@ -258,7 +258,7 @@ fn nothing_makes_deletes_or_exports_a_device() {
     let update = world.run("firewalls setup devices update --help");
     let update = update.stdout_text().replace('\n', " ");
     for says in [
-        "Nobody has tried this with a real firewall yet",
+        "On 2026-12-29, the description of one real firewall was changed and cleared",
         "another folder moves the firewall",
     ] {
         assert!(update.contains(says), "{update}");
@@ -276,7 +276,7 @@ fn nothing_makes_deletes_or_exports_a_device() {
 /// Nobody knows what the service does with what is missing, so all that it takes goes back.
 #[test]
 fn update_sends_the_five_fields_that_the_service_takes() {
-    let world = done(World::new(5));
+    let world = done(World::new(7));
     let there = |device: &Value| {
         world.expect(whole(PATH, "200"), page(0, std::slice::from_ref(device), 1));
         world.expect(one(device), device.clone());
@@ -310,6 +310,28 @@ fn update_sends_the_five_fields_that_the_service_takes() {
                 .contains("not live before it is pushed")
         );
     }
+
+    // The service ignores an empty text and answers 200. It takes a space, and cuts it off.
+    let mut described = firewall();
+    described["description"] = json!("Dock");
+    there(&described);
+    let mut answer = firewall();
+    answer["description"] = json!(" ");
+    world.expect(
+        put(
+            json!({"display_name": "Harbour", "description": " ", "folder": "Texas", "labels": ["branch"],
+            "snippets": []}),
+        ),
+        answer.clone(),
+    );
+    let cleared =
+        world.run("firewalls setup devices update 007951000012345 --description= --output json");
+    answer["description"] = json!("");
+    assert_eq!(data(&cleared), without_codes(answer.clone()));
+
+    there(&answer);
+    let same = world.run("firewalls setup devices update 007951000012345 --description=");
+    assert!(same.stderr_text().contains("no change needed"), "{same:?}");
 
     there(&firewall());
     let same = world.run("firewalls setup devices update 007951000012345 --display-name Harbour");

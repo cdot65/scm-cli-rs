@@ -36,7 +36,7 @@ These commands work:
 | [`scm firewalls security`, `scm sase security`](security.md) | Security, decryption, application override and authentication rules and their order, URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption |
 | [`scm firewalls network`, `scm sase network`](network.md) | VPN tunnels, bandwidth and zones: IKE and IPsec crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and rules, and zones, and in `scm firewalls` also NAT and PBF rules, interfaces, zone protection and routing, with [route maps and logical routers](network.md#route-maps-and-logical-routers) |
 | [`scm firewalls setup`, `scm sase setup`](shared-configuration.md#folders-snippets-and-labels) | Their folders, snippets, labels and variables |
-| [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves. Only the display name and the description can change, which nobody has tried |
+| [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves. Only the display name and the description can change; the display name was never tried |
 | [`scm sase deployment`](prisma-access.md) | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings |
 | [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings |
 | [`scm sase ztna`](ztna.md) | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding |

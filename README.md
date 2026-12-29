@@ -109,7 +109,7 @@ If you use prisma-airs-cli, `scm workflows migrate-to-scm-cli --dry-run` shows w
 | `scm firewalls security`, `scm sase security` | Security, decryption, application override and authentication rules and their order, URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption |
 | `scm firewalls network`, `scm sase network` | VPN tunnels, bandwidth and zones: IKE and IPsec crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and rules, and zones, and in `scm firewalls` also NAT and PBF rules, interfaces, zone protection and routing |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
-| `scm firewalls setup devices` | The firewalls themselves. Only the display name and the description can change, which nobody has tried |
+| `scm firewalls setup devices` | The firewalls themselves. Only the display name and the description can change; the display name was never tried |
 | `scm sase deployment` | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings |
 | `scm sase mobile-agent` | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings |
 | `scm sase ztna` | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding |
@@ -132,7 +132,7 @@ These commands have only talked to test servers, so they can fail or do somethin
 
 | Domain | Never tried |
 |---|---|
-| `firewalls`, `sase` | A rule that matches traffic. A push with `--admin all` or to several firewalls. Turning on mobile users. Changes of locations, of bandwidth and of the settings of the whole tenant. `sase deployment bgp-routing reset`, which can cut off sites and users. In `firewalls`, `setup devices update`, a push of BGP route maps, their redistributions or logical routers, `update` of a redistribution, and `export` and `import` of a logical router |
+| `firewalls`, `sase` | A rule that matches traffic. A push with `--admin all` or to several firewalls. Turning on mobile users. Changes of locations, of bandwidth and of the settings of the whole tenant. `sase deployment bgp-routing reset`, which can cut off sites and users. In `firewalls`, the display name of `setup devices update`, a push of BGP route maps, their redistributions or logical routers, `update` of a redistribution, and `export` and `import` of a logical router |
 | `sase insights` | `alerts get`: the tenant had no alerts |
 | `sase ztna` | Everything. The tenant had no ZTNA Connector, and every list was refused |
 | `airs` | Requests to a model (`gateway inference`), red team scans, and AgentGuard, which refused the service account |

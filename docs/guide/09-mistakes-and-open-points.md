@@ -123,7 +123,7 @@ error: a command is required
 | Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
 | `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists` | Every command, on 2026-12-29, in a snippet | A push. An interface that is there, for a DNS proxy |
 | `firewalls network`: `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | On 2026-12-29, in a snippet: every command of route maps; every command of redistributions, in four of seven ways; every command of a router with BGP and OSPF, but `export` and `import` of one with a static route | A push. Three ways of a redistribution but with raw requests. A sign-in with a neighbour (#351) |
-| `firewalls setup devices` | `list` and `get`, with one firewall | `update` |
+| `firewalls setup devices` | `list`, `get`, and `update` of the description, with one firewall | `update` of the display name |
 | `commit` | A folder with one firewall, `Mobile Users`, `Remote Networks`, the three folders of Prisma Access together, and two pushes at once | `--admin all`, another administrator, several firewalls. `Service Connections` alone was committed, but not delivered. A folder without a firewall was HTTP 400 |
 | Rules on a real firewall | All kinds, enabled. Only security rules were seen in the firewall's own answer | **A rule that matches traffic** |
 | `workflows deploy` | Files of every area, and one push to a firewall | A push of Prisma Access |

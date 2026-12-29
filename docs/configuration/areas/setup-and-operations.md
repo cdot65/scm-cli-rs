@@ -415,7 +415,7 @@ In this order. Each is one pull request, with tests, DESIGN, the docs site and t
 3. **`setup snippets`,** with an export without the predefined ones.
 4. **`snippets associate` and `disassociate`.** After 2 and 3, and after live check 4.
 5. **`setup variables`,** with containers. Needs an answer to SDK gap 2, or a note in help.
-6. **`firewalls setup devices`.** Live check 2 showed the names of the specification. `update` came with scm-sdk 0.14.0 (#351), for the display name and the description, and nobody has tried it with a real firewall.
+6. **`firewalls setup devices`.** Live check 2 showed the names of the specification. `update` came with scm-sdk 0.14.0 (#351), for the display name and the description. The description of one real firewall was changed and cleared on 2026-12-29. Nobody has tried the display name.
 7. **`jobs list`, `get` and `wait`,** with the function that waits. Before the commit, because every error of a commit names them.
 8. **Flags that repeat:** `--folder` and `--device` in `flags`, and the checker. It needs none of the others, and 9 and 11 need it.
 9. **`commit`,** with the question, the dry run, the children and the lost answer. Reviewed for security, and tried on the dev tenant.

@@ -604,11 +604,12 @@ scm firewalls setup devices update fw-dallas-1 --display-name "Dallas 1" --dry-r
 
 :::caution[Tried with one firewall only]
 
-`list` and `get` could read one real firewall. If the list cannot be read, the error says so and names one possible cause. **Nobody has tried `update` with a real firewall yet.**
+`list` and `get` could read one real firewall. If the list cannot be read, the error says so and names one possible cause. On 2026-12-29, `update` changed and cleared the description of that firewall, and nothing else of it changed. **Nobody has tried `--display-name` with a real firewall yet.**
 
 :::
 
-- **`update` changes only `--display-name` and `--description`.** The service also takes the folder, the labels and the snippets of a device, and nobody knows what it does if one is missing. So `scm` sends them back as they are. Another folder would move the firewall, so there is no flag for it: use the web interface. If the service does not show the folder, `scm` refuses the change.
+- **`update` changes only `--display-name` and `--description`.** The service also takes the folder, the labels and the snippets of a device, so `scm` sends them back as they are. Another folder would move the firewall, so there is no flag for it: use the web interface. If the service does not show the folder, `scm` refuses the change.
+- **To clear the description,** use `--description=""`. Version 0.1.1 says that it did, but the service keeps the old text.
 - **Nothing here can create or delete a device,** so there is no `export`, no `import` and no `replace`.
 - **An auth code is never shown.** Of a licence you see the feature and the dates, with `--output json`. A field that `scm` does not know has `[redacted]` in its place, because it could be a secret.
 - **`get` takes the name or the ID.** By one document of the vendor the ID is the serial number, and by another a UUID. For the one real firewall it was the serial number. `list` shows both the ID and the serial number.

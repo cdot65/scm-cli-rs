@@ -1,5 +1,6 @@
 //! `setup devices`: the firewalls themselves.
 
+use scm_sdk::data::Patch;
 use scm_sdk::strata::setup::DeviceClient;
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Map, Value};
@@ -10,13 +11,14 @@ use crate::shared::calls::{NOT_LIVE, PAGE, Shown, page, with_cause};
 use crate::tenant::Service;
 
 const NOTE: &str = "\
-`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. `update` was never \
-tried with a real firewall.";
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. On \
+2026-12-29, `update` changed and cleared its description; the display name was not changed.";
 
 const UPDATE: &str = "\
-Nobody has tried this with a real firewall yet. The service takes only the display name, the description, the folder, \
-the labels and the snippets of a device, and nobody knows what it does if one is missing. So scm sends all five, and what \
-you do not name goes back as the service shows it. No flag changes the folder, the labels or the snippets, because another \
+On 2026-12-29, the description of one real firewall was changed and cleared, and nothing else of it changed. It had no \
+labels, and the display name was not tried. The service takes only the display name, the description, the folder, the \
+labels and the snippets of a device, and it ignores an empty description. So scm sends all five, and what you do not name \
+goes back as the service shows it. To clear the description, scm sends a space, which the service cuts off. No flag changes the folder, the labels or the snippets, because another \
 folder moves the firewall. Use the web interface for these.";
 
 const CAUSE: &str = "this was tried with one real firewall only; one possible cause is a setting of another type than scm \
@@ -133,7 +135,14 @@ pub(super) fn devices() -> Resource<DeviceClient> {
             body.insert("id".into(), found.id.as_str().into());
             let body = serde_json::from_value(body.into());
             let body = body.map_err(|_| SdkError::new(ErrorKind::Validation))?;
-            client.update(&found.id, &body, None).await.map(Shown)
+            let mut device = client.update(&found.id, &body, None).await?;
+            // It answers with the space that clears it, and shows an empty text from then on.
+            if let Patch::Value(text) = &mut device.description
+                && text == " "
+            {
+                text.clear();
+            }
+            Ok(Shown(device))
         })
 }
 
@@ -147,6 +156,11 @@ fn send_all(body: &mut Value, device: Option<&Value>) -> Result<(), Error> {
             "the service does not show the folder of this device, so a change could move it; use the web interface"
                 .into(),
         ));
+    }
+    let is_empty = |description: &Value| description.as_str().is_none_or(str::is_empty);
+    if body.get("description").is_some_and(is_empty) && !is_empty(&device["description"]) {
+        // The service answers 200 to an empty text and to null, and keeps the old one. It cuts off a space.
+        body.insert("description".into(), " ".into());
     }
     for name in SENT {
         if let Some(value) = device.get(name).filter(|value| !value.is_null()) {

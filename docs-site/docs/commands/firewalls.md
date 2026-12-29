@@ -6005,7 +6005,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. `update` was never tried with a real firewall.
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. On 2026-12-29, `update` changed and cleared its description; the display name was not changed.
 ```
 
 ## `scm firewalls setup devices list`
@@ -6027,7 +6027,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. `update` was never tried with a real firewall.
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. On 2026-12-29, `update` changed and cleared its description; the display name was not changed.
 ```
 
 ## `scm firewalls setup devices get`
@@ -6068,7 +6068,7 @@ Options:
       --tenant <NAME>        Use this registered tenant for this command
   -h, --help                 Print help
 
-Nobody has tried this with a real firewall yet. The service takes only the display name, the description, the folder, the labels and the snippets of a device, and nobody knows what it does if one is missing. So scm sends all five, and what you do not name goes back as the service shows it. No flag changes the folder, the labels or the snippets, because another folder moves the firewall. Use the web interface for these.
+On 2026-12-29, the description of one real firewall was changed and cleared, and nothing else of it changed. It had no labels, and the display name was not tried. The service takes only the display name, the description, the folder, the labels and the snippets of a device, and it ignores an empty description. So scm sends all five, and what you do not name goes back as the service shows it. To clear the description, scm sends a space, which the service cuts off. No flag changes the folder, the labels or the snippets, because another folder moves the firewall. Use the web interface for these.
 ```
 
 ## `scm firewalls operations`
