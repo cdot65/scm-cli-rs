@@ -251,8 +251,7 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         (
             "strata network interface-management-profiles create --name s3cret",
             "strata network interface-management-profiles create` from prisma-airs-cli is now `scm firewalls network \
-             interface-management-profiles create`, which is still to come or may be left out, because the vendor's \
-             documents and the SDK disagree about it",
+             interface-management-profiles create`",
         ),
         (
             "strata obj hip-object update s3cret",

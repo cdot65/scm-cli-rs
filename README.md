@@ -107,7 +107,7 @@ If you use prisma-airs-cli, `scm workflows migrate-to-scm-cli --dry-run` shows w
 | `scm firewalls objects`, `scm sase objects` | Addresses, services, applications and filters for them, schedules, regions, external dynamic lists, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices, tags and groups of firewalls and Prisma Access |
 | `scm firewalls identity`, `scm sase identity` | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+ |
 | `scm firewalls security`, `scm sase security` | Security, decryption, application override and authentication rules and their order, URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption |
-| `scm firewalls network`, `scm sase network` | VPN tunnels, bandwidth and zones: IKE and IPsec crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and rules, and zones, and in `scm firewalls` also NAT and PBF rules, interfaces, zone protection and routing. DNS proxies, interface management profiles, route maps, prefix lists and logical routers are only to look at and delete |
+| `scm firewalls network`, `scm sase network` | VPN tunnels, bandwidth and zones: IKE and IPsec crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and rules, and zones, and in `scm firewalls` also NAT and PBF rules, interfaces, zone protection and routing. Route maps and logical routers are only to look at and delete |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
 | `scm firewalls setup devices` | The firewalls themselves, only to look at |
 | `scm sase deployment` | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings |
@@ -133,6 +133,7 @@ These commands have only talked to test servers, so they can fail or do somethin
 | Domain | Never tried | Issue |
 |---|---|---|
 | `firewalls`, `sase` | A rule that matches traffic. A push with `--admin all` or to several firewalls. Turning on mobile users. Changes of locations, of bandwidth and of the settings of the whole tenant. `sase deployment bgp-routing reset`, which can cut off sites and users | [#270](https://git.cdot.io/cdot.io/scm-cli-rs/issues/270) |
+| `firewalls network` | Every command but `list` of `dns-proxies`, `interface-management-profiles` and `route-prefix-lists` | [#351](https://git.cdot.io/cdot.io/scm-cli-rs/issues/351) |
 | `sase insights` | `alerts get`: the tenant had no alerts | |
 | `sase ztna` | Everything. The tenant had no ZTNA Connector, and every list was refused | [#273](https://git.cdot.io/cdot.io/scm-cli-rs/issues/273) |
 | `airs` | Requests to a model (`gateway inference`), red team scans, and AgentGuard, which refused the service account | [#271](https://git.cdot.io/cdot.io/scm-cli-rs/issues/271) |

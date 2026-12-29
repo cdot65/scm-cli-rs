@@ -15,10 +15,12 @@ const WHOLE: [&str; 4] = [FAMILIES, FILTERING, REDISTRIBUTION, ACCESS];
 
 const MAPS: &str = "bgp-route-maps";
 const MAP_REDISTRIBUTIONS: &str = "bgp-route-map-redistributions";
-const PREFIXES: &str = "route-prefix-lists";
 const ROUTERS: &str = "logical-routers";
 /// Those of decision C8, which nothing creates or changes yet.
-const HELD_BACK: [&str; 4] = [MAPS, MAP_REDISTRIBUTIONS, PREFIXES, ROUTERS];
+const HELD_BACK: [&str; 3] = [MAPS, MAP_REDISTRIBUTIONS, ROUTERS];
+
+/// What only it does is in `service_names.rs`.
+const PREFIXES: &str = "route-prefix-lists";
 
 const ONLY_LISTED: &str = "With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried \
      anything else with scm yet, such as a deletion.";
@@ -110,15 +112,10 @@ fn item(resource: &str) -> Value {
             "bgp": {"ospf": {"route_map": [{"name": 10, "action": "permit", "match": {"metric": 3}}]}},
             "ospf": {"rib": {"route_map": [{"name": 20, "action": "deny"}]}},
         }),
-        // The SDK has the first, and the vendor's specification the second.
-        PREFIXES => json!({
-            "description": "at the edge",
-            "ipv4": {"ipv4_entry": [{"name": 10, "action": "permit", "prefix": {"network": "any"}}]},
-            "type": {"ipv4": {"ipv4_entry": [{
-                "name": 20, "action": "deny",
-                "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}},
-            }]}},
-        }),
+        PREFIXES => json!({"type": {"ipv4": {"ipv4_entry": [{
+            "name": 20, "action": "deny",
+            "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}},
+        }]}}}),
         _ => json!({
             "description": "at the edge", "routing_stack": "advanced", "override": false,
             "vrf": [{
@@ -398,7 +395,7 @@ fn what_is_missing_twice_or_not_known_is_refused_before_anything_is_sent() {
 
 #[test]
 fn what_the_vendor_and_the_sdk_dispute_is_only_shown_and_deleted() {
-    let world = done(World::new(4 * 5));
+    let world = done(World::new(3 * 5));
     for resource in HELD_BACK {
         let words = format!("firewalls network {resource}");
         let there = item(resource);
@@ -652,7 +649,7 @@ fn a_secret_that_a_newer_service_adds_to_a_bgp_item_is_hidden() {
 #[test]
 fn sase_names_the_command_of_firewalls() {
     let world = done(World::new(0));
-    for resource in WHOLE.into_iter().chain(HELD_BACK) {
+    for resource in WHOLE.into_iter().chain(HELD_BACK).chain([PREFIXES]) {
         for words in ["", " list", " list --folder Texas", " --help"] {
             let error = failure(&world.run(&format!("sase net {resource}{words}")), 2);
             let says =
@@ -663,7 +660,7 @@ fn sase_names_the_command_of_firewalls() {
             let help = world.run(&format!("firewalls network {resource}{words} --help"));
             let help = help.stdout_text().replace('\n', " ");
             let says = match resource {
-                PREFIXES => "With a real tenant, scm has seen only an empty list",
+                PREFIXES => "Those lists were empty",
                 _ if HELD_BACK.contains(&resource) => ONLY_LISTED,
                 _ => TRIED,
             };
@@ -674,7 +671,7 @@ fn sase_names_the_command_of_firewalls() {
     for domain in ["firewalls", "sase"] {
         let help = world.run(&format!("{domain} network --help"));
         let help = help.stdout_text();
-        for resource in WHOLE.into_iter().chain(HELD_BACK) {
+        for resource in WHOLE.into_iter().chain(HELD_BACK).chain([PREFIXES]) {
             assert!(help.contains(&format!("`{resource}`")), "{help}");
         }
         assert!(help.contains("Only `scm firewalls network` has"), "{help}");

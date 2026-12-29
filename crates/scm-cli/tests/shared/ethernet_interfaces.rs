@@ -1,14 +1,11 @@
-//! `firewalls network`: what only Ethernet, aggregate and DHCP interfaces do, and the interface management profiles and
-//! DNS proxies, which `scm` only shows and deletes.
+//! `firewalls network`: what only Ethernet, aggregate and DHCP interfaces do.
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
 
 use crate::zones_and_interfaces::{AGGREGATE, DHCP, ETHERNET, TRIED, all, item, one, path, put};
-use crate::{NOT_LIVE, World, data, done, failure, id, named, sent, texas};
+use crate::{World, data, done, failure, id, sent, texas};
 
-const MANAGEMENT: &str = "interface-management-profiles";
-const DNS: &str = "dns-proxies";
 const PASSWORD: &str = "invented-pppoe-1";
 const TOKEN: &str = "invented-ddns-1";
 
@@ -665,132 +662,6 @@ fn two_forms_at_once_are_refused_before_anything_is_sent() {
             1,
         );
         assert!(error.contains(says), "{error}");
-    }
-    world.done();
-}
-
-/// A profile in the vendor's words and one in those of the SDK, and the same for a DNS proxy.
-fn held_back() -> [(&'static str, Value, &'static [&'static str]); 4] {
-    [
-        (
-            MANAGEMENT,
-            json!({
-                "http": false, "https": true, "telnet": false, "ssh": true, "ping": true, "http_ocsp": true,
-                "response_pages": true, "userid_service": true, "userid_syslog_listener_ssl": true,
-                "userid_syslog_listener_udp": true, "permitted_ip": [{"name": "192.0.2.0/24"}],
-            }),
-            &["HTTP OCSP", "User-ID service", "192.0.2.0/24"],
-        ),
-        (
-            MANAGEMENT,
-            json!({
-                "http-ocsp": true, "response-pages": true, "userid-service": true, "userid-syslog-listener-ssl": true,
-                "userid-syslog-listener-udp": true, "permitted-ip": ["192.0.2.0/24"], "snmp": true,
-            }),
-            &["SNMP", "192.0.2.0/24"],
-        ),
-        (
-            DNS,
-            json!({
-                "enabled": true, "default": {"primary": "192.0.2.3", "inheritance": {"source": "ethernet1/1"}},
-                "interface": ["$lan"],
-                "domain_servers": [{"name": "own", "domain_name": ["example.com"], "primary": "192.0.2.4"}],
-                "static_entries": [{"name": "www", "domain": "www.example.com", "address": ["192.0.2.5"]}],
-                "tcp_queries": {"enabled": true, "max_pending_requests": 64},
-                "udp_queries": {"retries": {"interval": 2, "attempts": 5}},
-                "cache": {"enabled": true, "cache_edns": true, "max_ttl": {"enabled": true, "time_to_live": 60}},
-            }),
-            &["192.0.2.3", "192.0.2.4", "www.example.com"],
-        ),
-        (
-            DNS,
-            json!({
-                "default": {"primary": "192.0.2.3"},
-                "domain-servers": [{"name": "own", "domain-name": ["example.com"], "primary": "192.0.2.4"}],
-                "static-entries": [{"name": "www", "domain": "www.example.com", "address": ["192.0.2.5"]}],
-                "tcp-queries": {"enabled": true, "max-pending-requests": 64},
-                "udp-queries": {"retries": {"interval": 2}}, "cache": {"enabled": true, "cache-edns": true},
-            }),
-            &["192.0.2.4", "www.example.com"],
-        ),
-    ]
-}
-
-#[test]
-fn management_profiles_and_dns_proxies_are_shown_in_either_form_and_deleted() {
-    let world = done(World::new(4 * 5));
-    for (resource, fields, shown) in held_back() {
-        let there = bare(fields);
-        world.expect(texas(&path(resource), "100", "0"), all(&there));
-        let list = world.run(&words(resource, "list --folder Texas --output json"));
-        assert_eq!(data(&list), json!([there]));
-        world.expect(named(&path(resource), "$office"), there.clone());
-        world.expect(one(resource), there.clone());
-        let get = "get $office --folder Texas --output pretty";
-        let get = world.run(&words(resource, get));
-        assert_eq!(get.code(), Some(0), "{}", get.stderr_text());
-        for text in shown {
-            assert!(
-                get.stdout_text().contains(text),
-                "{text}: {}",
-                get.stdout_text()
-            );
-        }
-        let delete = words(resource, &format!("delete {}", id(1)));
-        world.expect(one(resource), there.clone());
-        let dry = world.run(&format!("{delete} --dry-run"));
-        assert_eq!(dry.code(), Some(0), "{}", dry.stderr_text());
-        assert!(dry.stderr_text().contains("cannot make again"), "{dry:?}");
-        world.expect(one(resource), there);
-        world.expect_empty(Expect::delete(format!("{}/{}", path(resource), id(1))));
-        let deleted = world.run(&format!("{delete} --force"));
-        assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
-        assert!(deleted.stderr_text().ends_with(NOT_LIVE), "{deleted:?}");
-    }
-    world.done();
-}
-
-#[test]
-fn management_profiles_and_dns_proxies_have_nothing_that_writes_a_field() {
-    let world = done(World::new(2));
-    for resource in [MANAGEMENT, DNS] {
-        let help = world.run(&words(resource, "--help"));
-        let help = help
-            .stdout_text()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
-        for says in [
-            "are held back until the SDK has the forms that the service takes",
-            "in different ways",
-            "only lists were read so far",
-        ] {
-            assert!(help.contains(says), "{help}");
-        }
-        let help = world.run(&words(resource, "delete --help"));
-        assert!(
-            help.stdout_text().contains("cannot make it again"),
-            "{help:?}"
-        );
-        for verb in ["create", "update", "replace", "export", "import"] {
-            failure(&world.run(&words(resource, verb)), 2);
-        }
-        let error = failure(
-            &world.run(&format!("sase network {resource} list --folder Texas")),
-            2,
-        );
-        assert!(
-            error.contains(&format!("`scm firewalls network {resource}`")),
-            "{error}"
-        );
-
-        // One that the SDK cannot read.
-        world.expect(
-            texas(&path(resource), "100", "0"),
-            all(&sent(&bare(json!({})))),
-        );
-        let error = failure(&world.run(&words(resource, "list --folder Texas")), 1);
-        assert!(error.contains("an item without an ID"), "{error}");
     }
     world.done();
 }

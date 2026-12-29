@@ -40,6 +40,7 @@ mod schedules;
 mod security;
 mod security_rules;
 mod server_profiles;
+mod service_names;
 mod services;
 mod snippets;
 mod spellings;

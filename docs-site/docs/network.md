@@ -22,7 +22,7 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 | `network ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces` | Ethernet interfaces, several of them joined, and DHCP on an interface, only in `scm firewalls` | the same |
 | `network bgp-auth-profiles`, only in `scm firewalls` | The secret that BGP neighbours share | the same |
 | `network ospf-auth-profiles`, only in `scm firewalls` | The password or the MD5 keys for OSPF | the same |
-| `network interface-management-profiles`, `dns-proxies` | Only in `scm firewalls` | [`list`, `get`, `delete`](#interface-management-profiles-and-dns-proxies) |
+| [`network interface-management-profiles`, `dns-proxies`](#interface-management-profiles-and-dns-proxies), only in `scm firewalls` | Which services a firewall offers on an interface, and DNS proxies | the same. Nobody has tried the changes with a real tenant yet |
 
 `scm firewalls network` also has [the routing of firewalls](#routing-of-firewalls). QoS rules, and in `scm firewalls` NAT and PBF rules, are on the page about [rules](security-rules.md#qos-nat-and-pbf-rules).
 
@@ -302,14 +302,44 @@ scm firewalls network dhcp-interfaces create --name '$branch' --relay-server 192
 ### Interface management profiles and DNS proxies
 
 ```sh
-scm firewalls network interface-management-profiles list --folder Texas
-scm firewalls network dns-proxies get office --folder Texas
+scm firewalls network interface-management-profiles create --file office.yaml --folder Texas
+scm firewalls network interface-management-profiles update office --ssh false --folder Texas --dry-run
+scm firewalls network dns-proxies create --name office --interface '$lan' --default-primary 192.0.2.3 --folder Texas
 ```
 
-Both have only `list`, `get` and `delete`. The vendor's documents and the SDK describe them in different ways, such as `permitted_ip` and `permitted-ip`. On one real tenant, the service had the names of the vendor's documents and dropped the others without an error. So `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the right ones.
+**Nobody has tried `create`, `update`, `replace`, `delete`, `export` or `import` of these with a real tenant yet.** What is known comes from requests of their own on 2026-12-28, not from these commands: the service keeps the names of fields with underscores, and drops those with hyphens without an error.
 
-- **`list` and `get` show either form,** as the service sends it. `list --folder <folder> --all --output json` has all the data.
-- **`delete` asks, and `scm` cannot make a deleted one again.** It does not check which interfaces still name it. An interface without its management profile may no longer answer to HTTPS, SSH or ping.
+- **In a file, every name has underscores,** such as `http_ocsp` and `domain_servers`. Any field that `scm` does not know is an error, also inside another one, and the error names the right one if there is one. An old backup has hyphens, so change them first. An item that already has such a field is shown and not changed.
+- **The addresses that may use the services come only from a file.** Without `permitted_ip`, the profile limits nobody. Each address is an object with a `name`:
+
+  ```yaml
+  name: office
+  https: true
+  ssh: true
+  ping: true
+  permitted_ip:
+    - name: 192.0.2.0/24
+  ```
+
+- **There is no `snmp`.** Only the SDK has that field, so `scm` refuses it.
+- **A changed or deleted management profile can cut you off.** An interface may then no longer answer to HTTPS, SSH or ping, which can be the way to the firewall itself. `scm` does not check which interfaces name a profile.
+- **A DNS proxy needs `--default-primary`,** an address or `inherited`. Then `--default-inheritance` names the interface from which the servers come. `cache`, `cache.max_ttl` and `tcp_queries` each need `enabled`, so give `--cache-enabled` with `--cache-edns`, `--cache-max-ttl-enabled` with `--cache-max-ttl`, and `--tcp-queries-enabled` with `--tcp-max-pending-requests`.
+- **The servers for single domains and the static entries come from a file,** which has each whole list:
+
+  ```yaml
+  name: office
+  interface: [$lan]
+  default:
+    primary: 192.0.2.3
+  domain_servers:
+    - name: own
+      domain_name: [example.com]
+      primary: 192.0.2.4
+  static_entries:
+    - name: www
+      domain: www.example.com
+      address: [192.0.2.5]
+  ```
 - **If the service has another form than the SDK for a field that both name alike,** `scm` cannot read the item, nor a list that has it. The error names that cause.
 
 ## BGP and OSPF authentication profiles
@@ -344,9 +374,9 @@ These are only in `scm firewalls`. `scm sase network bgp-filtering-profiles` and
 | `network bgp-filtering-profiles` | Which routes BGP takes and passes on | the same |
 | `network bgp-redistribution-profiles` | Which static, OSPF and connected routes BGP passes on | the same |
 | `network route-access-lists` | Addresses whose routes are taken or refused | the same |
+| `network route-prefix-lists` | Networks that a route may lead to | the same. Nobody has tried the changes with a real tenant yet |
 | `network bgp-route-maps` | Maps that choose and change BGP routes | `list`, `get`, `delete` |
 | `network bgp-route-map-redistributions` | Maps for routes that go from one protocol to another | the same |
-| `network route-prefix-lists` | Networks that a route may lead to | the same |
 | `network logical-routers` | Logical routers with their routes, BGP and OSPF | the same |
 
 ```sh
@@ -355,9 +385,9 @@ scm firewalls network route-access-lists create --file offices.yaml --folder Tex
 scm firewalls network logical-routers get default --folder Texas --output json
 ```
 
-The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a real tenant answered HTTP 500 when it was asked for a page. That answer does not say how many items there are, so **`scm` cannot notice if some are missing.** That of `route-prefix-lists` was only seen empty.
+The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a real tenant answered HTTP 500 when it was asked for a page. That answer does not say how many items there are, so **`scm` cannot notice if some are missing.** With `scm`, that of `route-prefix-lists` was only seen empty.
 
-### BGP profiles and access lists
+### BGP profiles, access lists and prefix lists
 
 - **An address family profile comes from a file,** with its settings in `ipv4.unicast` and `ipv4.multicast`. Some are one of several objects, most of them empty, such as `next_hop: {self: {}}`. The new one takes the place of the old one, two at once are an error, and so is one that `scm` does not know, unless the profile has it already. These are `allowas_in`, `next_hop`, `remove_private_AS`, `send_community`, and `action` in `maximum_prefix`.
 - **The flags of a filtering profile are only for IPv4 unicast.** Its description, `distribute_list` and `conditional_advertisement`, and all of `ipv4.multicast` come from a file. Multicast has filters of its own or `inherit: true`, not both. An `import` with the one takes out the other, and a message says if filters are gone.
@@ -391,11 +421,31 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
   ```
 
   This is the form that the service takes. It refuses `address` and `wildcard` side by side without `entry`. For every address, `source_address` is `address: any`.
-- **`scm` does not check whether the route maps and lists that a profile names are there.** The service refuses a filtering profile with one that is not. `scm` has no command that makes a route map or a prefix list yet.
+- **The entries of a prefix list** come from a file too, in `type.ipv4.ipv4_entry`. Their `name` is a whole number:
+
+  ```yaml
+  name: offices
+  type:
+    ipv4:
+      ipv4_entry:
+        - name: 10
+          action: permit
+          prefix:
+            entry:
+              network: 192.0.2.0/24
+              less_than_or_equal: 28
+        - name: 20
+          action: deny
+          prefix:
+            network: any
+  ```
+
+  An old backup has `ipv4` at the top, which the service refuses. `scm` says so before it sends anything, and refuses every other field that it does not know. **Nobody has tried `create`, `update`, `replace`, `delete`, `export` or `import` of prefix lists with a real tenant yet.** The service kept this form on 2026-12-28, in requests of their own.
+- **`scm` does not check whether the route maps and lists that a profile names are there.** The service refuses a filtering profile with one that is not. `scm` has no command that makes a route map yet.
 
 ### Only to look at and delete
 
-The vendor's documents and the SDK describe route maps, their redistributions, prefix lists and logical routers in different ways, in the names or the types of their fields. A change could write fields that the service does not know, without an error. So `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes. `list --folder <folder> --all --output json` has the data, with secrets hidden.
+The vendor's documents and the SDK describe route maps, their redistributions and logical routers in different ways, in the names or the types of their fields. A change could write fields that the service does not know, without an error. So `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes. `list --folder <folder> --all --output json` has the data, with secrets hidden.
 
 - **`delete` asks first,** and `scm` cannot make the item again. It does not check what still names it.
 - **If a field has the form of the vendor's documents where the SDK has another one,** `scm` cannot read the item. The whole list is then an error that names this cause, and so is `get` with an ID. So is an item without an ID.

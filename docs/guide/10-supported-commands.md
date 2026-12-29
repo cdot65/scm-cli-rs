@@ -15,11 +15,11 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | `scm workflows` | Tasks of several steps | 4 |
 | `scm airs` | Prisma AIRS | 358 |
 | `scm sase` | Prisma Access | 596 |
-| `scm firewalls` | Firewalls. Short: `ngfw` | 549 |
+| `scm firewalls` | Firewalls. Short: `ngfw` | 564 |
 | `scm dlp` | Enterprise DLP | 57 |
 | `scm browser` | Prisma Access Browser. Short: `seb` | 122 |
 
-These are 1738 commands. 382 of them are the same in `scm firewalls` and `scm sase`, so 1356 are different
+These are 1753 commands. 382 of them are the same in `scm firewalls` and `scm sase`, so 1371 are different
 ones.
 
 "Supported" means that the command works against a server in the tests. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
@@ -411,8 +411,8 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 | `scm firewalls network ethernet-interfaces` | Ethernet interfaces | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network aggregate-interfaces` | Aggregate interfaces, which join several Ethernet interfaces | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network dhcp-interfaces` | DHCP servers and relays on interfaces | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
-| `scm firewalls network interface-management-profiles` | Which services a firewall offers on an interface, and to whom | `list`, `get`, `delete` |
-| `scm firewalls network dns-proxies` | DNS proxies on the interfaces of a firewall | `list`, `get`, `delete` |
+| `scm firewalls network interface-management-profiles` | Which services a firewall offers on an interface, and to whom | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `scm firewalls network dns-proxies` | DNS proxies on the interfaces of a firewall | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network layer2-subinterfaces` | Layer 2 subinterfaces | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network layer3-subinterfaces` | Layer 3 subinterfaces | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls network loopback-interfaces` | Loopback interfaces | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
@@ -426,7 +426,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 | `scm firewalls network bgp-route-maps` | Maps that choose and change BGP routes | `list`, `get`, `delete` |
 | `scm firewalls network logical-routers` | Logical routers with their routes, BGP and OSPF | `list`, `get`, `delete` |
 | `scm firewalls network route-access-lists` | Lists of addresses whose routes are taken or refused | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
-| `scm firewalls network route-prefix-lists` | Lists of networks that a route may lead to | `list`, `get`, `delete` |
+| `scm firewalls network route-prefix-lists` | Lists of networks that a route may lead to | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 
 [All flags](../../docs-site/docs/commands/firewalls.md)
 

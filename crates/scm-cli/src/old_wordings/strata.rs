@@ -302,10 +302,7 @@ const NO_NEW_FORM: &[(&str, &str, &str)] = &[
 const DISPUTED: &[&str] = &[
     "network bgp-route-map-redistributions",
     "network bgp-route-maps",
-    "network dns-proxies",
-    "network interface-management-profiles",
     "network logical-routers",
-    "network route-prefix-lists",
     "setup devices",
     "ztna subnets",
 ];
@@ -1059,17 +1056,6 @@ mod tests {
             "objects auto-tag-actions",
             "",
             "the vendor documents other calls for them than the SDK has",
-        ),
-        ("network dns-proxies", "create update backup load", DISAGREE),
-        (
-            "network interface-management-profiles",
-            "create update backup load",
-            DISAGREE,
-        ),
-        (
-            "network route-prefix-lists",
-            "create update backup load",
-            DISAGREE,
         ),
         (
             "network bgp-route-maps",

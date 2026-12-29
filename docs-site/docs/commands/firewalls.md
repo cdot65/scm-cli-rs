@@ -2085,9 +2085,14 @@ Which services a firewall offers on an interface, and to whom
 Usage: scm firewalls network interface-management-profiles [OPTIONS] <COMMAND>
 
 Commands:
-  list    List which services a firewall offers on an interface, and to whom [alias: ls]
-  get     Show one interface management profile
-  delete  Delete one interface management profile [alias: rm]
+  list     List which services a firewall offers on an interface, and to whom [alias: ls]
+  get      Show one interface management profile
+  create   Create one interface management profile
+  update   Change the given fields of one interface management profile
+  replace  Replace one interface management profile with a whole new definition
+  delete   Delete one interface management profile [alias: rm]
+  export   Write which services a firewall offers on an interface, and to whom to a file; all of them unless one is named
+  import   Create and update which services a firewall offers on an interface, and to whom from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2096,7 +2101,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands.
 ```
 
 ## `scm firewalls network interface-management-profiles list`
@@ -2121,7 +2126,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands.
 ```
 
 ## `scm firewalls network interface-management-profiles get`
@@ -2143,6 +2148,140 @@ Options:
       --debug              Write a redacted debug trace to a private file and print its path
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+```
+
+## `scm firewalls network interface-management-profiles create`
+
+```text
+Create one interface management profile
+
+Usage: scm firewalls network interface-management-profiles create [OPTIONS]
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --name <NAME>
+          Give the item this name
+      --https <BOOLEAN>
+          Whether it offers HTTPS [possible values: true, false]
+      --ssh <BOOLEAN>
+          Whether it offers SSH [possible values: true, false]
+      --ping <BOOLEAN>
+          Whether it answers to ping [possible values: true, false]
+      --http <BOOLEAN>
+          Whether it offers HTTP, which is not encrypted [possible values: true, false]
+      --telnet <BOOLEAN>
+          Whether it offers Telnet, which is not encrypted [possible values: true, false]
+      --http-ocsp <BOOLEAN>
+          Whether it offers OCSP over HTTP [possible values: true, false]
+      --response-pages <BOOLEAN>
+          Whether it shows response pages [possible values: true, false]
+      --userid-service <BOOLEAN>
+          Whether it offers the User-ID service [possible values: true, false]
+      --userid-syslog-listener-ssl <BOOLEAN>
+          Whether it listens for the syslog messages of User-ID over SSL [possible values: true, false]
+      --userid-syslog-listener-udp <BOOLEAN>
+          Whether it listens for the syslog messages of User-ID over UDP [possible values: true, false]
+  -h, --help
+          Print help
+
+The addresses that may use the services come only from a file, such as `permitted_ip: [{name: 192.0.2.0/24}]`. Without them, the profile limits nobody. Any field that scm does not know is an error, because the service could ignore it without an error.
+```
+
+## `scm firewalls network interface-management-profiles update`
+
+```text
+Change the given fields of one interface management profile
+
+Usage: scm firewalls network interface-management-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --https <BOOLEAN>
+          Whether it offers HTTPS [possible values: true, false]
+      --ssh <BOOLEAN>
+          Whether it offers SSH [possible values: true, false]
+      --ping <BOOLEAN>
+          Whether it answers to ping [possible values: true, false]
+      --http <BOOLEAN>
+          Whether it offers HTTP, which is not encrypted [possible values: true, false]
+      --telnet <BOOLEAN>
+          Whether it offers Telnet, which is not encrypted [possible values: true, false]
+      --http-ocsp <BOOLEAN>
+          Whether it offers OCSP over HTTP [possible values: true, false]
+      --response-pages <BOOLEAN>
+          Whether it shows response pages [possible values: true, false]
+      --userid-service <BOOLEAN>
+          Whether it offers the User-ID service [possible values: true, false]
+      --userid-syslog-listener-ssl <BOOLEAN>
+          Whether it listens for the syslog messages of User-ID over SSL [possible values: true, false]
+      --userid-syslog-listener-udp <BOOLEAN>
+          Whether it listens for the syslog messages of User-ID over UDP [possible values: true, false]
+  -h, --help
+          Print help
+
+The addresses that may use the services come only from a file, such as `permitted_ip: [{name: 192.0.2.0/24}]`. Without them, the profile limits nobody. Any field that scm does not know is an error, because the service could ignore it without an error. A profile that has such a field already cannot be changed. An interface may no longer answer to HTTPS, SSH or ping after a change, which can be the way to the firewall itself.
+```
+
+## `scm firewalls network interface-management-profiles replace`
+
+```text
+Replace one interface management profile with a whole new definition
+
+Usage: scm firewalls network interface-management-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The addresses that may use the services come only from a file, such as `permitted_ip: [{name: 192.0.2.0/24}]`. Without them, the profile limits nobody. Any field that scm does not know is an error, because the service could ignore it without an error. A profile that has such a field already cannot be changed. An interface may no longer answer to HTTPS, SSH or ping after a change, which can be the way to the firewall itself.
 ```
 
 ## `scm firewalls network interface-management-profiles delete`
@@ -2167,7 +2306,55 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm cannot make it again, and does not check which interfaces still name it. An interface without its profile may no longer answer to HTTPS, SSH or ping, which can be the way to the firewall itself.
+scm does not check which interfaces still name it. An interface without its profile may no longer answer to HTTPS, SSH or ping, which can be the way to the firewall itself.
+```
+
+## `scm firewalls network interface-management-profiles export`
+
+```text
+Write which services a firewall offers on an interface, and to whom to a file; all of them unless one is named
+
+Usage: scm firewalls network interface-management-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network interface-management-profiles import`
+
+```text
+Create and update which services a firewall offers on an interface, and to whom from a file
+
+Usage: scm firewalls network interface-management-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The addresses that may use the services come only from a file, such as `permitted_ip: [{name: 192.0.2.0/24}]`. Without them, the profile limits nobody. Any field that scm does not know is an error, because the service could ignore it without an error. A profile that has such a field already cannot be changed. An interface may no longer answer to HTTPS, SSH or ping after a change, which can be the way to the firewall itself.
 ```
 
 ## `scm firewalls network dns-proxies`
@@ -2178,9 +2365,14 @@ DNS proxies on the interfaces of a firewall
 Usage: scm firewalls network dns-proxies [OPTIONS] <COMMAND>
 
 Commands:
-  list    List DNS proxies on the interfaces of a firewall [alias: ls]
-  get     Show one DNS proxy
-  delete  Delete one DNS proxy [alias: rm]
+  list     List DNS proxies on the interfaces of a firewall [alias: ls]
+  get      Show one DNS proxy
+  create   Create one DNS proxy
+  update   Change the given fields of one DNS proxy
+  replace  Replace one DNS proxy with a whole new definition
+  delete   Delete one DNS proxy [alias: rm]
+  export   Write DNS proxies on the interfaces of a firewall to a file; all of them unless one is named
+  import   Create and update DNS proxies on the interfaces of a firewall from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2189,7 +2381,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands.
 ```
 
 ## `scm firewalls network dns-proxies list`
@@ -2214,7 +2406,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried anything else with scm yet, such as a deletion.
+With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands.
 ```
 
 ## `scm firewalls network dns-proxies get`
@@ -2238,6 +2430,152 @@ Options:
   -h, --help               Print help
 ```
 
+## `scm firewalls network dns-proxies create`
+
+```text
+Create one DNS proxy
+
+Usage: scm firewalls network dns-proxies create [OPTIONS]
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --name <NAME>
+          Give the item this name
+      --enabled <BOOLEAN>
+          Whether it is on [possible values: true, false]
+      --interface <TEXT>
+          The name of an interface on which it answers; can be repeated
+      --default-primary <TEXT>
+          The address of the first DNS server, or `inherited`
+      --default-secondary <TEXT>
+          The address of the second DNS server, or `inherited`
+      --default-inheritance <TEXT>
+          The interface from which `inherited` takes the DNS servers
+      --tcp-queries-enabled <BOOLEAN>
+          Whether it passes on queries over TCP [possible values: true, false]
+      --tcp-max-pending-requests <N>
+          The most queries over TCP at a time, from 64 to 256
+      --udp-interval <N>
+          The seconds until it asks again over UDP, from 1 to 30
+      --udp-attempts <N>
+          How often it asks over UDP before the next server, from 1 to 30
+      --cache-enabled <BOOLEAN>
+          Whether it keeps answers [possible values: true, false]
+      --cache-edns <BOOLEAN>
+          Whether it keeps answers with EDNS [possible values: true, false]
+      --cache-max-ttl-enabled <BOOLEAN>
+          Whether answers are kept no longer than `--cache-max-ttl` [possible values: true, false]
+      --cache-max-ttl <N>
+          The most seconds that an answer is kept, from 60 to 86400
+  -h, --help
+          Print help
+
+Put the name of an interface that begins with `$` in single quotes, as in `--interface '$lan'`. The servers for single domains and the static entries come only from a file, such as `domain_servers: [{name: own, domain_name: [example.com], primary: 192.0.2.4}]` and `static_entries: [{name: www, domain: www.example.com, address: [192.0.2.5]}]`. Any field that scm does not know is an error, because the service could ignore it without an error.
+```
+
+## `scm firewalls network dns-proxies update`
+
+```text
+Change the given fields of one DNS proxy
+
+Usage: scm firewalls network dns-proxies update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --enabled <BOOLEAN>
+          Whether it is on [possible values: true, false]
+      --interface <TEXT>
+          The name of an interface on which it answers; can be repeated
+      --default-primary <TEXT>
+          The address of the first DNS server, or `inherited`
+      --default-secondary <TEXT>
+          The address of the second DNS server, or `inherited`
+      --default-inheritance <TEXT>
+          The interface from which `inherited` takes the DNS servers
+      --tcp-queries-enabled <BOOLEAN>
+          Whether it passes on queries over TCP [possible values: true, false]
+      --tcp-max-pending-requests <N>
+          The most queries over TCP at a time, from 64 to 256
+      --udp-interval <N>
+          The seconds until it asks again over UDP, from 1 to 30
+      --udp-attempts <N>
+          How often it asks over UDP before the next server, from 1 to 30
+      --cache-enabled <BOOLEAN>
+          Whether it keeps answers [possible values: true, false]
+      --cache-edns <BOOLEAN>
+          Whether it keeps answers with EDNS [possible values: true, false]
+      --cache-max-ttl-enabled <BOOLEAN>
+          Whether answers are kept no longer than `--cache-max-ttl` [possible values: true, false]
+      --cache-max-ttl <N>
+          The most seconds that an answer is kept, from 60 to 86400
+  -h, --help
+          Print help
+
+Put the name of an interface that begins with `$` in single quotes, as in `--interface '$lan'`. The servers for single domains and the static entries come only from a file, such as `domain_servers: [{name: own, domain_name: [example.com], primary: 192.0.2.4}]` and `static_entries: [{name: www, domain: www.example.com, address: [192.0.2.5]}]`. Any field that scm does not know is an error, because the service could ignore it without an error. A DNS proxy that has such a field already cannot be changed.
+```
+
+## `scm firewalls network dns-proxies replace`
+
+```text
+Replace one DNS proxy with a whole new definition
+
+Usage: scm firewalls network dns-proxies replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+Put the name of an interface that begins with `$` in single quotes, as in `--interface '$lan'`. The servers for single domains and the static entries come only from a file, such as `domain_servers: [{name: own, domain_name: [example.com], primary: 192.0.2.4}]` and `static_entries: [{name: www, domain: www.example.com, address: [192.0.2.5]}]`. Any field that scm does not know is an error, because the service could ignore it without an error. A DNS proxy that has such a field already cannot be changed.
+```
+
 ## `scm firewalls network dns-proxies delete`
 
 ```text
@@ -2259,8 +2597,54 @@ Options:
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+```
 
-scm cannot make it again, and does not check what still names it.
+## `scm firewalls network dns-proxies export`
+
+```text
+Write DNS proxies on the interfaces of a firewall to a file; all of them unless one is named
+
+Usage: scm firewalls network dns-proxies export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network dns-proxies import`
+
+```text
+Create and update DNS proxies on the interfaces of a firewall from a file
+
+Usage: scm firewalls network dns-proxies import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+Put the name of an interface that begins with `$` in single quotes, as in `--interface '$lan'`. The servers for single domains and the static entries come only from a file, such as `domain_servers: [{name: own, domain_name: [example.com], primary: 192.0.2.4}]` and `static_entries: [{name: www, domain: www.example.com, address: [192.0.2.5]}]`. Any field that scm does not know is an error, because the service could ignore it without an error. A DNS proxy that has such a field already cannot be changed.
 ```
 
 ## `scm firewalls network layer2-subinterfaces`
@@ -4938,9 +5322,14 @@ Lists of networks that a route may lead to
 Usage: scm firewalls network route-prefix-lists [OPTIONS] <COMMAND>
 
 Commands:
-  list    List lists of networks that a route may lead to [alias: ls]
-  get     Show one route prefix list
-  delete  Delete one route prefix list [alias: rm]
+  list     List lists of networks that a route may lead to [alias: ls]
+  get      Show one route prefix list
+  create   Create one route prefix list
+  update   Change the given fields of one route prefix list
+  replace  Replace one route prefix list with a whole new definition
+  delete   Delete one route prefix list [alias: rm]
+  export   Write lists of networks that a route may lead to to a file; all of them unless one is named
+  import   Create and update lists of networks that a route may lead to from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -4949,7 +5338,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, scm has seen only an empty list.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands. Those lists were empty.
 ```
 
 ## `scm firewalls network route-prefix-lists list`
@@ -4974,7 +5363,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until the SDK has the forms that the service takes: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, scm has seen only an empty list.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only lists were read so far with scm. Nobody has tried any other command here with one yet. The names of the fields are those that the service kept there on 2026-12-28, in requests of their own and not from these commands. Those lists were empty.
 ```
 
 ## `scm firewalls network route-prefix-lists get`
@@ -4996,6 +5385,83 @@ Options:
       --debug              Write a redacted debug trace to a private file and print its path
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+```
+
+## `scm firewalls network route-prefix-lists create`
+
+```text
+Create one route prefix list
+
+Usage: scm firewalls network route-prefix-lists create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The entries come only from a file. Without one, the list has none. In a file, the entries are in `type.ipv4.ipv4_entry`, such as `{"name": 10, "action": "permit", "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}}}`. `name` is the place in the order, a whole number, and `prefix` is `{"network": "any"}` for every network. Any field that scm does not know is an error, because the service could ignore it without an error.
+```
+
+## `scm firewalls network route-prefix-lists update`
+
+```text
+Change the given fields of one route prefix list
+
+Usage: scm firewalls network route-prefix-lists update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The entries come from a file, which has the whole list: use `replace` or `import`.
+
+In a file, the entries are in `type.ipv4.ipv4_entry`, such as `{"name": 10, "action": "permit", "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}}}`. `name` is the place in the order, a whole number, and `prefix` is `{"network": "any"}` for every network. Any field that scm does not know is an error, because the service could ignore it without an error. A list that has such a field already cannot be changed.
+```
+
+## `scm firewalls network route-prefix-lists replace`
+
+```text
+Replace one route prefix list with a whole new definition
+
+Usage: scm firewalls network route-prefix-lists replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+In a file, the entries are in `type.ipv4.ipv4_entry`, such as `{"name": 10, "action": "permit", "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}}}`. `name` is the place in the order, a whole number, and `prefix` is `{"network": "any"}` for every network. Any field that scm does not know is an error, because the service could ignore it without an error. A list that has such a field already cannot be changed.
 ```
 
 ## `scm firewalls network route-prefix-lists delete`
@@ -5020,7 +5486,55 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm cannot make it again, and does not check what still names it.
+scm does not check which profiles and route maps still name it.
+```
+
+## `scm firewalls network route-prefix-lists export`
+
+```text
+Write lists of networks that a route may lead to to a file; all of them unless one is named
+
+Usage: scm firewalls network route-prefix-lists export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network route-prefix-lists import`
+
+```text
+Create and update lists of networks that a route may lead to from a file
+
+Usage: scm firewalls network route-prefix-lists import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+In a file, the entries are in `type.ipv4.ipv4_entry`, such as `{"name": 10, "action": "permit", "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}}}`. `name` is the place in the order, a whole number, and `prefix` is `{"network": "any"}` for every network. Any field that scm does not know is an error, because the service could ignore it without an error. A list that has such a field already cannot be changed.
 ```
 
 ## `scm firewalls objects`

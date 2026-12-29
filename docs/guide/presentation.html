@@ -1354,7 +1354,7 @@ fi</pre></div>
         <dl class="notes">
           <div><dt>Interfaces</dt><dd><code data-c>ethernet-interfaces</code>, <code data-c>aggregate-interfaces</code>, <code data-c>loopback-interfaces</code>, <code data-c>tunnel-interfaces</code>, <code data-c>vlan-interfaces</code>, <code data-c>layer2-subinterfaces</code>, <code data-c>layer3-subinterfaces</code>, <code data-c>dhcp-interfaces</code></dd></div>
           <div><dt>Rules</dt><dd><code data-c>nat-rules</code>, <code data-c>pbf-rules</code></dd></div>
-          <div><dt>Protection and services</dt><dd><code data-c>zone-protection-profiles</code>, <code data-c>interface-management-profiles</code>, <code data-c>dns-proxies</code>. The last two only with <code>list</code>, <code>get</code> and <code>delete</code></dd></div>
+          <div><dt>Protection and services</dt><dd><code data-c>zone-protection-profiles</code>, <code data-c>interface-management-profiles</code>, <code data-c>dns-proxies</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls network nat-rules list --folder <b>Texas</b> --rulebase pre</pre></div>
         <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
@@ -1362,8 +1362,8 @@ fi</pre></div>
       <section class="entry" id="c-routing" data-short="Routing" data-lists="scm firewalls network"><h3>scm firewalls network</h3>
         <p>How a firewall finds the way.</p>
         <dl class="notes">
-          <div><dt>BGP, OSPF and lists</dt><dd><code data-c>bgp-auth-profiles</code>, <code data-c>bgp-address-family-profiles</code>, <code data-c>bgp-filtering-profiles</code>, <code data-c>bgp-redistribution-profiles</code>, <code data-c>ospf-auth-profiles</code>, <code data-c>route-access-lists</code></dd></div>
-          <div><dt>Only <code>list</code>, <code>get</code>, <code>delete</code></dt><dd><code data-c>logical-routers</code>, <code data-c>bgp-route-maps</code>, <code data-c>bgp-route-map-redistributions</code>, <code data-c>route-prefix-lists</code></dd></div>
+          <div><dt>BGP, OSPF and lists</dt><dd><code data-c>bgp-auth-profiles</code>, <code data-c>bgp-address-family-profiles</code>, <code data-c>bgp-filtering-profiles</code>, <code data-c>bgp-redistribution-profiles</code>, <code data-c>ospf-auth-profiles</code>, <code data-c>route-access-lists</code>, <code data-c>route-prefix-lists</code></dd></div>
+          <div><dt>Only <code>list</code>, <code>get</code>, <code>delete</code></dt><dd><code data-c>logical-routers</code>, <code data-c>bgp-route-maps</code>, <code data-c>bgp-route-map-redistributions</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls network logical-routers list --folder <b>Texas</b></pre></div>
         <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
@@ -2495,7 +2495,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
     <dl class="notes wide">
       <div><dt>Keep most secrets during a change</dt><dd>You have to give the secret again, even for a new description. <a href="#open">Issue 309</a></dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
-      <div><dt>Change everything that it can list</dt><dd>DNS proxies, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
+      <div><dt>Change everything that it can list</dt><dd>Logical routers, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
       <div><dt>Come from npm or Homebrew</dt><dd>Only as <a href="#install">an archive</a>, until the first public release. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
     </dl>
   </div>

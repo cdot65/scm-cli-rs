@@ -99,7 +99,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 | Resource | What is missing | What it waits for |
 |---|---|---|
 | `objects auto-tag-actions` | All of it | The right calls in the SDK (scm-sdk-rs #34), then a live check (#235) |
-| `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists`, `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | `create`, `update`, `replace`, `export`, `import`. There is `list`, `get` and `delete` | The right types in the SDK (scm-sdk-rs #35). The vendor's document was right in all that raw requests tried on 2026-12-28. BGP peers of a logical router are not settled |
+| `firewalls network`: `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | `create`, `update`, `replace`, `export`, `import`. There is `list`, `get` and `delete` | The right types in the SDK (scm-sdk-rs #35). The vendor's document was right in all that raw requests tried on 2026-12-28. BGP peers of a logical router are not settled |
 | `firewalls setup devices` | `update`. There is `list` and `get` | The right names in the SDK (scm-sdk-rs #40): the service has those of the vendor's document |
 | `objects hip-objects` | Only `severity` of missing patches, `has_malware` of a mobile device, and an encrypted location without a state. `scm` can neither send nor read them | The right types in the SDK (scm-sdk-rs #36) |
 | `sase ztna subnets` | `create` and `update` | A tenant with ZTNA Connector (#273, scm-sdk-rs #41) |
@@ -107,7 +107,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 The program tells you:
 
 ```text
-$ scm firewalls network dns-proxies
+$ scm firewalls network logical-routers
 error: a command is required
   commands: list, ls, get, delete, rm
 ```
@@ -118,6 +118,7 @@ error: a command is required
 |---|---|---|
 | `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag | `quarantined-devices`: `list` and `create` were HTTP 400. |
 | Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
+| `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists` | `list`. The names of the fields come from raw requests (2026-12-28) | Every other command (#351) |
 | `commit` | A folder with one firewall, `Mobile Users`, `Remote Networks`, the three folders of Prisma Access together, and two pushes at once | `--admin all`, another administrator, several firewalls. `Service Connections` alone was committed, but not delivered. A folder without a firewall was HTTP 400 |
 | Rules on a real firewall | All kinds, enabled. Only security rules were seen in the firewall's own answer | **A rule that matches traffic** |
 | `workflows deploy` | Files of every area, and one push to a firewall | A push of Prisma Access |
@@ -167,6 +168,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #270 | The rest of the live checks of shared configuration and Prisma Access: traffic, mobile users, settings of the whole tenant | Needs a tenant where that harms nobody |
 | #220 | Live checks of `setup`, `jobs` and `commit`: a change of a device, `--admin all`, several firewalls | Needs a second firewall, and the owner's word for `all` |
 | #234 | The list of quarantined devices, which the service refused. The rest is answered | Needs a tenant where quarantine works |
+| #351 | A live check of the changes of DNS proxies, interface management profiles and route prefix lists. The changes of BGP route maps, their redistributions and logical routers | The first needs the owner. The others wait for the SDK |
 | #235 | Automatic tag actions | Waits for the SDK |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
