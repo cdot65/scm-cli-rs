@@ -3381,10 +3381,12 @@ impl<'a> Call<'a> {
                     continue;
                 };
                 if has_new(before, after, goes_to) {
+                    let settings: Vec<String> = goes_to.iter().map(|to| spell(to)).collect();
                     return Err(Error::Operational(format!(
-                        "this change has another address, port or protocol than `{}` was given for, and scm sends no stored \
-                         secret there; {}",
+                        "this change has another address or connection than `{}` was given for (in `{}`), and scm sends \
+                         no stored secret there; {}",
                         spell(rule.pointer),
+                        settings.join("`, `"),
                         self.how_to_give(rule.pointer)
                     )));
                 }

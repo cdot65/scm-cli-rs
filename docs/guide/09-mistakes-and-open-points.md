@@ -197,7 +197,8 @@ What holds:
 - Only the text that the service has for this very item at that moment goes back. You cannot give one yourself, and an
   export has `[redacted]` in its place.
 - In a list, a server or key keeps its secret by its name, not by its place. A new or renamed one needs its own.
-- A server with another address needs the secret again, so that a stored one never goes to somebody else's server.
+- A server with another address needs the secret again, so that a stored one never goes to somebody else's server. So
+  does one with another certificate profile, and an LDAP profile with another setting for TLS.
 - If the service shows anything else, such as a mask, the change needs the secret again.
 - Every other secret is still needed with each change: post-quantum keys, dynamic DNS, the keytab for single sign-on, BGP
   of remote networks and service connections, and what is in the `format` of an HTTP profile.

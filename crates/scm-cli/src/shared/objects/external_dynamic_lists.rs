@@ -46,7 +46,7 @@ pub(super) fn external_dynamic_lists() -> Resource<ExternalDynamicListsClient> {
     ])
     .secret_at(
         "/type/*/auth/password",
-        WhenUnchanged::SendBackEncrypted(&["/type/*/url"]),
+        WhenUnchanged::SendBackEncrypted(&["/type/*/url", "/type/*/certificate_profile"]),
     )
     .address_at("/type/*/url")
     // It goes back only to where it came from: it is the address.
@@ -64,7 +64,7 @@ pub(super) fn external_dynamic_lists() -> Resource<ExternalDynamicListsClient> {
     )
     .change_help(concat!(
         kept_secret!(),
-        " A file with another `url` or another kind needs the password too. Null for `auth` says that the list is to \
+        " A file with another `url`, another `certificate_profile` or another kind needs the password too. Null for `auth` says that the list is to \
          sign in no more, and a file for `replace` without `auth` is refused.\n\n",
         "If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in \
          the file can lose it.",

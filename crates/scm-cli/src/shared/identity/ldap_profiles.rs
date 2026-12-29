@@ -33,7 +33,12 @@ pub(super) fn ldap_profiles() -> Resource<LdapServerProfileClient> {
         Field::secret(
             "bind-password",
             // It is for every server, so a new one stops it too.
-            WhenUnchanged::SendBackEncrypted(&["/server/*/address", "/server/*/port"]),
+            WhenUnchanged::SendBackEncrypted(&[
+                "/server/*/address",
+                "/server/*/port",
+                "/ssl",
+                "/verify_server_certificate",
+            ]),
             "the password for the bind DN",
         ),
         Field::text(
@@ -65,7 +70,8 @@ pub(super) fn ldap_profiles() -> Resource<LdapServerProfileClient> {
     )
     .change_help(concat!(
         kept_secret!(),
-        " The bind password goes to every server, so a file with a new address or port for one needs it too."
+        " The bind password goes to every server, so a file with a new address or port for one needs it too. So does \
+         another value of `ssl` or `verify_server_certificate`."
     ));
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

@@ -40,7 +40,13 @@ pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
     // `refuse_lost` asks for one that the service does not show.
     .secret_unless(
         "/server/*/password",
-        WhenUnchanged::SendBackEncrypted(&["/address", "/port", "/protocol"]),
+        WhenUnchanged::SendBackEncrypted(&[
+            "/address",
+            "/port",
+            "/protocol",
+            "/tls_version",
+            "/certificate_profile",
+        ]),
         |server, name| server[name].is_null(),
     )
     // Each can have the key of a service that takes logs, and nobody can tell it from the rest.
@@ -56,8 +62,8 @@ pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
     .change_help(concat!(
         kept_secret!(),
         " That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and \
-         one with another address, port or protocol, needs its password, or null where there is none. So does each \
-         server without one if another signs in.\n\n",
+         one with another address, port, protocol, `tls_version` or `certificate_profile`, needs its password, or null \
+         where there is none. So does each server without one if another signs in.\n\n",
         "If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change \
          without them in the file can lose them.",
     ));

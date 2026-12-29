@@ -480,6 +480,68 @@ fn a_new_address_needs_the_secret_again() {
     assert!(error.contains("--pre-shared-key-stdin"), "{error}");
 }
 
+/// Without TLS or the check of the certificate, somebody else could read the secret on its way.
+#[test]
+fn another_protection_of_the_connection_needs_the_secret_again() {
+    let ldap = case_of("identity ldap-profiles");
+    let mut there = ldap.item.clone();
+    for (flag, field) in [
+        ("--ssl", "ssl"),
+        ("--verify-server-certificate", "verify_server_certificate"),
+    ] {
+        there[field] = true.into();
+        let mut without = there.clone();
+        without[field] = false.into();
+        ldap.refuses(&there, &bare(&without), "`bind_password`");
+        let update = format!("update {} {flag} false", id(1));
+        let error = failure(&ldap.run(&there, &update, &Value::Null, None), 1);
+        assert!(error.contains(&format!("`{field}`")), "{error}");
+        assert!(error.contains("--bind-password-stdin"), "{error}");
+        // What the command reads is JSON here, with its quotation marks.
+        without["bind_password"] = json!(CLEAR).to_string().into();
+        let update = format!("{update} --bind-password-stdin");
+        let run = ldap.run(&there, &update, &CLEAR.into(), Some(&without));
+        assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    }
+
+    for (command, place, other) in [
+        (
+            "objects http-profiles",
+            "/server/0/certificate_profile",
+            "other",
+        ),
+        ("objects http-profiles", "/server/0/tls_version", "1.0"),
+        (
+            "objects external-dynamic-lists",
+            "/type/url/certificate_profile",
+            "other",
+        ),
+    ] {
+        let case = case_of(command);
+        let mut there = case.item.clone();
+        let before = if place.ends_with("tls_version") {
+            "1.2"
+        } else {
+            "ca"
+        };
+        put_at(&mut there, place, before.into());
+        let mut changed = bare(&there);
+        put_at(&mut changed, place, other.into());
+        let field = format!("`{}`", case.field());
+        case.refuses(&there, &changed, &field);
+        // A file for `replace` can also forget it.
+        let (holder, key) = place.rsplit_once('/').unwrap_or_default();
+        let silent = without(&bare(&there), holder, key);
+        let error = failure(&case.run(&there, &replace(), &silent, None), 1);
+        assert!(error.contains(&field), "{error}");
+        put_at(&mut changed, &case.pointer(), CLEAR.into());
+        let mut sent = there.clone();
+        put_at(&mut sent, place, other.into());
+        put_at(&mut sent, &case.pointer(), CLEAR.into());
+        case.takes(&there, &changed, &sent);
+    }
+}
+
 /// The three whose servers each have a secret, and the list of MD5 keys.
 fn lists() -> Vec<(Case, &'static str)> {
     let has_two = |case: &Case| case.item.to_string().contains(SECOND);

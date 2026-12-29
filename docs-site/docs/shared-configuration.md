@@ -295,7 +295,7 @@ server:
 
 - **The servers come from a file,** which has the whole list, so `create` needs a file. The address of a server is `ip_address` for RADIUS and `address` for LDAP and TACACS+.
 - **The bind password and the secret of each server are never shown.** The service shows them as an encrypted text that begins with `-AQ==`, and `scm` sends that back if you say nothing of a secret. One real tenant kept the secret then, but nobody has checked with a push that a sign-in at a real server still works: try one after the first push. Null says that there is none. If the service shows anything else, the change needs the secret again.
-- **A server goes by its name,** never by its place in the list. A new or renamed one needs its secret, and so does one with another address or port, so that no stored secret reaches another server. A new address in an LDAP profile needs the bind password.
+- **A server goes by its name,** never by its place in the list. A new or renamed one needs its secret, and so does one with another address or port, so that no stored secret reaches another server. A new address or port in an LDAP profile needs the bind password, and so does another `ssl` or `verify_server_certificate`, because somebody could read the password on a less protected connection.
 - **You cannot give the encrypted text yourself.** An export has a mark in their place, which `import` refuses until you take it out, or put in the secrets. Keep a file with secrets private.
 - **A new profile needs them too,** or null where there is none: the secret of each server, and the bind password if there is a `bind_dn`. If the service leaves them out of its answers, an export has neither the secrets nor a mark, and `import --retarget` refuses to make a copy without them.
 - **`update` of an LDAP profile** takes a new password with `--bind-password-stdin` or `--bind-password-file`. For a profile without a password, use `import` with `bind_password: null`.
@@ -310,7 +310,7 @@ They live in a folder, snippet or device, so everything about addresses and tags
 
 :::warning[Which secrets a change needs again]
 
-**The password of a list or of a server stays if you say nothing of it.** The service shows it as an encrypted text, and `scm` sends that back, as for the [server profiles](#ldap-radius-and-tacacs). It is needed again if the `url` of the list, or the address, port or protocol of the server, is another one, or if the server is new or has another name. Do not leave out `auth` in a file for `replace`: that is refused.
+**The password of a list or of a server stays if you say nothing of it.** The service shows it as an encrypted text, and `scm` sends that back, as for the [server profiles](#ldap-radius-and-tacacs). It is needed again if the `url` of the list, or the address, port, protocol or `tls_version` of the server, is another one, or the `certificate_profile` of either, also if a file for `replace` leaves that out. A server that is new or has another name needs it too. Do not leave out `auth` in a file for `replace`: that is refused.
 
 **What is in the `format` of an HTTP profile is needed again with every change.** `scm` refuses it, unless the file for `replace` or `import` has all of these secrets, or null for one that is to go. `update` is then refused too, also for a new name.
 

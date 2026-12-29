@@ -671,7 +671,7 @@ Options:
 
 The servers come from a file, which has the whole list: use `replace` or `import`. If there is no bind password, a change needs a file that has null for it.
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too. So does another value of `ssl` or `verify_server_certificate`.
 
 The same command: `scm firewalls identity ldap-profiles update`, `scm sase identity ldap-profiles update`.
 The folder decides what it touches, not the domain.
@@ -699,7 +699,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too. So does another value of `ssl` or `verify_server_certificate`.
 
 The same command: `scm firewalls identity ldap-profiles replace`, `scm sase identity ldap-profiles replace`.
 The folder decides what it touches, not the domain.
@@ -779,7 +779,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too. So does another value of `ssl` or `verify_server_certificate`.
 
 The same command: `scm firewalls identity ldap-profiles import`, `scm sase identity ldap-profiles import`.
 The folder decides what it touches, not the domain.

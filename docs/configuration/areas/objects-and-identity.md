@@ -141,7 +141,7 @@ No specification says what the service sends back. None has `writeOnly` or shows
 What the descriptions do:
 
 1. Every field above is declared: `.secret_at` for those in lists, `Field::secret` for `bind_password`, `.address_at` for addresses. The guess by name (`res/guess.rs`) finds `password`, `secret` and `kerberos_keytab`, but not the `value` of a header.
-2. `WhenUnchanged::SendBackEncrypted` for the passwords and secrets of servers and lists (#309): the encrypted text of this very item goes back if nothing is said of the secret. It is for the entry of the same name and never for a new address. Nobody has checked a sign-in with a real server after a push.
+2. `WhenUnchanged::SendBackEncrypted` for the passwords and secrets of servers and lists (#309): the encrypted text of this very item goes back if nothing is said of the secret. It is for the entry of the same name and never for a new address or a connection that is protected in another way, such as without TLS. Nobody has checked a sign-in with a real server after a push.
 3. `WhenUnchanged::Refuse` for the keytab, the formats of HTTP profiles and every text that `scm` does not know. Then nothing that the service sent goes back: each change needs the secret again, or null for "there is none" (`res/run.rs:3134`). That is safe whatever the service does, and tedious.
 4. `SendBack` only after a live check has shown that the secret comes in clear.
 5. The old flags that took a secret as an argument, `--auth-password`, `--server-password`, `--bind-password` and `--server-secret`, are gone (`docs/DESIGN.md`, "Taking in secrets").

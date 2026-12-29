@@ -1773,7 +1773,7 @@ Options:
 
 Everything else comes from a file: use `replace` or `import`.
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A file with another `url` or another kind needs the password too. Null for `auth` says that the list is to sign in no more, and a file for `replace` without `auth` is refused.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A file with another `url`, another `certificate_profile` or another kind needs the password too. Null for `auth` says that the list is to sign in no more, and a file for `replace` without `auth` is refused.
 
 If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in the file can lose it.
 
@@ -1803,7 +1803,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A file with another `url` or another kind needs the password too. Null for `auth` says that the list is to sign in no more, and a file for `replace` without `auth` is refused.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A file with another `url`, another `certificate_profile` or another kind needs the password too. Null for `auth` says that the list is to sign in no more, and a file for `replace` without `auth` is refused.
 
 If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in the file can lose it.
 
@@ -1885,7 +1885,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A file with another `url` or another kind needs the password too. Null for `auth` says that the list is to sign in no more, and a file for `replace` without `auth` is refused.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A file with another `url`, another `certificate_profile` or another kind needs the password too. Null for `auth` says that the list is to sign in no more, and a file for `replace` without `auth` is refused.
 
 If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in the file can lose it.
 
@@ -2519,7 +2519,7 @@ Options:
 
 The servers and the formats come from a file: use `replace` or `import`. If a format has a secret, `update` is refused, and the file needs every secret of the formats for every change. What scm hides there counts as one, such as a payload. Null for one says that it is to go, and null as the `value` of a header or a parameter takes out the whole entry.
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port or protocol, needs its password, or null where there is none. So does each server without one if another signs in.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port, protocol, `tls_version` or `certificate_profile`, needs its password, or null where there is none. So does each server without one if another signs in.
 
 If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
 
@@ -2549,7 +2549,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port or protocol, needs its password, or null where there is none. So does each server without one if another signs in.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port, protocol, `tls_version` or `certificate_profile`, needs its password, or null where there is none. So does each server without one if another signs in.
 
 If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
 
@@ -2631,7 +2631,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port or protocol, needs its password, or null where there is none. So does each server without one if another signs in.
+If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port, protocol, `tls_version` or `certificate_profile`, needs its password, or null where there is none. So does each server without one if another signs in.
 
 If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
 
