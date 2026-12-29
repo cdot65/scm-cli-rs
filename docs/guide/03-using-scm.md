@@ -319,7 +319,8 @@ scm firewalls identity ldap-profiles update corp --bind-password-file new.secret
 - **Nobody has checked a sign-in with a real server after a push.** One real tenant kept the secrets. Try a sign-in after
   your first push of such an item.
 - **An export never has a secret.** To copy an item to another folder, put its secrets into the file.
-- `scm` refuses the encrypted text, which begins with `-AQ==`, if you give it yourself.
+- **Always give the secret itself,** never the encrypted text, which begins with `-AQ==`. `scm` refuses that text for the
+  secrets that stay, but does not look for it in the others.
 
 ## Export and import
 
