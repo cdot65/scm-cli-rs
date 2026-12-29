@@ -78,8 +78,8 @@ Everything has a place in a file (`docs/DESIGN.md`, "Everyday commands"). Flags 
 |---|---|
 | `addresses` | `--ip-netmask`, `--ip-range`, `--ip-wildcard`, `--fqdn` (one group, required), `--description`, `--tag` |
 | `address-groups` | `--member` and `--dynamic-filter` (one group, required), `--description`, `--tag` |
-| `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description`, `--prone-to-misuse`, `--used-by-malware`. The rest after check L6, and until then not in a file either (5.4) |
-| `application-filters` | `--category`, `--technology`, `--exclude`, `--saas-certification`, `--saas-risk` and ten switches: `--evasive`, `--excessive-bandwidth-use`, `--has-known-vulnerabilities`, `--is-saas`, `--new-appid`, `--pervasive`, `--prone-to-misuse`, `--transfers-files`, `--tunnels-other-apps`, `--used-by-malware`. `risk` is a list of numbers, so only in a file. The subcategory and tags after check L6, and until then not in a file either (5.4) |
+| `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description`, `--prone-to-misuse`, `--used-by-malware`, `--port`, `--evasive`, `--excessive-bandwidth-use`, `--transfers-files`, `--has-known-vulnerabilities`, `--tunnels-other-apps`, `--pervasive`. The rest only in a file (5.4) |
+| `application-filters` | `--category`, `--subcategory`, `--tag`, `--technology`, `--exclude`, `--saas-certification`, `--saas-risk` and ten switches: `--evasive`, `--excessive-bandwidth-use`, `--has-known-vulnerabilities`, `--is-saas`, `--new-appid`, `--pervasive`, `--prone-to-misuse`, `--transfers-files`, `--tunnels-other-apps`, `--used-by-malware`. `risk` is a list of numbers, so only in a file |
 | `application-groups` | `--member` |
 | `dynamic-user-groups` | `--filter`, `--description`, `--tag` |
 | `external-dynamic-lists` | none; `create` needs `--file` |
@@ -183,12 +183,12 @@ In all but the last row, a kind that no field names is refused, unless the servi
 | Resource | Specification | SDK | What it means |
 |---|---|---|---|
 | `auto-tag-actions` | Only the collection: `GET ?name&offset&limit`, `POST`, `PUT` without an ID, `DELETE ?name=` (`O:1097`-`1224`). No `id` in the schema, no container for `GET` (`O:4685`) | `GET`, `PUT` and `DELETE /{id}`, and a container for `list` | One of them is wrong. If the specification is right, `get`, `update` and `delete` always fail. `log_type` is both required and read only (`O:4696`), so what `create` does with it is **UNKNOWN** |
-| `hip-objects` | `PUT /{id}` with the container in the body (`O:1839`) | `folder`, `snippet` and `device` go to the query and out of the body (`sdk/strata/objects.rs:231`-`260`) | Whether the service wants that is **UNKNOWN**. The SDK's test only checks what is sent |
+| `hip-objects` | `PUT /{id}` with the container in the body (`O:1839`) | `folder`, `snippet` and `device` go to the query and out of the body (`sdk/strata/objects.rs:231`-`260`) | Both work, and the item stays where it is (seen 2026-12-28) |
 | `applications`, `application-filters` | `device` is allowed | refused before sending | `--device` cannot work until the SDK changes |
 
 ### 5.4 Where they disagree about fields
 
-An unknown field survives in both directions, because the SDK keeps it as an extension. So a file with either spelling is sent. What the service does with a wrong one is **UNKNOWN**: it may ignore it, and the item then lacks the setting without an error.
+An unknown field survives in both directions, because the SDK keeps it as an extension. So a file with either spelling is sent. For applications, application filters and HIP objects, the specification was right in every case (seen 2026-12-28, with raw requests). The service drops the names of the SDK without an error, but refuses `tag` with HTTP 400. For the others, what it does with a wrong one is **UNKNOWN**: it may ignore it, and the item then lacks the setting without an error.
 
 | Resource | SDK | Specification |
 |---|---|---|
@@ -202,7 +202,7 @@ An unknown field survives in both directions, because the SDK keeps it as an ext
 | `saml-profiles` | no `slo_url` | `slo_url` (`I:4095`) |
 | `syslog-profiles` | each server needs `name`, `server`, `transport`, `port`, `format` and `facility` (`m/syslog_server_profiles.rs:520`) | none of the six is required (`O:7861`-`7899`) |
 
-Issue #228 ships `applications` and `application-filters` before check L6 with only the fields that both name in the same way, and refuses to change an item that has another one. After L6, `AGREED` in `crates/scm-cli/src/shared/objects/` gets what the service takes, and the ports, the subcategory and the tags their flags.
+Issue #228 shipped `applications` and `application-filters` with only the fields that both name in the same way. Since #349, `SENT` in `crates/scm-cli/src/shared/objects/` has what the service takes, and the error for a wrong name gives the right one. An item with an unknown field is still not changed. `missing_patches.severity` and `has_malware` of a HIP object have to be objects, which the SDK can neither send nor read, so `scm` refuses them.
 
 A syslog profile with a server that lacks one of the six cannot be read, and makes its whole list an error. A file must have all six.
 
@@ -282,8 +282,8 @@ The old CLI had 172 commands here: 24 times seven, and four for quarantined devi
 |---|---|---|---|
 | `addresses` | `--ip-netmask`, `--ip-range`, `--ip-wildcard`, `--fqdn`, `--description`, `--tag` | | |
 | `address-groups` | `--member`, `--dynamic-filter`, `--description`, `--tag` | | |
-| `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description`, `--prone-to-misuse`, `--used-by-malware` | | Gone until check L6, also as fields of a file: `--port`, `--tag`, `--evasive`, `--excessive-bandwidth-use`, `--has-known-vulnerabilities`, `--no-certifications`, `--pervasive`, `--transfers-files`, `--tunnels-other-apps` |
-| `application-filters` | `--category`, `--technology`, `--exclude`, `--saas-certification`, `--saas-risk` and the ten switches of section 2.3 | `--risk` | Gone until check L6, also as fields of a file: `--sub-category`, `--tag` |
+| `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description`, `--prone-to-misuse`, `--used-by-malware`, `--port`, `--evasive`, `--excessive-bandwidth-use`, `--has-known-vulnerabilities`, `--pervasive`, `--transfers-files`, `--tunnels-other-apps` | | Gone: `--tag`, `--no-certifications` |
+| `application-filters` | `--category`, `--subcategory`, `--tag`, `--technology`, `--exclude`, `--saas-certification`, `--saas-risk`, `--tag` and the ten switches of section 2.3 | `--risk` | `--sub-category` → `--subcategory` |
 | `application-groups` | `--member` | | |
 | `auto-tag-actions` | | | All: `--log-type`, `--filter`, `--description`, `--quarantine`, `--send-to-panorama`, `--action` |
 | `dynamic-user-groups` | `--filter`, `--description`, `--tag` | | |
