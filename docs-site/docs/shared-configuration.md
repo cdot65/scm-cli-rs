@@ -293,9 +293,11 @@ server:
 ```
 
 - **The servers come from a file,** which has the whole list, so `create` needs a file. The address of a server is `ip_address` for RADIUS and `address` for LDAP and TACACS+.
-- **The bind password and the secret of each server are never shown.** On a real tenant, the service gave them back encrypted, and took that text for the same secret. Whether `scm` may send it back is [not decided](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309). Until then it never does: **each change needs them again,** for every server that stays, also if only its order, name or address changes. Null says that there is none. An export has a mark in their place, which `import` refuses until you put the secrets in. Keep such a file private.
+- **The bind password and the secret of each server are never shown.** The service shows them as an encrypted text that begins with `-AQ==`, and `scm` sends that back if you say nothing of a secret. One real tenant kept the secret then, but nobody has checked with a push that a sign-in at a real server still works: try one after the first push. Null says that there is none. If the service shows anything else, the change needs the secret again.
+- **A server goes by its name,** never by its place in the list. A new or renamed one needs its secret, and so does one with another address or port, so that no stored secret reaches another server. A new address in an LDAP profile needs the bind password.
+- **You cannot give the encrypted text yourself.** An export has a mark in their place, which `import` refuses until you take it out, or put in the secrets. Keep a file with secrets private.
 - **A new profile needs them too,** or null where there is none: the secret of each server, and the bind password if there is a `bind_dn`. If the service leaves them out of its answers, an export has neither the secrets nor a mark, and `import --retarget` refuses to make a copy without them.
-- **`update` of an LDAP profile** needs `--bind-password-stdin` or `--bind-password-file` each time. For a profile without a password, use `import` with `bind_password: null`. `update` refuses a RADIUS or TACACS+ profile that has a server: use `import` or `replace`.
+- **`update` of an LDAP profile** takes a new password with `--bind-password-stdin` or `--bind-password-file`. For a profile without a password, use `import` with `bind_password: null`.
 - **`protocol` of RADIUS has exactly one of** `CHAP`, `EAP_TTLS_with_PAP`, `PAP`, `PEAP_MSCHAPv2` and `PEAP_with_GTC`, such as `PAP: {}`. If a file for `import` has another one than the service, nothing of the old one stays. For TACACS+ it is the text `CHAP` or `PAP`. `ldap_type` of LDAP is `active-directory`, `e-directory`, `sun` or `other`. Any other word is an error, unless the service has it there already.
 - **A text that `scm` does not know is hidden,** because it could be a password or a key under another name. A change needs it again too, or null to remove it.
 
@@ -303,11 +305,13 @@ server:
 
 They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. Both come from a file, for `create`, `replace` and `import`, and both can have secrets in it. Keep such a file private, or send it with `--file -`.
 
-`scm` shows `[redacted]` in the place of each secret, also in an export. It never sends that back.
+`scm` shows `[redacted]` in the place of each secret, also in an export. It never sends that mark back.
 
-:::warning[A change needs every secret again]
+:::warning[Which secrets a change needs again]
 
-Nobody knows how the service gives these secrets back. The [bind password of an LDAP profile](#ldap-radius-and-tacacs) did not come back as it was. So `scm` refuses every change of an item with a secret, unless the file for `replace` or `import` has all of them, or null for one that is to go. It is not enough to leave out the secret, or what holds it, such as `auth` or `format`. `update` is then refused too, also for a new name. This also keeps a password from going to another server than the one it was for.
+**The password of a list or of a server stays if you say nothing of it.** The service shows it as an encrypted text, and `scm` sends that back, as for the [server profiles](#ldap-radius-and-tacacs). It is needed again if the `url` of the list, or the address, port or protocol of the server, is another one, or if the server is new or has another name. Do not leave out `auth` in a file for `replace`: that is refused.
+
+**What is in the `format` of an HTTP profile is needed again with every change.** `scm` refuses it, unless the file for `replace` or `import` has all of these secrets, or null for one that is to go. `update` is then refused too, also for a new name.
 
 :::
 
@@ -363,7 +367,7 @@ format:
 - **Everything in `format` is hidden** but names and the value of the headers `Accept` and `Content-Type`: other headers, parameters, `payload` and `url_format`. Each can have the key of the service that takes the logs, and `scm` cannot tell. So all of them count as secrets, and a change of such a profile needs them again, with `replace` or `import`. So `update` works only for a profile without any.
 - **`tag_registration: true` was refused** by a real tenant with HTTP 400, also with `create`. It took `false`.
 - **To remove one,** put null in its place, or in that of the whole `format`. A header or a parameter with null as its `value` goes out of the list, and one with an empty text stays without a value. Leaving out a header that has a value is refused.
-- **`username`, `password` and `description` have no flag,** because the vendor's documents do not have them. A file can have them, but nobody knows whether the service keeps them. If one server signs in, a change needs `password` for each server in the file, or null. An empty text is refused, also in a new profile. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
+- **`username`, `password` and `description` have no flag,** because the vendor's documents do not have them. A file can have them, but nobody knows whether the service keeps them. If one server signs in, each server in the file needs `password` or null, unless it has one that stays. An empty text is refused, also in a new profile. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
 - If a server signs in and the service shows neither its user name nor its password, `scm` cannot know that. A change can then lose them, so put them in the file.
 - **One profile without an ID makes the whole list fail,** because `scm` cannot read it yet. The vendor's own may be like that. The error names it as a known cause.
 

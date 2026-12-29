@@ -127,7 +127,9 @@ For every row:
 
 ## 4. Secrets
 
-**What the service sends back is UNKNOWN for every secret of this area.** The specs mark some with `format: password` and say nothing about the answer. Only the virtual-router profiles, which are not in the SDK, say "Returned encrypted" (vr:1236, 1462).
+**Settled by live checks on 2026-12-28 and 2026-12-29 (#309):** the pre-shared key of an IKE gateway, the secret of a BGP and the password and MD5 keys of an OSPF authentication profile, and the PPPoE password come back as an encrypted text beginning with `-AQ==`, and the service takes that back for the same secret. `scm` sends it back for these. The MD5 key inside a logical router behaves the same, but nothing changes a logical router yet. For post-quantum keys and dynamic DNS it is still not known. The rest of this section is what was known before.
+
+**What the service sends back was UNKNOWN for every secret of this area.** The specs mark some with `format: password` and say nothing about the answer. Only the virtual-router profiles, which are not in the SDK, say "Returned encrypted" (vr:1236, 1462).
 
 | Resource | Place | In the spec | Known to the SDK as a field | Hidden by its name alone |
 |---|---|---|---|---|
@@ -151,7 +153,7 @@ For every row:
 - **Short secrets:** `scm` refuses a secret with fewer than 4 characters (docs/DESIGN.md:1413). The specs have no least length.
 - **Old exports** hold what the service sent, with no hiding at all (oldsrc:src/strata/bulk.rs:71). The migration page should say that such a file may have pre-shared keys in it.
 
-**Rule until a live check has settled it:** hide every place in the table, and do not send back what the service returned for it. An `update` of such an item then insists on the secret (D2).
+**Rule until a live check has settled it:** hide every place in the table, and do not send back what the service returned for it, but for the four above. An `update` of such an item then insists on the secret (D2).
 
 ## 5. Quirks that lose data or mislead
 
@@ -355,7 +357,7 @@ Changes also have `--dry-run` now, which the old CLI had only for `load`.
 | A form that only a file can say, in a group with fields that have flags | `tunnel` of a zone, `ah`, `dynamic`, `certificate` | `only_in_file` with `one_of`. By reading the code (`drop_others` in `resource/run.rs`) this works, but no resource does it yet, so prove it with a test |
 | Removing the empty object around a field that was dropped | `pre_shared_key: {}` (5.5) | When `one_of` drops a field, drop its parent too if that is empty |
 | A flag for a list of objects that only have a `name` | `--ip` of every interface, `--ike-gateway`, and perhaps `--permitted-ip` | `[{name: a}, {name: b}]` from a list of texts. Useful for objects and rules as well. Else these go into a file |
-| A secret of which nobody knows whether it can be sent back | All of section 4 | `WhenUnchanged::Refuse` does this. No new code, but `update --mtu` of a PPPoE interface then needs the password |
+| A secret of which nobody knows whether it can be sent back | All of section 4 | `WhenUnchanged::Refuse` does this. `SendBackEncrypted` for those that a live check settled (#309) |
 | Two pairs of flags that only make sense together | `--local-id-type` with `--local-id`, `--peer-id-type` with `--peer-id` | A check in `prepare` |
 | References by name | 5.6 | Leave them to the service at first. A look-up needs the container and what it inherits |
 | Hiding what is under an open object | `ospfv3`, `pq_ppk` | `secret_at` with `*` and `**` may be enough, because it works on JSON. To be proven by a test |
@@ -369,7 +371,7 @@ Nothing else needs a command written by hand. `shared/objects/addresses.rs` and 
 | | Question | Recommended | Why |
 |---|---|---|---|
 | D1 | Which resources are also under `sase`? | VPN and QoS profiles, as DESIGN says, **and `zones`**. The rest stays under `firewalls`, and `scm sase network <resource>` names the `firewalls` form in its error | A Prisma Access tenant has zones, and its rules name them. For the rest nobody knows a use. Adding a resource to `sase` later breaks nothing; taking one away does. The other way is all of `network` in both, which the API allows |
-| D2 | What does `update` do with a secret before a live check? | It insists on the secret for each item that has one, and does not send back what the service returned | A stored mask or encrypted text would cut a VPN or a routing session at the next commit. It is a nuisance, but an error, not an outage. Relax it for each secret as soon as a check proves it |
+| D2 | What does `update` do with a secret before a live check? | It insists on the secret for each item that has one, and does not send back what the service returned | A stored mask or encrypted text would cut a VPN or a routing session at the next commit. It is a nuisance, but an error, not an outage. Relax it for each secret as soon as a check proves it. **Done on 2026-12-29 (#309)** for the pre-shared key, BGP, OSPF and PPPoE: their encrypted text goes back if nothing is said of the secret, and never to a new address of the other side. Nobody has checked a tunnel or a session after a push |
 | D3 | Do the six resources of 5.1 ship before somebody has read a real item? | No: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists`, `bgp-route-maps`, `bgp-route-map-redistributions` and `logical-routers` come last, after one read of each | Their names or types are in dispute, so a change could write nonsense and a list could fail. If no tenant has such items, ship only `list`, `get` and `delete`, and say so. No `export`, because DESIGN section 3 has it only together with `import` (docs/DESIGN.md:60); `list --all --output json` gives the data. Where the SDK cannot read the answer, not even these work |
 | D4 | Is `ddns_vendor_config` a secret? | Treat it as one until a check shows what it holds | A text of 255 characters for a DDNS vendor can well hold a token. Hiding a harmless text costs less |
 

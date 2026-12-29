@@ -41,7 +41,7 @@ scm firewalls security rules export --folder Texas --rulebase pre > config/secur
 - **Nothing else can be in the folder.** A name that fits no resource with `import` is an error, and so is a note or a hidden file. A link may not lead out of the folder.
 - **It takes** `objects`, `identity`, `network`, `security`, `deployment` and `mobile-agent`. Folders, snippets, variables and labels of `setup` are not taken, because everything else is in them and a mistake can move firewalls. `ztna` is not taken either: nobody knows whether it needs a push, and it needs a region. Use their own `import`.
 - **Files of prisma-airs-cli are not taken.** They can have items that a folder only inherits, so export again with `scm`.
-- **An export has no secrets.** Put them into the file again, or the check refuses it. They are never in the report, an error or a [trace](command-grammar.md#debug-traces).
+- **An export has no secrets.** The check refuses the marks in their place: put the secrets in again. For an item that is there already, [some secrets](shared-configuration.md#ldap-radius-and-tacacs) stay if you take the mark out. They are never in the report, an error or a [trace](command-grammar.md#debug-traces).
 
 ## Try it, then do it
 

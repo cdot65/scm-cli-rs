@@ -281,8 +281,9 @@ What you should know about changes:
 - **An unknown field in a file is not always an error.** In a test, `import` of a tag with `colour` in place of `color`
   sent that field and said `updated`. Look at the result with `get --output json`. Some resources, such as
   `applications`, refuse an unknown field.
-- **A change can need the secrets again,** for example of an LDAP profile or a RADIUS server. `scm` never sends back
-  what it only knows as `[redacted]`.
+- **A change can need a secret again,** for example the BGP secret of a remote network, or that of a RADIUS server with a
+  new address. Others, such as the password of an LDAP profile, [stay](09-mistakes-and-open-points.md#encrypted-secrets-309)
+  if you say nothing of them.
 - **Two people at once:** for shared configuration, `scm` cannot notice that somebody changed the item a second before
   you.
 - **Save the item before `update`, `replace` or `delete`:**

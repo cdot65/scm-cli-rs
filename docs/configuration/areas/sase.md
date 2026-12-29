@@ -168,7 +168,7 @@ What the service sends back was never established for any configuration secret h
 | `protocol.bgp.secret`, `bgp_peer.secret` | `service-connections` | request, answer (`s-dep:2217`, `:2184`) | UNKNOWN |
 | `api_key` | `shared-infrastructure-settings` | answer only (`s-dep:2291`) | UNKNOWN. The old CLI treats it as a secret in clear and hides it itself (`cmd:165`) |
 | `egress_ip_notification_url` | `shared-infrastructure-settings` | request, answer | An address. Can have a user name and password in it (`sdoc:157`, old CLI) |
-| `agent_ui.passcode` (64 characters), `agent_ui.uninstall_password` (32) | `agent-profiles` | request, answer (`s-mob:1991-2002`) | Each that there is, encrypted, beginning with `-AQ==` (seen on 2026-12-26, issue 305). A PUT with that text keeps it. `scm` does not send it back |
+| `agent_ui.passcode` (64 characters), `agent_ui.uninstall_password` (32) | `agent-profiles` | request, answer (`s-mob:1991-2002`) | Each that there is, encrypted, beginning with `-AQ==` (seen on 2026-12-26, issue 305). A PUT with that text keeps it, so `scm` sends it back if nothing is said of the secret (#309) |
 | `token_secret` | the status of connectors and connector groups in their lists (`s-ztna:274`, `:446`) | answer only | UNKNOWN. The old CLI treats it as a secret in clear and hides it (`src/commands/strata/ztna.rs:4-6`). Its use is not described |
 | `token_active` | the same (`s-ztna:272`, `:444`) | answer only | The same. Its meaning is UNKNOWN, so it is hidden too |
 | what an image can say of itself | `connector-images` | answer without a type (`ztna:1578`) | UNKNOWN. The vendor documents a list of texts. `scm` shows those, and refuses any other answer without showing it |
@@ -184,7 +184,7 @@ What the service sends back was never established for any configuration secret h
 **In all configuration here**
 
 1. **Every update is a PUT,** and no source says that the service keeps what is left out. Send the whole item. If the SDK's type for the change lacks a field that the item has, refuse, as DESIGN section 3 says.
-2. **The BGP secrets and the two passwords** can come back in clear, masked, encrypted or not at all: UNKNOWN. So start with `WhenUnchanged::Refuse`: a change of such an item asks for the secret again. A live check may allow more.
+2. **The BGP secrets** can come back in clear, masked, encrypted or not at all: UNKNOWN. So they have `WhenUnchanged::Refuse`: a change of such an item asks for the secret again. A live check may allow more, as it did for the passcode and the uninstall password of an agent profile (#309).
 3. **Never use `fetch` to find an item.** If the answer has items but none with the name, the SDK returns the first one (`cfg:657-667`). `get` of bandwidth allocations goes the same way (`dep:424`). Page with `list` and compare.
 4. **Never use `list_all`.** It ends at a page that is shorter than asked for and does not compare with the total (`cfg:728-769`). The shared list does.
 5. **An invented total.** Where the service answers with a bare list or one object, the SDK gives the number of items as the total (`cfg:772-815`). A cut list then looks whole. Mobile users locations do the same (`mob:1086-1118`).

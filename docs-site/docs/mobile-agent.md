@@ -143,19 +143,20 @@ Nobody knows whether the order of the profiles counts. No command can change it,
 
 ```sh
 scm sase mobile-agent agent-profiles create --name staff --os Windows --source-user staff --certificate staff --dry-run
-scm sase mobile-agent agent-profiles update staff --os Windows --os Mac --passcode-file code.txt --uninstall-password-file password.txt
+scm sase mobile-agent agent-profiles update staff --os Windows --os Mac
+scm sase mobile-agent agent-profiles update staff --passcode-file code.txt
 scm sase mobile-agent agent-profiles export staff --to-file agent.yaml
 ```
 
 The name, `--os` and repeated flags work as for [tunnel profiles](#tunnel-profiles). The rest comes from a file: the timeouts and welcome page in `agent_ui`, `authentication_override`, `custom_checks`, `gateways`, `gp_app_config`, `hip_collection`, `internal_host_detection` with its `_v6`, and `machine_account_exists_with_serialno`. A gateway has a name or an address, not both, and a cookie has one lifetime.
 
-`agent_ui` has two secrets, `passcode` and `uninstall_password`. The service sends them encrypted. `scm` never shows them and never sends back what it read:
+`agent_ui` has two secrets, `passcode` and `uninstall_password`. The service sends them encrypted, and `scm` never shows them:
 
-- **Each change needs those again that the profile has,** also a change of another field. `get` shows `[redacted]` for each. Give them with `--passcode-file` and `--uninstall-password-file`, one of them with `-stdin`, or in the file of `replace` or `import`.
+- **A change that says nothing of one keeps it:** `scm` sends the encrypted text back. One real tenant kept the secret then, but nobody has checked it with a real agent. If the service shows anything else, the change needs the secret again. Give a new one with `--passcode-file` or `--uninstall-password-file`, one of them with `-stdin`, or in the file of `replace` or `import`.
 - **`null` in a file removes one.** A flag cannot say that. An empty text says nothing.
 - **`replace` refuses a file without `agent_ui`** if the profile has a secret in it. `agent_ui: null` takes it out with its secrets. The service then puts a welcome page there again.
 - **A new profile with `agent_ui`,** a copy too, needs a word on both. Without `agent_ui`, it has neither.
-- **An export has `[redacted]`** in their place. Put in the secrets or `null` before you use the file.
+- **An export has `[redacted]`** in their place. Take these lines out to keep the secrets of the same profile. A new one needs the secrets or `null`.
 
 ```yaml
 name: staff

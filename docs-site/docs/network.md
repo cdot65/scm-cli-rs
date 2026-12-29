@@ -82,8 +82,9 @@ scm firewalls network ike-gateways update branch-gateway --passive-mode true --p
 These rules hold for IKE gateways and for the two kinds of authentication profiles below:
 
 - **No key ever shows.** Output and an `export` have `[redacted]` in its place, also for any text that `scm` does not know.
-- **Each change needs every key again,** because `scm` never sends back what the service shows. On one real tenant, pre-shared keys and the secrets of BGP and OSPF came back encrypted, and the service took that text back. Whether `scm` may send it is [not decided](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309). A flag that ends in `-stdin` or `-file` gives the pre-shared key, the secret or the password. The command line itself never takes one.
-- **Post-quantum keys and MD5 keys come only from a file,** so `update` refuses an item that has one, unless a password takes the place of the MD5 keys. Use `replace` or `import` with a file that has them all:
+- **A change that says nothing of a key keeps it.** The service shows pre-shared keys and the secrets of BGP and OSPF as an encrypted text that begins with `-AQ==`, and `scm` sends that back. One real tenant kept the secret then, but nobody has checked with a push and a real peer that a tunnel or a session still comes up: look after the first one. If the service shows anything else, the change needs the key again. So does an IKE gateway with another address of the other side.
+- **You cannot give the encrypted text yourself.** A flag that ends in `-stdin` or `-file` gives the pre-shared key, the secret or the password. The command line itself never takes one.
+- **Post-quantum keys and MD5 keys come only from a file.** An MD5 key in it goes by its `name`: one that you leave without its `key` keeps it, and a new one needs it. Each change of a gateway with post-quantum keys needs all of these again, so `update` refuses it. Use `replace` or `import` with a file that has them all:
 
   ```yaml
   protocol:
@@ -266,8 +267,8 @@ scm firewalls network aggregate-interfaces import --file bundles.yaml --dry-run
 
 **The password for PPPoE is a secret,** and the rules for [keys](#keys) hold for it:
 
-- It never shows, also not under a name that `scm` does not know in `pppoe`, and an export has `[redacted]` in its place. Put it in before an import.
-- Each change of the interface needs it again, also one of the comment, with `--pppoe-password-stdin` or `--pppoe-password-file`, or in the file. It cannot be null.
+- It never shows, also not under a name that `scm` does not know in `pppoe`, and an export has `[redacted]` in its place. Take that line out before an import, or put the password in for a new interface.
+- A change that says nothing of it keeps it. `--pppoe-password-stdin`, `--pppoe-password-file` or a file gives another one. It cannot be null.
 - If the service leaves it out, `scm` cannot read the interface yet, nor a list that has it. The error says so. After a change it also says that the interface may be saved all the same: look in the web interface.
 
 ### DHCP interfaces

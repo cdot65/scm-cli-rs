@@ -51,5 +51,5 @@ The [README](https://git.cdot.io/cdot.io/scm-cli-rs#never-tried-with-a-real-tena
 - `scm` cannot show what exactly a push will change. Look in the web interface first.
 - [A few commands](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md#what-10-leaves-out) of `firewalls` and `sase` are held back, because the vendor's documents and the SDK disagree. DNS proxies and logical routers, for example, can only be listed, shown and deleted.
 - The service refused `quarantined-devices` with HTTP 400, `sase adem route-hops` with HTTP 400, and `sase mobile-agent locations` with HTTP 500.
-- Most items with a secret need it again for each change, also if you change only the description ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)).
+- Some items with a secret need it again for each change, also if you change only the description, such as remote networks with BGP and IKE gateways with post-quantum keys. Others keep it, such as LDAP profiles and IKE gateways with a pre-shared key, but nobody has checked a sign-in with a real server after a push ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)).
 - There is no shell completion. Use `--help` at every level.

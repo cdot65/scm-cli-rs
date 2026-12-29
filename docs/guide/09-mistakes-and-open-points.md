@@ -88,7 +88,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 | Manage tenants in the cloud | Decision D7 | The web interface |
 | Put rules in the order of a file | `import` moves none (C5) | `move`, for the kinds of rule that have it. NAT and PBF rules cannot be moved |
 | Name another workspace for `airs redteam` | The service took only `workspace_default` in the live check | There is no `--workspace` there |
-| Change most secrets without typing them again | See [encrypted secrets](#encrypted-secrets-309) | Keep the secret in a private file |
+| Keep every secret during a change | It keeps those that the service was seen to take back, see [encrypted secrets](#encrypted-secrets-309). BGP of Prisma Access, for example, is not among them | Keep the secret in a private file |
 | Run the MCP service, whole HTML reports or named scanners | [Left out of 1.0](../DESIGN.md#what-10-leaves-out) | prisma-airs-cli |
 
 ## What is held back
@@ -161,7 +161,6 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | Issue | What is open | What you can do |
 |---|---|---|
 | #271 | Requests to models, red team scans and AgentGuard were never run on a real tenant. Red team scans use quota | Needs the owner, and for AgentGuard a role that nobody knows |
-| #309 | May `scm` send an encrypted secret back? See below | Needs a decision |
 | #273 | ZTNA Connector: no tenant to try it on | Needs a tenant with the license |
 | #338 | `dlp`: a real incident, a report and an EDM dataset | Needs traffic or a scan that breaks a DLP rule |
 | #341 | `browser`: a real device, a user request, cloud storage and an IdP application sync | Needs somebody who signs in with Prisma Browser |
@@ -178,17 +177,30 @@ commands that nobody has tried too. The [README](../../README.md#never-tried-wit
 
 ### Encrypted secrets (#309)
 
-Some services give a secret back as another text, encrypted. `scm` never sends such a text back. So each change of such
-an item needs the secret again, even if you only change its description.
+Strata Cloud Manager gives some secrets back as another text, encrypted, which begins with `-AQ==`. The owner decided on
+2026-12-29: **if you say nothing of such a secret, `scm` sends that text back,** and the item keeps its secret. So a
+new description needs no password.
 
-| Secret | What the service sends | Does it take that text back? |
-|---|---|---|
-| `passcode` and `uninstall_password` of an agent profile | Encrypted | **Yes.** A change with that text kept the secret ([sase](../configuration/areas/sase.md), 2026-12-26) |
-| `bind_password` of an LDAP profile, `secret` of RADIUS and TACACS+ | Encrypted | **Yes** (2026-12-28) |
-| Pre-shared key of an IKE gateway, secrets of BGP and OSPF | Encrypted | **Yes** (2026-12-28) |
-| The others, such as PPPoE and HTTP profiles | Not known | Not known |
+| Secret | Tried on |
+|---|---|
+| `passcode` and `uninstall_password` of an agent profile | 2026-12-26 |
+| `bind_password` of an LDAP profile, `secret` of RADIUS and TACACS+ servers | 2026-12-28 |
+| Pre-shared key of an IKE gateway, `secret` of BGP, password and MD5 keys of OSPF authentication profiles | 2026-12-28 |
+| Password of a server of an HTTP profile, of an external dynamic list, and for PPPoE of an Ethernet interface | 2026-12-29 |
 
 **How that was shown:** the same clear secret always gives the same encrypted text. After a change with the encrypted
-text it was still the same, so the service had not taken it for a new password. Nobody has checked it with a push and a
-real server. **A change that leaves out the secret of LDAP, BGP or OSPF (`password`) removes it, without an error.** Until #309
-is decided, the secret has to come again. Do not relax that on your own.
+text it was still the same, so the service had not taken it for a new password. **Nobody has checked a sign-in with a
+real server after a push.** Try one after your first push of such an item.
+
+What holds:
+
+- Only the text that the service has for this very item at that moment goes back. You cannot give one yourself, and an
+  export has `[redacted]` in its place.
+- In a list, a server or key keeps its secret by its name, not by its place. A new or renamed one needs its own.
+- A server with another address needs the secret again, so that a stored one never goes to somebody else's server.
+- If the service shows anything else, such as a mask, the change needs the secret again.
+- Every other secret is still needed with each change: post-quantum keys, dynamic DNS, the keytab for single sign-on, BGP
+  of remote networks and service connections, and what is in the `format` of an HTTP profile.
+
+**Do not extend that to another secret on your own.** Try it on a real tenant first: a change that leaves out the secret
+of LDAP, BGP, OSPF (`password`), HTTP or PPPoE removes it, without an error.

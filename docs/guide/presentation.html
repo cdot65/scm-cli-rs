@@ -2493,7 +2493,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <div><dt>Delete a workspace</dt><dd>The service has no call for it. Use <code>--dry-run</code> before you create one.</dd></div>
     </dl>
     <dl class="notes wide">
-      <div><dt>Keep most secrets during a change</dt><dd>You have to give the secret again, even for a new description. <a href="#open">Issue 309</a></dd></div>
+      <div><dt>Keep every secret during a change</dt><dd>BGP of Prisma Access, for example, needs its secret again, even for a new description. <a href="#open">Others stay</a></dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
       <div><dt>Change everything that it can list</dt><dd>Logical routers, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
       <div><dt>Come from npm or Homebrew</dt><dd>Only as <a href="#install">an archive</a>, until the first public release. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
@@ -2527,7 +2527,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
   <header><h2>Four open points that you may meet</h2></header>
   <div class="body cols">
 <dl class="notes wide">
-      <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/309">#309</a>: encrypted secrets</dt><dd>Some services give a secret back encrypted. May <code>scm</code> send that text back in a change? Today it never does, so you type the secret again. In a test, ten kinds of secrets stayed the same with it. <strong>It needs a decision. Do not relax it on your own.</strong></dd></div>
+      <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/309">#309</a>: encrypted secrets</dt><dd>The service gives some secrets back encrypted, such as an LDAP password. If you say nothing of one, <code>scm</code> sends that text back, and one real tenant kept the secret. <strong>Nobody has checked a sign-in with a real server after a push.</strong> Try one after your first.</dd></div>
       <div><dt><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues/271">#271</a>: parts of AIRS were never run</dt><dd>Requests to a model, red team scans and AgentGuard. Red team scans use quota. <strong>It needs the owner,</strong> and for AgentGuard a role that nobody knows.</dd></div>
     </dl>
     <div>

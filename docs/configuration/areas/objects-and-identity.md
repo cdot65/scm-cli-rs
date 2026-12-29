@@ -124,26 +124,27 @@ No specification says what the service sends back. None has `writeOnly` or shows
 
 | Resource | Field | In a request | In an answer | Source |
 |---|---|---|---|---|
-| `external-dynamic-lists` | `type.<kind>.auth.password`, for `ip`, `domain`, `url`, `imsi`, `imei`. `username` and `password` go together | in clear | **UNKNOWN** | `O:5006`, `:5152`, `:5302`, `:5449`, `:5596`; `m/external_dynamic_lists.rs:248` |
+| `external-dynamic-lists` | `type.<kind>.auth.password`, for `ip`, `domain`, `url`, `imsi`, `imei`. `username` and `password` go together | in clear | encrypted, beginning with `-AQ==`. The service takes it back (2026-12-29) | `O:5006`, `:5152`, `:5302`, `:5449`, `:5596`; `m/external_dynamic_lists.rs:248` |
 | `external-dynamic-lists` | `type.<kind>.url`, which can hold a user name, a password or a token | in clear | **UNKNOWN** | `O:4902` |
-| `http-profiles` | `server[].password`, with `username` | in clear | **UNKNOWN** | only the SDK: `m/http_server_profiles.rs:929`. Not in `O:7063` |
-| `http-profiles` | `format.<log type>.headers[].value` and `params[].value`, such as an `Authorization` header; also `payload` and `url_format` | in clear | **UNKNOWN** | `O:7304` |
+| `http-profiles` | `server[].password`, with `username` | in clear | encrypted, beginning with `-AQ==`. The service takes it back (2026-12-29) | only the SDK: `m/http_server_profiles.rs:929`. Not in `O:7063` |
+| `http-profiles` | `format.<log type>.headers[].value` and `params[].value`, such as an `Authorization` header; also `payload` and `url_format` | in clear | in clear (2026-12-26) | `O:7304` |
 | `auth-profiles` | `single_sign_on.kerberos_keytab`, up to 8192 characters | encoding **UNKNOWN** | **UNKNOWN** | `I:3890`. The SDK has a free map (`mi/authentication_profiles.rs:729`) |
-| `ldap-profiles` | `bind_password`, up to 121 characters | in clear | another text, probably encrypted (below) | `I:4168`; `mi/ldap_server_profiles.rs:388` |
-| `radius-profiles` | `server[].secret` | in clear | **UNKNOWN** | `I:4329`; `mi/radius_server_profiles.rs:140` |
-| `tacacs-profiles` | `server[].secret` | in clear | **UNKNOWN** | `I:4416`; `mi/tacacs_server_profiles.rs:62` |
+| `ldap-profiles` | `bind_password`, up to 121 characters | in clear | encrypted (below). The service takes it back (2026-12-28) | `I:4168`; `mi/ldap_server_profiles.rs:388` |
+| `radius-profiles` | `server[].secret` | in clear | encrypted. The service takes it back (2026-12-28) | `I:4329`; `mi/radius_server_profiles.rs:140` |
+| `tacacs-profiles` | `server[].secret` | in clear | encrypted. The service takes it back (2026-12-28) | `I:4416`; `mi/tacacs_server_profiles.rs:62` |
 | `saml-profiles` | `sso_url`, `slo_url`: no secret as a rule, but an address | in clear | **UNKNOWN** | `I:4052`-`4095` |
 
 `certificate`, `certificate_profile` and `server_profile` are names of other items, not secrets. Name them with `.public_at` where the guess of `scm` is wrong. Kerberos server profiles, syslog profiles and all other objects have no secret.
 
-**Seen on 2026-12-26** (#270): after `create` and after `update`, `bind_password` came back as a text of 77 characters that starts with `-`. That is neither the password nor a mask. Whether the service takes it for the same password is UNKNOWN.
+**Seen on 2026-12-26** (#270): after `create` and after `update`, `bind_password` came back as a text of 77 characters that starts with `-`. That is neither the password nor a mask. On 2026-12-28 the service took it for the same password (#309).
 
-What the descriptions do until a live check (L8) tells more about the other secrets:
+What the descriptions do:
 
 1. Every field above is declared: `.secret_at` for those in lists, `Field::secret` for `bind_password`, `.address_at` for addresses. The guess by name (`res/guess.rs`) finds `password`, `secret` and `kerberos_keytab`, but not the `value` of a header.
-2. `WhenUnchanged::Refuse` for all. Then nothing that the service sent goes back: each change needs the secret again, or null for "there is none" (`res/run.rs:3134`). That is safe whatever the service does, and tedious: even a change of the timeout of a RADIUS profile has to go through a file with every secret, and an LDAP profile without a password needs a null.
-3. `SendBack` only after L8 has shown that the secret comes in clear. The bind password does not: the service sends another form that does not look like a mask. `SendBack` could store that form as the new password, and nobody would see it before a sign-in fails.
-4. The old flags that took a secret as an argument, `--auth-password`, `--server-password`, `--bind-password` and `--server-secret`, are gone (`docs/DESIGN.md`, "Taking in secrets").
+2. `WhenUnchanged::SendBackEncrypted` for the passwords and secrets of servers and lists (#309): the encrypted text of this very item goes back if nothing is said of the secret. It is for the entry of the same name and never for a new address. Nobody has checked a sign-in with a real server after a push.
+3. `WhenUnchanged::Refuse` for the keytab, the formats of HTTP profiles and every text that `scm` does not know. Then nothing that the service sent goes back: each change needs the secret again, or null for "there is none" (`res/run.rs:3134`). That is safe whatever the service does, and tedious.
+4. `SendBack` only after a live check has shown that the secret comes in clear.
+5. The old flags that took a secret as an argument, `--auth-password`, `--server-password`, `--bind-password` and `--server-secret`, are gone (`docs/DESIGN.md`, "Taking in secrets").
 
 ## 5. Quirks that lose data or mislead
 
@@ -314,7 +315,7 @@ The old CLI had 172 commands here: 24 times seven, and four for quarantined devi
 2. **An item without a container was taken for one that lives there** (section 5.1 item 4). Done with A7: it is the service's own, and so is one without an ID. `list` and `get` show it, and `export`, `import`, `update` and `delete` refuse it with a message.
 3. **An answer that has no total.** `list_by_offset` takes the total as an option. For these APIs a missing total has to be an error, or the reader goes on until a page is empty. The closure can do that; a small shared helper for all Strata resources should. The other area files follow the same rule.
 4. **Two domains for one description.** The same area under `firewalls` and `sase` is the foundation's work. Errors and hints must name the domain that was typed.
-5. **A secret in a list that an ID or a name could match.** The shared code only takes a server that is exactly like the one that is there (`docs/DESIGN.md:117`). That is safe, but changing the port of a RADIUS server means giving its secret again. No change wanted.
+5. **A secret in a list that an ID or a name could match.** The shared code only takes a server that is exactly like the one that is there (`docs/DESIGN.md:117`). That is safe, but changing the port of a RADIUS server means giving its secret again. Since #309 a server keeps its encrypted secret if its name, address and port are the same, so another port still needs it.
 6. **Adding to a list or removing from it.** Not there: decision 3.
 7. **A whole number in a list,** such as `risk` of an application filter, has no flag. A file is enough.
 8. **A small macro for the calls.** The 23 equal clients need the same six closures. The sketch's `strata_calls!` does that, and belongs in the foundation.
@@ -411,7 +412,7 @@ All sign-in profiles but the authentication profile were empty, so the lists did
 - **L5.** Put an address into a group and try to delete the address (409 expected). Rename the address: what does the group say?
 - **L6, second half.** With a build of the branch of issue 6: create an application with the specification's field names and one with the SDK's, and read both back.
 - **L7.** Update a HIP object, with a build of the branch of issue 5, because nothing else in `scm` can. Does the service take the container in the query, and is it still in the same folder after that?
-- **L8.** For each kind of secret in section 4, with a made-up value: create, read back (clear, mask, encrypted or missing?), change another field without the secret, and read again. Whether the stored secret is still the right one shows only on a device that uses it, so the answer may stay **UNKNOWN**; then the rule stays "give it again".
+- **L8.** For each kind of secret in section 4, with a made-up value: create, read back (clear, mask, encrypted or missing?), change another field without the secret, and read again. Whether the stored secret is still the right one shows only on a device that uses it. **Done but for that on 2026-12-29** (#309).
 - **L9.** Create an auto-tag action, then list it with and without a folder. Does it have an ID? Does `GET /{id}` or `DELETE ?name=` work?
 - **L10.** Quarantine a made-up host ID, twice with different serial numbers: one entry or two? Then delete it. Never a real device.
 - **L11.** Application filter: switch one on, send `false`, and leave it out. What stays?
