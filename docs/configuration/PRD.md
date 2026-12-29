@@ -176,7 +176,7 @@ Everything in the table is built, but for the held-back resources. A live check 
 | ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
 | Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. `--admin all` and other administrators, and several firewalls |
 | Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |
-| The other resources of [C8](#what-c8-covers) | #351 | Nothing in the code. All six worked with a real tenant in a snippet. A push of BGP route maps, their redistributions and logical routers was not tried |
+| The other resources of [C8](#what-c8-covers) | #351 | Nothing in the code. All six worked with a real tenant in a snippet. Not tried: `update` of a redistribution, three of its seven ways but with raw requests, `export` and `import` of a logical router, a push of BGP route maps, their redistributions and logical routers, and a sign-in with a neighbour |
 
 What was tried on 2026-12-24, on one tenant that had no firewall then: labels, snippets, variables, tags, addresses, folders below `ngfw-shared`, `commit --dry-run` and `jobs list`. A folder directly below `All` was refused with HTTP 500, and `commit` with HTTP 400.
 
