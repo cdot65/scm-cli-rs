@@ -861,11 +861,9 @@ fn help_says_what_was_tried_and_what_a_change_can_do() {
     let tried = |resource: &str| match resource {
         MAPS => "On 2026-12-29, every command here worked with one real tenant in a snippet",
         REDISTRIBUTIONS => {
-            "The three other ways were tried only with raw requests, `update` was not tried"
+            "The three other ways were tried only with raw requests, and nothing was pushed"
         }
-        _ => {
-            "`create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant"
-        }
+        _ => "but `export` and `import` for one with a static route. Nothing was pushed",
     };
     for resource in ALL {
         for verb in ["", "list"] {

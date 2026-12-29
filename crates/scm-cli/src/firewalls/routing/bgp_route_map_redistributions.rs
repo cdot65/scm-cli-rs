@@ -112,9 +112,9 @@ const IN_MATCH: &str = "match.address` and `match.next_hop";
 /// For the help of every command (issue 351).
 macro_rules! tried {
     () => {
-        "On 2026-12-29, `create`, `replace`, `delete`, `export` and `import` worked with one real tenant in a snippet: \
-         for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other \
-         ways were tried only with raw requests, `update` was not tried, and nothing was pushed."
+        "On 2026-12-29, every command here worked with one real tenant in a snippet: for routes from `ospf` and \
+         `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other ways were tried only with raw \
+         requests, and nothing was pushed."
     };
 }
 

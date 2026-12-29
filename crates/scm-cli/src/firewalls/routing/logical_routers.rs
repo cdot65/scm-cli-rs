@@ -65,8 +65,8 @@ macro_rules! can_cut_off {
 /// For the help of every command (issue 351).
 macro_rules! tried {
     () => {
-        "On 2026-12-29, `create`, `update --routing-stack`, `replace` and `delete` worked with one real tenant in a \
-         snippet, for a router with a BGP peer and OSPF. `export` and `import` were not tried, and nothing was pushed."
+        "On 2026-12-29, every command here worked with one real tenant in a snippet, for a router with a BGP peer and \
+         OSPF, but `export` and `import` for one with a static route. Nothing was pushed."
     };
 }
 

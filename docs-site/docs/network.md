@@ -450,8 +450,8 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
 On 2026-12-29, these worked with one real tenant, in a snippet that nothing used. Nothing was pushed to a firewall.
 
 - **Route maps:** every command.
-- **Redistributions:** every command but `update`, from OSPF and connected or static routes to BGP, and from BGP to OSPF and `rib`. The three other ways were tried only with raw requests.
-- **Logical routers:** `create`, `update --routing-stack`, `replace` and `delete`, for a router with a BGP peer and OSPF. `export` and `import` were not tried.
+- **Redistributions:** every command, from OSPF and connected or static routes to BGP, and from BGP to OSPF and `rib`. The three other ways were tried only with raw requests.
+- **Logical routers:** every command, for a router with a BGP peer and OSPF, but `export` and `import` for one with a static route.
 
 Begin in a snippet, with `--dry-run`.
 

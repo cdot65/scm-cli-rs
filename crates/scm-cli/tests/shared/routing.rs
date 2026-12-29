@@ -541,9 +541,9 @@ fn sase_names_the_command_of_firewalls() {
             let help = world.run(&format!("firewalls network {resource}{words} --help"));
             let help = help.stdout_text().replace('\n', " ");
             let says = match resource {
-                PREFIXES | MAPS => "On 2026-12-29, every command here worked",
-                MAP_REDISTRIBUTIONS => "`update` was not tried, and nothing was pushed",
-                ROUTERS => "`export` and `import` were not tried, and nothing was pushed",
+                PREFIXES | MAPS | MAP_REDISTRIBUTIONS | ROUTERS => {
+                    "On 2026-12-29, every command here worked"
+                }
                 _ => TRIED,
             };
             assert!(help.contains(says), "{help}");
