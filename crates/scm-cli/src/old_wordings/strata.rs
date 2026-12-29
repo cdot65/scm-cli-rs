@@ -299,13 +299,7 @@ const NO_NEW_FORM: &[(&str, &str, &str)] = &[
 ];
 
 /// Groups that may get only some of their commands, or none (DESIGN section 5, what 1.0 leaves out).
-const DISPUTED: &[&str] = &[
-    "network bgp-route-map-redistributions",
-    "network bgp-route-maps",
-    "network logical-routers",
-    "setup devices",
-    "ztna subnets",
-];
+const DISPUTED: &[&str] = &["ztna subnets"];
 
 /// What became of a flag in all of `strata`: the flags, the new commands that it is about, divided by spaces, or none
 /// if it is about every one, and what the error says. A flag that ends in `-` stands for all that begin like it. An old
@@ -1038,11 +1032,6 @@ mod tests {
             "an import could not create a device",
         ),
         (
-            "setup devices",
-            "update",
-            "the vendor and the SDK name fields of a device in different ways",
-        ),
-        (
             "objects quarantined-devices",
             "backup",
             "they are a state and not a definition",
@@ -1056,21 +1045,6 @@ mod tests {
             "objects auto-tag-actions",
             "",
             "the vendor documents other calls for them than the SDK has",
-        ),
-        (
-            "network bgp-route-maps",
-            "create update backup load",
-            DISAGREE,
-        ),
-        (
-            "network bgp-route-map-redistributions",
-            "create update backup load",
-            DISAGREE,
-        ),
-        (
-            "network logical-routers",
-            "create update backup load",
-            DISAGREE,
         ),
         ("ztna subnets", "create update", DISAGREE),
     ];
@@ -1333,8 +1307,10 @@ mod tests {
                     // Some are flags of another command, which the cell names too.
                     let is_other = code(now).iter().any(|code| !code.starts_with("--"));
                     let forms = if is_other { &whole_group } else { &forms };
+                    // "Where the resource has them": a device has no `replace` and no `import`.
+                    let has_none = whole == "strata setup devices update" && flag == "--file";
                     for new in flags_in(now) {
-                        if !there(forms, new) {
+                        if !has_none && !there(forms, new) {
                             wrong.push(format!("{whole} {flag}: no {new}, which the table names"));
                         }
                     }

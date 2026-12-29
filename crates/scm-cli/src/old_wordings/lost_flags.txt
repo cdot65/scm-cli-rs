@@ -2,6 +2,7 @@
 # migration page: the group, its old commands, and the flags, where `--old=--new` names the one that took its place. The
 # page names all of them where it is about the group. If it has only a few as examples, the last column has its words.
 # A test compares every line with the command tree and with the page.
+setup devices | update | --device-only --folder --hostname --label --snippet
 setup folders | create update | --device-only --model --serial-number --snippet --type
 objects application-filters | backup create delete get list load update | --device
 objects application-filters | create update | --risk --sub-category=--subcategory
@@ -90,6 +91,9 @@ network bgp-address-family-profiles | create update | --as-override --default-or
 network bgp-address-family-profiles | create update | --next-hop
 network bgp-auth-profiles | create update | --secret-prompt=--secret-stdin --secret=--secret-stdin
 network bgp-filtering-profiles | create update | --ipv4-multicast --ipv4-unicast --multicast-inherit
+network bgp-route-map-redistributions | create update | --bgp-to-ospf --bgp-to-rib --connected-static-to-bgp --connected-static-to-ospf --connected-static-to-rib --ospf-to-bgp --ospf-to-rib
+network bgp-route-map-redistributions | create | --name | `create` takes only a file
+network bgp-route-maps | create update | --entry
 network bgp-redistribution-profiles | create update | --connected
 network bgp-redistribution-profiles | create | --name | have no flags for their fields any more
 network bgp-redistribution-profiles | create update | --ospf --static-routes | have no flags for their fields any more
@@ -102,6 +106,8 @@ network ipsec-crypto-profiles | create update | --ah-authentication
 network ipsec-tunnels | create | --anti-replay --copy-tos --enable-gre-encapsulation --ipsec-crypto-profile --monitor-destination-ip --monitor-enable --monitor-proxy-id --name | `create` takes only a file
 network ipsec-tunnels | create update | --ike-gateway --proxy-id --proxy-id-v6
 network layer3-subinterfaces | create update | --arp --ddns-config --dhcp-client --ip
+network logical-routers | create | --default-vrf-interface --static-route
+network logical-routers | create update | --bgp --ecmp --ospf --vrf
 network loopback-interfaces | create update | --ip --ipv6-address
 network nat-rules | create update | --bi-directional --destination-translated-address --destination-translated-port --destination-translation --dns-rewrite-direction --source-interface --source-interface-ip --source-translated-address --source-translation --source-translation-type
 network ospf-auth-profiles | create update | --md5 --md5-key --md5-key-file --md5-key-prompt --md5-key-stdin --password-prompt=--password-stdin --password=--password-stdin

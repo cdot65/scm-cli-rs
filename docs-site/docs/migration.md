@@ -307,8 +307,6 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 These commands of `airs strata` have no new form yet, and may not get one:
 
 - all of `objects auto-tag-actions`, because the vendor documents other calls for them than the SDK has.
-- `update` of [`setup devices`](shared-configuration.md#devices), because the vendor and the SDK name fields of a device in different ways. A real one has the names of the vendor's document, and the SDK does not have them yet.
-- `create`, `update`, `backup` and `load` of [`network bgp-route-maps`, `network bgp-route-map-redistributions` and `network logical-routers`](network.md#only-to-look-at-and-delete), because the vendor's documents and the SDK disagree about their fields.
 - `create` and `update` of [`ztna subnets`](ztna.md#subnets-are-only-to-look-at-and-delete), because the vendor's documents and the SDK disagree about their fields.
 
 ### Firewalls and Prisma Access
@@ -322,7 +320,7 @@ Give `--tag` once for each tag, `--allow-list` once for each user or group, `--l
 | Under `airs strata` | Now | In |
 |---|---|---|
 | `setup folders`, `setup labels`, `setup variables`, `setup snippets` | The same | `scm firewalls`, `scm sase` |
-| `setup devices` | The same, but some of it [may be left out](#what-scm-leaves-out); none for `backup`, because an import could not create a device. `list --all --output json` has the data | `scm firewalls` |
+| `setup devices` | The same; none for `backup`, because an import could not create a device. `list --all --output json` has the data | `scm firewalls` |
 | `commit`, `operations commit` | `commit` | `scm firewalls`, `scm sase` |
 | `jobs`, `operations jobs` | `jobs` | `scm firewalls`, `scm sase` |
 | `operations device` | The same; `jobs get` or `jobs wait` for `job-status` | `scm firewalls` |
@@ -333,8 +331,7 @@ Give `--tag` once for each tag, `--allow-list` once for each user or group, `--l
 | `identity auth-profiles`, `identity kerberos-profiles`, `identity ldap-profiles`, `identity radius-profiles`, `identity saml-profiles`, `identity tacacs-profiles` | The same | `scm firewalls`, `scm sase` |
 | `security rules`, `security decryption-rules`, `security app-override-rules`, `security auth-rules`, `security anti-spyware`, `security decryption-profiles`, `security dns-security`, `security file-blocking`, `security url-access`, `security url-categories`, `security vulnerability-protection`, `security wildfire-antivirus` | The same | `scm firewalls`, `scm sase` |
 | `network ike-crypto-profiles`, `network ike-gateways`, `network ipsec-crypto-profiles`, `network ipsec-tunnels`, `network qos-profiles`, `network qos-rules`, `network zones` | The same | `scm firewalls`, `scm sase` |
-| `network nat-rules`, `network pbf-rules`, `network zone-protection-profiles`, `network aggregate-interfaces`, `network ethernet-interfaces`, `network layer2-subinterfaces`, `network layer3-subinterfaces`, `network loopback-interfaces`, `network tunnel-interfaces`, `network vlan-interfaces`, `network dhcp-interfaces`, `network bgp-address-family-profiles`, `network bgp-auth-profiles`, `network bgp-filtering-profiles`, `network bgp-redistribution-profiles`, `network ospf-auth-profiles`, `network route-access-lists`, `network route-prefix-lists`, `network dns-proxies`, `network interface-management-profiles` | The same | `scm firewalls` |
-| `network bgp-route-maps`, `network bgp-route-map-redistributions`, `network logical-routers` | The same, but some or all of it [may be left out](#what-scm-leaves-out) | `scm firewalls` |
+| `network nat-rules`, `network pbf-rules`, `network zone-protection-profiles`, `network aggregate-interfaces`, `network ethernet-interfaces`, `network layer2-subinterfaces`, `network layer3-subinterfaces`, `network loopback-interfaces`, `network tunnel-interfaces`, `network vlan-interfaces`, `network dhcp-interfaces`, `network bgp-address-family-profiles`, `network bgp-auth-profiles`, `network bgp-filtering-profiles`, `network bgp-redistribution-profiles`, `network ospf-auth-profiles`, `network route-access-lists`, `network route-prefix-lists`, `network bgp-route-maps`, `network bgp-route-map-redistributions`, `network logical-routers`, `network dns-proxies`, `network interface-management-profiles` | The same | `scm firewalls` |
 | `deployment remote-networks`, `deployment service-connections`, `deployment bandwidth-allocations`, `deployment bgp-routing`, `deployment internal-dns-servers`, `deployment locations`, `deployment shared-infrastructure-settings` | The same | `scm sase` |
 | `mobile-agent agent-profiles`, `mobile-agent agent-versions`, `mobile-agent auth-settings`, `mobile-agent enablement`, `mobile-agent forwarding-destinations`, `mobile-agent forwarding-profiles`, `mobile-agent forwarding-proxies`, `mobile-agent forwarding-source-apps`, `mobile-agent forwarding-user-locations`, `mobile-agent global-settings`, `mobile-agent tunnel-profiles` | The same | `scm sase` |
 | `mobile-agent infrastructure-settings` | The same; `get` for `list`; `create` or `replace` for `load`; none for `backup`, because the service shows these settings only one at a time, by name. `get` shows them | `scm sase` |
@@ -385,6 +382,8 @@ The error for a command that had `--position` names `--rulebase` also if you did
 
 This table is not about `ztna connectors scheduled-upgrade` and `ztna connector-groups scheduled-upgrade` (their flags are below, at `ztna`), `insights alerts query` (at `insights`) and `load` of `mobile-agent infrastructure-settings`, because their new forms work in another way. The flags of single resources are below too.
 
+For [`setup devices`](shared-configuration.md#devices), `update` has only `--display-name` and `--description`. `--folder`, `--label`, `--snippet`, `--hostname` and `--device-only` are gone: another folder moves the firewall, and the service does not take the last two. Nobody has tried `update` with a real firewall yet.
+
 For `setup folders`, these are gone too: `--type`, `--model`, `--serial-number` and `--device-only`, which describe a firewall, and `--snippet`, whose list only the file of `replace` or `import` can have. scm changes no entry that is a firewall, and `export` leaves it out.
 
 For `objects services`, `--protocol tcp --port 443` is now `--tcp-port 443`, and `--udp-port` is the same for UDP. `--timeout`, `--halfclose-timeout` and `--timewait-timeout` are now only in a file, in `override` of [`protocol.tcp` or `protocol.udp`](shared-configuration.md#services). `objects schedules` has no flags for times any more: `--non-recurring`, `--daily` and those for the days, such as `--monday`, are now [fields of a file](shared-configuration.md#schedules), so `create` takes only a file. `--description` and `--tag` of `objects regions` are now only in a file too, because the vendor's documents do not have them.
@@ -412,7 +411,9 @@ For the [routing of firewalls](network.md#routing-of-firewalls):
 - `bgp-filtering-profiles` keeps its flags for IPv4 unicast: `--inbound-route-map`, `--outbound-route-map`, `--inbound-prefix-list`, `--outbound-prefix-list`, `--inbound-filter-list`, `--outbound-filter-list` and `--unsuppress-map`. `--ipv4-unicast`, `--ipv4-multicast` and `--multicast-inherit` are now fields of a file.
 - `bgp-address-family-profiles` and `bgp-redistribution-profiles` have no flags for their fields any more, such as `--next-hop` or `--connected`: they come from a file.
 - `--description` of `route-access-lists` and `route-prefix-lists` is still there for `update`. For a prefix list, `create` takes only a file, because a list needs an entry. `--entry` is now a field of a file, which has the whole list. An old `backup` of `route-prefix-lists` has the entries in `ipv4.ipv4_entry`: they are now in `type.ipv4.ipv4_entry`.
-- `bgp-route-maps`, `bgp-route-map-redistributions` and `logical-routers` have no `create`, `update`, `backup` or `load`, and so none of the flags of those. `list --folder <folder> --all --output json` has the data, for logical routers with the secrets hidden.
+- `--entry` of `bgp-route-maps` is now a field of a file, `route_map`. `bgp-route-map-redistributions` lost `--bgp-to-ospf`, `--bgp-to-rib`, `--ospf-to-bgp`, `--ospf-to-rib`, `--connected-static-to-bgp`, `--connected-static-to-ospf` and `--connected-static-to-rib`, so `create` takes only a file, which has an object for the source with one for the target in it.
+- `logical-routers` keeps `--routing-stack`. `--vrf`, `--default-vrf-interface`, `--static-route`, `--bgp`, `--ospf` and `--ecmp` are now fields of a file, in `vrf`.
+- An old `backup` of these three can have fields that the service ignores, which are an error now: look first with `--dry-run`. One of a logical router has whatever the service sent for the keys, without hiding any.
 
 For [`network ethernet-interfaces`, `aggregate-interfaces` and `dhcp-interfaces`](network.md#ethernet-and-aggregate-interfaces):
 

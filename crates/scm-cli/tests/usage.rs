@@ -235,8 +235,7 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         (
             "strata network bgp-route-maps create --name s3cret",
             "strata network bgp-route-maps create` from prisma-airs-cli is now `scm firewalls network bgp-route-maps \
-             create`, which is still to come or may be left out, because the vendor's documents and the SDK disagree \
-             about it",
+             create`",
         ),
         (
             "strata net ethernet-interface update s3cret --clear-pppoe",
@@ -307,8 +306,12 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         ),
         (
             "strata setup devices update s3cret --folder s3cret",
-            "strata setup devices update` from prisma-airs-cli is now `scm firewalls setup devices update`, which is \
-             still to come or may be left out, because the vendor's documents and the SDK disagree about it",
+            "strata setup devices update` from prisma-airs-cli is now `scm firewalls setup devices update`",
+        ),
+        (
+            "strata ztna subnets create --name s3cret",
+            "strata ztna subnets create` from prisma-airs-cli is now `scm sase ztna subnets create`, which is still to \
+             come or may be left out, because the vendor's documents and the SDK disagree about it",
         ),
     ];
     for (typed, says) in cases {
