@@ -28,6 +28,7 @@ const SENT: Sent = Sent {
         "used_by_malware",
         "tagging",
     ],
+    inside: &[],
     wrong: &[
         ("sub_category", Some("subcategory")),
         ("tag", Some("tagging.tag")),

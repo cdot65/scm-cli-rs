@@ -2,6 +2,8 @@
 //! 2026-12-28. The SDK has such names for some fields, and the vendor's documents the right ones. So `scm` sends only
 //! the fields that a description names, and says which one takes the place of a wrong one.
 
+use std::collections::BTreeSet;
+
 use serde_json::Value;
 
 use crate::error::Error;
@@ -16,6 +18,8 @@ const EVERY_ITEM: [&str; 4] = ["id", "name", "folder", "snippet"];
 /// The fields of one kind of item.
 pub(super) struct Sent {
     pub(super) fields: &'static [&'static str],
+    /// The fields of the objects at or in a field, by the name of that field. What is not named here is sent as it is.
+    pub(super) inside: &'static [(&'static str, &'static [&'static str])],
     /// The names that the service drops or refuses, and what takes the place of each, if anything does.
     pub(super) wrong: &'static [(&'static str, Option<&'static str>)],
 }
@@ -25,11 +29,35 @@ impl Sent {
         EVERY_ITEM.contains(&name) || self.fields.contains(&name)
     }
 
-    /// The other fields of `item`. A null says that there is nothing.
-    fn others<'i>(&self, item: &'i Value) -> Vec<&'i str> {
-        let fields = item.as_object().into_iter().flatten();
-        let others = fields.filter(|(name, value)| !value.is_null() && !self.has(name));
-        others.map(|(name, _)| name.as_str()).collect()
+    /// The other fields of `item`, each with the names of those around it. A null says that there is nothing.
+    fn others(&self, item: &Value) -> BTreeSet<String> {
+        let mut others = BTreeSet::new();
+        for (name, value) in item.as_object().into_iter().flatten() {
+            if self.has(name) {
+                self.others_inside(name, name, value, &mut others);
+            } else if !value.is_null() {
+                others.insert(name.clone());
+            }
+        }
+        others
+    }
+
+    /// Adds the other fields in `value`, which is at `path` in the field `name`.
+    fn others_inside(&self, name: &str, path: &str, value: &Value, others: &mut BTreeSet<String>) {
+        if let Value::Array(entries) = value {
+            for entry in entries {
+                self.others_inside(name, path, entry, others);
+            }
+        }
+        let known = self.inside.iter().find(|(field, _)| *field == name);
+        for (name, value) in value.as_object().into_iter().flatten() {
+            let path = format!("{path}.{name}");
+            if known.is_none_or(|(_, known)| known.contains(&name.as_str())) {
+                self.others_inside(name, &path, value, others);
+            } else if !value.is_null() {
+                others.insert(path);
+            }
+        }
     }
 
     /// For `.settle`: refuses to change an item that has another field already, also if the change would only take it
@@ -52,7 +80,7 @@ impl Sent {
         Err(Error::Operational(format!(
             "the service has {} in this item, and scm changes no item with a field that it does not send, because the \
              service could lose it without an error",
-            spell_all(others, "and")
+            spell_all(others.iter().map(String::as_str), "and")
         )))
     }
 
@@ -64,10 +92,10 @@ impl Sent {
         }
         let mut why = format!(
             "scm does not send {}, because the service refuses it or ignores it without an error",
-            spell_all(others.iter().copied(), "and")
+            spell_all(others.iter().map(String::as_str), "and")
         );
         for (wrong, right) in self.wrong {
-            if others.contains(wrong) {
+            if others.contains(*wrong) {
                 why += &match right {
                     Some(right) => format!("; use `{right}` in the place of `{wrong}`"),
                     None => format!("; nothing takes the place of `{wrong}`"),
@@ -83,7 +111,7 @@ impl Sent {
         (!others.is_empty()).then(|| {
             format!(
                 "which scm cannot make again with its {}",
-                spell_all(others, "and")
+                spell_all(others.iter().map(String::as_str), "and")
             )
         })
     }

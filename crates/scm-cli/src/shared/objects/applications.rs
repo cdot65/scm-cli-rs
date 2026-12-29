@@ -35,6 +35,26 @@ const SENT: Sent = Sent {
         "parent_app",
         "signature",
     ],
+    // From the vendor's specification.
+    inside: &[
+        ("ident_by_icmp_type", &["type", "code"]),
+        ("ident_by_icmp6_type", &["type", "code"]),
+        (
+            "signature",
+            &["name", "comment", "scope", "order_free", "and_condition"],
+        ),
+        ("and_condition", &["name", "or_condition"]),
+        ("or_condition", &["name", "operator"]),
+        (
+            "operator",
+            &["pattern_match", "greater_than", "less_than", "equal_to"],
+        ),
+        ("pattern_match", &["context", "pattern", "qualifier"]),
+        ("greater_than", &["context", "value", "qualifier"]),
+        ("less_than", &["context", "value", "qualifier"]),
+        ("equal_to", &["context", "position", "mask", "value"]),
+        ("qualifier", &["name", "value"]),
+    ],
     wrong: &[
         ("ports", Some("default.port")),
         ("evasive", Some("evasive_behavior")),

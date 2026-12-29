@@ -261,6 +261,99 @@ fn a_file_with_a_wrong_name_is_an_error_that_names_the_right_one() {
     world.done();
 }
 
+/// The service could lose a misspelled condition without an error, and the signature would then fit more.
+#[test]
+fn a_misspelled_field_inside_another_one_is_an_error() {
+    let world = done(World::new(3));
+    let applications = "firewalls objects applications";
+    let either = |operator: Value| {
+        let either = json!([{"name": "Or 1", "operator": operator}]);
+        json!([{"name": "one", "and_condition": [{"name": "And 1", "or_condition": either}]}])
+    };
+    let qualifier = json!([{"name": "http-method", "value": "GET"}]);
+    let limit = json!({"context": "http-req-content-length", "value": 5, "qualifier": qualifier});
+    let equal = json!({
+        "context": "unknown-req-tcp", "position": "first-4-bytes", "mask": "0xffffffff", "value": "0x1",
+    });
+    let create = format!("{applications} create --file - --dry-run --output json");
+    let with = |field: &str, value: &Value| {
+        let mut file = sent(&item(APPLICATIONS));
+        file[field] = value.clone();
+        file
+    };
+    for (field, value) in [
+        (
+            "signature",
+            json!([{"name": "one", "comment": "Ours", "order_free": true}]),
+        ),
+        ("signature", either(json!({"greater_than": limit}))),
+        ("signature", either(json!({"less_than": limit}))),
+        ("signature", either(json!({"equal_to": equal}))),
+        (
+            "default",
+            json!({"ident_by_icmp6_type": {"type": "128", "code": "0"}}),
+        ),
+    ] {
+        let run = world.run_with(&create, &with(field, &value).to_string());
+        assert_eq!(run.code(), Some(0), "{value}: {}", run.stderr_text());
+    }
+    for (field, value, path) in [
+        (
+            "signature",
+            json!([{"name": "one", "and_conditon": []}]),
+            "signature.and_conditon",
+        ),
+        (
+            "signature",
+            json!([{"name": "one", "and_condition": [{"name": "And 1", "or": []}]}]),
+            "signature.and_condition.or",
+        ),
+        (
+            "signature",
+            either(json!({"pattern_match": {"context": "a", "patern": "b"}})),
+            "signature.and_condition.or_condition.operator.pattern_match.patern",
+        ),
+        (
+            "default",
+            json!({"ident_by_icmp_type": {"type": "8", "cod": "0"}}),
+            "default.ident_by_icmp_type.cod",
+        ),
+        (
+            "default",
+            json!({"ident_by_icmp6_type": {"type": "8", "cod": "0"}}),
+            "default.ident_by_icmp6_type.cod",
+        ),
+    ] {
+        let error = failure(
+            &world.run_with(&create, &with(field, &value).to_string()),
+            1,
+        );
+        assert!(
+            error.contains(&format!("does not send `{path}`")),
+            "{error}"
+        );
+    }
+
+    // An item of the service with one is shown and not changed, and `delete` says what scm could not make again.
+    let mut there = item(APPLICATIONS);
+    there["signature"][0]["new"] = json!(true);
+    for _ in 0..3 {
+        world.expect(one(APPLICATIONS), there.clone());
+    }
+    let get = world.run(&format!("{applications} get {} --output json", id(1)));
+    assert_eq!(data(&get), there);
+    let update = format!("{applications} update {} --description Mine", id(1));
+    let error = failure(&world.run(&update), 1);
+    assert!(error.contains("has `signature.new`"), "{error}");
+    let delete = world.run(&format!("{applications} delete {} --dry-run", id(1)));
+    let said = delete.stderr_text();
+    assert!(
+        said.contains("cannot make again with its `signature.new`"),
+        "{said}"
+    );
+    world.done();
+}
+
 /// The service would lose the field without an error.
 #[test]
 fn an_item_with_such_a_field_is_shown_and_not_changed() {

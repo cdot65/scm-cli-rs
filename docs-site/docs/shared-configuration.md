@@ -203,7 +203,7 @@ The list of applications of a real tenant had more than 5000 entries, nearly all
 
 ### Names in a file
 
-The service ignores a field with a wrong name, without an error. So `scm` sends only the fields that the service kept on one real tenant (2026-12-28), or that the vendor's documents have beside them, and any other field in a file is an error. If the field is one of prisma-airs-cli, the error names the right one:
+The service ignores a field with a wrong name, without an error. So `scm` sends only the fields that the service kept on one real tenant (2026-12-28), or that the vendor's documents have beside them, and any other field in a file is an error, also inside a `signature`. If the field is one of prisma-airs-cli, the error names the right one:
 
 | | Flag | In a file | Not `…`, as in prisma-airs-cli |
 |---|---|---|---|
