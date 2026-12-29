@@ -1,20 +1,35 @@
-//! `setup devices`: the firewalls themselves. The SDK and the vendor's specification name some fields in
-//! different ways, so `scm` knows both. A real one has those of the specification, and changes wait until the SDK has
-//! them too (scm-sdk-rs #40).
+//! `setup devices`: the firewalls themselves.
 
 use scm_sdk::strata::setup::DeviceClient;
-use serde_json::Value;
+use scm_sdk::{Error as SdkError, ErrorKind};
+use serde_json::{Map, Value};
 
+use crate::error::Error;
 use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{PAGE, Shown, page, with_cause};
+use crate::shared::calls::{NOT_LIVE, PAGE, Shown, page, with_cause};
 use crate::tenant::Service;
 
 const NOTE: &str = "\
-`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device \
-yet.";
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. `update` was never \
+tried with a real firewall.";
 
-const CAUSE: &str = "this was tried with one real firewall only; one possible cause is a licence without `feature`, \
-                     `issued` or `expires`, which scm cannot read yet";
+const UPDATE: &str = "\
+Nobody has tried this with a real firewall yet. The service takes only the display name, the description, the folder, \
+the labels and the snippets of a device, and nobody knows what it does if one is missing. So scm sends all five, and what \
+you do not name goes back as the service shows it. No flag changes the folder, the labels or the snippets, because another \
+folder moves the firewall. Use the web interface for these.";
+
+const CAUSE: &str = "this was tried with one real firewall only; one possible cause is a setting of another type than scm \
+                     knows";
+
+/// What a change takes, beside the ID in the address.
+const SENT: [&str; 5] = [
+    "display_name",
+    "description",
+    "folder",
+    "labels",
+    "snippets",
+];
 
 pub(super) fn devices() -> Resource<DeviceClient> {
     let detail = |name| Field::read_only(name).only_in_json();
@@ -25,31 +40,27 @@ pub(super) fn devices() -> Resource<DeviceClient> {
             about: "Firewalls that belong to the tenant",
         },
         // The specification says that the ID is a UUID, and the vendor's Python SDK that it is the serial number.
-        Identity::id(IdForm::Any, "/id").named("/name"),
+        Identity::id(IdForm::Any, "/id")
+            .named("/name")
+            .name_is_fixed(),
         Service::Strata,
         DeviceClient::new,
     )
     .help_note(NOTE)
-    // The names of the specification, and with `or_at` those of the SDK.
     .fields([
-        Field::read_only("display-name")
-            .or_at("/displayName")
-            .in_list(),
+        Field::text("display-name", "The name that people see").in_list(),
         Field::read_only("in_folder")
             .at("/folder")
             .heading("Folder")
             .in_list(),
         Field::read_only("model").in_list(),
         // The specification has none. In the list of folders it is spelled like this.
-        Field::read_only("serial-number")
-            .or_at("/serialNumber")
-            .in_list(),
+        Field::read_only("serial-number").in_list(),
         Field::read_only("is_connected")
-            .or_at("/isConnected")
             .heading("Connected")
             .in_list(),
-        Field::read_only("connected-since").or_at("/connectedSince"),
-        Field::read_only("description"),
+        Field::read_only("connected-since"),
+        Field::text("description", "What it is for"),
         Field::read_only("hostname"),
         Field::read_only("ip_address").heading("IP address"),
         Field::read_only("ipV6_address").heading("IPv6 address"),
@@ -61,8 +72,8 @@ pub(super) fn devices() -> Resource<DeviceClient> {
         Field::read_only("labels"),
         Field::read_only("snippets"),
         // The specification spells it like this.
-        detail("available_licensess").or_at("/availableLicenses"),
-        detail("installed_licenses").or_at("/installedLicenses"),
+        detail("available_licensess"),
+        detail("installed_licenses"),
         detail("anti_virus_version"),
         detail("app_release_date"),
         detail("app_version"),
@@ -93,26 +104,12 @@ pub(super) fn devices() -> Resource<DeviceClient> {
         detail("wf_release_date"),
         detail("wf_ver"),
     ])
-    .hides_unknown_fields();
-    for pointer in [
-        "/display_name",
-        "/serial_number",
-        "/is_connected",
-        "/connected_since",
-        "/available_licensess",
-        "/installed_licenses",
-    ] {
-        resource = resource.untyped(pointer);
-    }
-    for pointer in [
-        "/available_licensess/*/*",
-        "/installed_licenses/*/*",
-        "/availableLicenses/*/*",
-        "/installedLicenses/*/*",
-    ] {
-        resource = resource
-            .secret_unless(pointer, WhenUnchanged::Refuse, is_harmless)
-            .untyped(pointer);
+    .hides_unknown_fields()
+    .prepare(send_all)
+    .update_note(UPDATE)
+    .done_note(NOT_LIVE);
+    for pointer in ["/available_licensess/*/*", "/installed_licenses/*/*"] {
+        resource = resource.secret_unless(pointer, WhenUnchanged::Refuse, is_harmless);
     }
     resource
         .list_by_offset_checked(PAGE, async |client, mut query, offset| {
@@ -131,6 +128,32 @@ pub(super) fn devices() -> Resource<DeviceClient> {
             let device = device.map_err(|error| with_cause(error.into(), CAUSE))?;
             Ok(Shown(device))
         })
+        // Not the SDK's type, which wants the ID too.
+        .update(async |client, found, mut body: Map<String, Value>| {
+            body.insert("id".into(), found.id.as_str().into());
+            let body = serde_json::from_value(body.into());
+            let body = body.map_err(|_| SdkError::new(ErrorKind::Validation))?;
+            client.update(&found.id, &body, None).await.map(Shown)
+        })
+}
+
+/// Completes a change with the rest of what the service takes. Without its folder, a firewall could move.
+fn send_all(body: &mut Value, device: Option<&Value>) -> Result<(), Error> {
+    let (Some(body), Some(device)) = (body.as_object_mut(), device) else {
+        return Ok(());
+    };
+    if device["folder"].as_str().is_none_or(str::is_empty) {
+        return Err(Error::Operational(
+            "the service does not show the folder of this device, so a change could move it; use the web interface"
+                .into(),
+        ));
+    }
+    for name in SENT {
+        if let Some(value) = device.get(name).filter(|value| !value.is_null()) {
+            body.entry(name).or_insert_with(|| value.clone());
+        }
+    }
+    Ok(())
 }
 
 /// What a licence has beside its auth code. A licence that is a text is none of these.

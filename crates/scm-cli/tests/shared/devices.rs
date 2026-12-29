@@ -1,6 +1,5 @@
-//! `firewalls setup devices`: the only part of `setup` that `sase` does not have. Only the list of one real firewall was
-//! read, so the answers here have the names of the vendor's specification or those of the SDK, which differ
-//! (scm-sdk-rs #40).
+//! `firewalls setup devices`: the only part of `setup` that `sase` does not have. One real firewall was read, and its fields
+//! have the names of the vendor's specification.
 
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
@@ -13,10 +12,10 @@ fn one(device: &Value) -> Expect {
     Expect::get(format!("{PATH}/{}", device["id"].as_str().unwrap_or("")))
 }
 
-/// With the names of the vendor's specification, also the misspelled one.
-fn specified() -> Value {
+/// With the misspelled name of the service.
+fn firewall() -> Value {
     json!({
-        "id": id(1), "name": "fw-1", "display_name": "Harbour", "folder": "Texas", "model": "PA-440",
+        "id": "007951000012345", "name": "fw-1", "display_name": "Harbour", "serial_number": "007951000012345", "folder": "Texas", "model": "PA-440",
         "hostname": "harbour-1", "is_connected": true, "connected_since": "2026-03-01T10:00:00Z",
         "software_version": "11.2.4", "labels": ["branch"], "snippets": [],
         "available_licensess": [
@@ -28,28 +27,9 @@ fn specified() -> Value {
     })
 }
 
-/// The same with the names of the SDK.
-fn typed() -> Value {
-    json!({
-        "id": "007951000012345", "name": "fw-2", "displayName": "Harbour", "folder": "Texas", "model": "PA-440",
-        "serialNumber": "007951000012345", "isConnected": true, "connectedSince": "2026-03-01T10:00:00Z",
-        "availableLicenses": [
-            {"feature": "Threat Prevention", "issued": "2026-01-02", "expires": "2027-01-02", "authcode": "gull-code-1"},
-        ],
-        "installedLicenses": [
-            {"feature": "Support", "issued": "2026-01-02", "expires": "Never", "expired": "no", "authcode": "gull-code-2"},
-        ],
-    })
-}
-
 /// `device` without its auth codes, as `scm` shows it.
 fn without_codes(mut device: Value) -> Value {
-    for name in [
-        "available_licensess",
-        "installed_licenses",
-        "availableLicenses",
-        "installedLicenses",
-    ] {
+    for name in ["available_licensess", "installed_licenses"] {
         if let Some(licence) = device.pointer_mut(&format!("/{name}/0")) {
             licence["authcode"] = "[redacted]".into();
         }
@@ -58,28 +38,27 @@ fn without_codes(mut device: Value) -> Value {
 }
 
 #[test]
-fn list_and_get_show_a_device_under_either_spelling() {
-    let world = done(World::new(8));
-    for device in [specified(), typed()] {
-        let all = || page(0, std::slice::from_ref(&device), 1);
-        world.expect(whole(PATH, "100"), all());
-        let list = world.run("firewalls setup devices list --output json");
-        assert_eq!(data(&list), json!([without_codes(device.clone())]));
+fn list_and_get_show_a_device() {
+    let world = done(World::new(4));
+    let device = firewall();
+    let all = || page(0, std::slice::from_ref(&device), 1);
+    world.expect(whole(PATH, "100"), all());
+    let list = world.run("firewalls setup devices list --output json");
+    assert_eq!(data(&list), json!([without_codes(device.clone())]));
 
-        world.expect(whole(PATH, "100"), all());
-        let table = world.run("ngfw setup devices ls --output table");
-        for text in ["Harbour", "Texas", "PA-440", "true"] {
-            assert!(table.stdout_text().contains(text), "{text}: {table:?}");
-        }
+    world.expect(whole(PATH, "100"), all());
+    let table = world.run("ngfw setup devices ls --output table");
+    for text in ["Harbour", "Texas", "PA-440", "true"] {
+        assert!(table.stdout_text().contains(text), "{text}: {table:?}");
+    }
 
-        // By its name and by its ID, whose form nobody knows.
-        for item in ["name", "id"] {
-            world.expect(whole(PATH, "200"), all());
-            world.expect(one(&device), device.clone());
-            let item = device[item].as_str().unwrap();
-            let get = world.run(&format!("firewalls setup devices get {item} --output json"));
-            assert_eq!(data(&get), without_codes(device.clone()));
-        }
+    // By its name and by its ID, which was a serial number.
+    for item in ["name", "id"] {
+        world.expect(whole(PATH, "200"), all());
+        world.expect(one(&device), device.clone());
+        let item = device[item].as_str().unwrap();
+        let get = world.run(&format!("firewalls setup devices get {item} --output json"));
+        assert_eq!(data(&get), without_codes(device.clone()));
     }
     world.done();
 }
@@ -87,7 +66,7 @@ fn list_and_get_show_a_device_under_either_spelling() {
 #[test]
 fn headings_are_words_and_not_names_of_fields() {
     let world = done(World::new(2));
-    let device = typed();
+    let device = firewall();
     world.expect(
         whole(PATH, "100"),
         page(0, std::slice::from_ref(&device), 1),
@@ -98,7 +77,7 @@ fn headings_are_words_and_not_names_of_fields() {
         page(0, std::slice::from_ref(&device), 1),
     );
     world.expect(one(&device), device);
-    let get = world.run("firewalls setup devices get fw-2 --output pretty");
+    let get = world.run("firewalls setup devices get fw-1 --output pretty");
     for (run, headings) in [
         (&list, &["Display name", "Serial number"][..]),
         (
@@ -159,12 +138,11 @@ fn a_service_that_ignores_the_limit_gives_the_whole_list_or_an_error() {
 /// JSON in it, and an address.
 #[test]
 fn no_secret_of_a_device_is_shown() {
-    let mut device = specified();
+    let mut device = firewall();
     device["installed_licenses"] = json!([
-        {"feature": "Support", "authcode": 7_700_700_701_u64, "activation": "gull-code-3", "expires": {"by": "gull-code-4"}},
-        "gull-code-5",
+        {"feature": "Support", "authcode": "gull-code-5", "code": 7_700_700_701_u64, "activation": "gull-code-3", "by": {"by": "gull-code-4"}},
     ]);
-    device["available_licensess"] = "gull-code-6".into();
+    device["availableLicenses"] = "gull-code-6".into();
     device["available_licenses"] = json!([{"feature": "Support", "authcode": "gull-code-7"}]);
     device["registration"] = "gull-code-8".into();
     device["dev_cert_detail"] =
@@ -217,23 +195,38 @@ fn no_secret_of_a_device_is_shown() {
     world.done();
 }
 
-/// The SDK insists on three fields of a licence, and the specification on none.
+/// The vendor's specification insists on no field of a licence.
+#[test]
+fn a_licence_can_lack_its_dates() {
+    let mut device = firewall();
+    device["installed_licenses"] = json!([{"feature": "Support", "authcode": "gull-code-1"}]);
+    let world = done(World::new(1));
+    world.expect(whole(PATH, "100"), page(0, &[device], 1));
+    let list = data(&world.run("firewalls setup devices list --output json"));
+    let licence = &list[0]["installed_licenses"][0];
+    assert_eq!(
+        *licence,
+        json!({"feature": "Support", "authcode": "[redacted]"})
+    );
+    world.done();
+}
+
 #[test]
 fn a_device_that_the_sdk_cannot_read_is_an_error_that_names_a_cause() {
-    let mut device = typed();
-    device["installedLicenses"] = json!([{"feature": "Support", "authcode": "gull-code-1"}]);
+    let mut device = firewall();
+    device["installed_licenses"] = json!([{"feature": 5, "authcode": "gull-code-1"}]);
     let world = done(World::new(2));
     world.expect(
         whole(PATH, "100"),
-        page(0, &[specified(), device.clone()], 2),
+        page(0, &[firewall(), device.clone()], 2),
     );
     let list = failure(&world.run("firewalls setup devices list"), 1);
-    world.expect(whole(PATH, "200"), page(0, &[typed()], 1));
+    world.expect(whole(PATH, "200"), page(0, &[firewall()], 1));
     world.expect(one(&device), device);
-    let get = failure(&world.run("firewalls setup devices get fw-2"), 1);
+    let get = failure(&world.run("firewalls setup devices get fw-1"), 1);
     for error in [list, get] {
         assert!(
-            error.contains("a licence without `feature`, `issued` or `expires`"),
+            error.contains("a setting of another type than scm knows"),
             "{error}"
         );
         assert!(!error.contains("gull-code"), "{error}");
@@ -247,7 +240,7 @@ fn a_list_without_a_total_is_an_error() {
     for (words, limit) in [("list", "100"), ("get fw-1", "200")] {
         world.expect(
             whole(PATH, limit),
-            json!({"data": [specified()], "offset": 0, "limit": 200}),
+            json!({"data": [firewall()], "offset": 0, "limit": 200}),
         );
         let error = failure(&world.run(&format!("firewalls setup devices {words}")), 1);
         assert!(error.contains("did not say how many items"), "{error}");
@@ -256,17 +249,88 @@ fn a_list_without_a_total_is_an_error() {
 }
 
 #[test]
-fn a_device_can_only_be_looked_at() {
+fn nothing_makes_deletes_or_exports_a_device() {
     let world = done(World::new(0));
-    for verb in ["create", "update", "replace", "delete", "export", "import"] {
+    for verb in ["create", "replace", "delete", "export", "import"] {
         let error = failure(&world.run(&format!("firewalls setup devices {verb}")), 2);
         assert!(error.contains("unknown command"), "{verb}: {error}");
     }
+    let update = world.run("firewalls setup devices update --help");
+    let update = update.stdout_text().replace('\n', " ");
+    for says in [
+        "Nobody has tried this with a real firewall yet",
+        "another folder moves the firewall",
+    ] {
+        assert!(update.contains(says), "{update}");
+    }
+    // The service takes no other name.
+    assert!(!update.contains("--name <NAME>"), "{update}");
     let help = world.run("firewalls setup devices --help");
     assert!(
         help.stdout_text()
             .contains("`list` and `get` were tried with one real firewall")
     );
+    world.done();
+}
+
+/// Nobody knows what the service does with what is missing, so all that it takes goes back.
+#[test]
+fn update_sends_the_five_fields_that_the_service_takes() {
+    let world = done(World::new(5));
+    let there = |device: &Value| {
+        world.expect(whole(PATH, "200"), page(0, std::slice::from_ref(device), 1));
+        world.expect(one(device), device.clone());
+    };
+    let put = |body: Value| Expect::put(format!("{PATH}/007951000012345")).json(body);
+    for (flags, name, description) in [
+        ("--display-name Pier", "Pier", Value::Null),
+        (
+            "--description Dock --display-name Pier",
+            "Pier",
+            json!("Dock"),
+        ),
+    ] {
+        let mut body =
+            json!({"display_name": name, "folder": "Texas", "labels": ["branch"], "snippets": []});
+        let mut changed = firewall();
+        changed["display_name"] = name.into();
+        if !description.is_null() {
+            body["description"] = description.clone();
+            changed["description"] = description;
+        }
+        there(&firewall());
+        world.expect(put(body), changed.clone());
+        let update =
+            format!("firewalls setup devices update 007951000012345 {flags} --output json");
+        let updated = world.run(&update);
+        assert_eq!(data(&updated), without_codes(changed));
+        assert!(
+            updated
+                .stderr_text()
+                .contains("not live before it is pushed")
+        );
+    }
+
+    there(&firewall());
+    let same = world.run("firewalls setup devices update 007951000012345 --display-name Harbour");
+    assert!(same.stderr_text().contains("no change needed"), "{same:?}");
+
+    there(&firewall());
+    let dry =
+        world.run("firewalls setup devices update 007951000012345 --display-name Pier --dry-run");
+    assert!(
+        dry.stderr_text().contains("dry run: would update"),
+        "{dry:?}"
+    );
+
+    // It would perhaps move.
+    let mut nowhere = firewall();
+    nowhere.as_object_mut().unwrap().remove("folder");
+    there(&nowhere);
+    let update = world.run("firewalls setup devices update 007951000012345 --display-name Pier");
+    assert!(failure(&update, 1).contains("does not show the folder"));
+    let folder = world.run("firewalls setup devices update 007951000012345 --folder Dallas");
+    failure(&folder, 2);
     world.done();
 }
 
