@@ -1,43 +1,50 @@
 use scm_sdk::strata::objects::ApplicationFiltersClient;
 use serde_json::Value;
 
-use super::agreed::{CONTAINERS, cannot_make_again, refuse_change, send_only};
+use super::sent::{CONTAINERS, Sent};
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls, tried, with_cause};
 use crate::tenant::Service;
 
-/// What the SDK and the vendor's specification both have under one name.
-const AGREED: [&str; 16] = [
-    "category",
-    "technology",
-    "risk",
-    "exclude",
-    "saas_certifications",
-    "saas_risk",
-    "evasive",
-    "excessive_bandwidth_use",
-    "has_known_vulnerabilities",
-    "is_saas",
-    "new_appid",
-    "pervasive",
-    "prone_to_misuse",
-    "transfers_files",
-    "tunnels_other_apps",
-    "used_by_malware",
-];
+const SENT: Sent = Sent {
+    fields: &[
+        "category",
+        "subcategory",
+        "technology",
+        "risk",
+        "exclude",
+        "saas_certifications",
+        "saas_risk",
+        "evasive",
+        "excessive_bandwidth_use",
+        "has_known_vulnerabilities",
+        "is_saas",
+        "new_appid",
+        "pervasive",
+        "prone_to_misuse",
+        "transfers_files",
+        "tunnels_other_apps",
+        "used_by_malware",
+        "tagging",
+    ],
+    wrong: &[
+        ("sub_category", Some("subcategory")),
+        ("tag", Some("tagging.tag")),
+    ],
+};
 
 /// The SDK (scm-sdk-rs 0.13.0) takes a filter without an ID, and insists only on the name.
 const CAUSE: &str = "one known cause is a filter with a setting of another type than the SDK knows, such as a text in \
                      `risk`, which scm cannot read here yet";
 
 /// For each command that sends something.
-macro_rules! held_back {
+macro_rules! names {
     () => {
-        "scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and \
-         tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not \
-         know are an error in a file, because the service could ignore them without an error, and the filter would \
-         then have more applications in it than you want."
+        "In a file, the subcategories are in `subcategory`, and the tags in `tagging`, such as `tagging: {tag: [web]}`, \
+         or `tagging: {no_tag: true}` for applications without one. Any field that scm does not know is an error, \
+         because the service could ignore it without an error, and the filter would then have more applications in it \
+         than you want."
     };
 }
 
@@ -57,6 +64,7 @@ pub(super) fn application_filters() -> Resource<ApplicationFiltersClient> {
     )
     .fields([
         list("category", "A category, such as business-systems").in_list(),
+        list("subcategory", "A subcategory, such as erp-crm"),
         list("technology", "A technology, such as browser-based").in_list(),
         Field::only_in_file("risk").in_list(),
         list(
@@ -89,23 +97,36 @@ pub(super) fn application_filters() -> Resource<ApplicationFiltersClient> {
             "Only applications that can carry others",
         ),
         switch("used-by-malware", "Only applications that malware uses"),
+        list("tag", "A tag that an application has")
+            .at("/tagging/tag")
+            .one_of("tagging")
+            .only_if_there(),
+        Field::only_in_file("no-tag")
+            .at("/tagging/no_tag")
+            .one_of("tagging")
+            .only_if_there(),
     ])
+    // The SDK has another name for the one, and names the other only in an answer.
+    .untyped("/subcategory")
+    .untyped("/tagging/tag")
+    .untyped("/tagging/no_tag")
     .settle(|before, after, given| {
         refuse_false(before, given)?;
-        refuse_change(before, after, &AGREED)
+        SENT.refuse_change(before, after)
     })
-    .prepare(|body, _| send_only(body, &AGREED))
+    .prepare(|body, _| SENT.refuse_others(body))
     .help_note(concat!(
         tried!(),
-        " `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one \
-         filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made."
+        " The service took a subcategory and tags there on 2026-12-28, in requests of their own and not from these \
+         commands. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` \
+         asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made."
     ))
     .create_note(concat!(
-        held_back!(),
+        names!(),
         " A switch such as `--evasive` can only be true. `risk`, a list of numbers from 1 to 5, comes from a file."
     ))
     .change_help(concat!(
-        held_back!(),
+        names!(),
         " A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. \
          A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it."
     ));
@@ -114,13 +135,13 @@ pub(super) fn application_filters() -> Resource<ApplicationFiltersClient> {
         let read = client.get(&id, None).await;
         read.map_err(|error| with_cause(error.into(), CAUSE))
     }))
-    .delete_warning(async |_, found| Ok(cannot_make_again(&found.item, &AGREED)))
+    .delete_warning(async |_, found| Ok(SENT.cannot_make_again(&found.item)))
 }
 
 /// The vendor's specification says that only true is valid. What the service itself has can stay.
 fn refuse_false(before: &Value, given: &Value) -> Result<(), Error> {
-    let off = |name: &&str| given[*name] == false && before[*name] != false;
-    match AGREED.into_iter().find(off) {
+    let off = |name: &&&str| given[**name] == false && before[**name] != false;
+    match SENT.fields.iter().find(off) {
         Some(name) => Err(Error::Operational(format!(
             "`{name}` can only be true; to turn it off, use `replace` with a file without it, and leave it out of a \
              new filter"

@@ -227,7 +227,7 @@ fn a_file_that_is_not_right_stops_all_of_them() {
         ),
         ("objects/tags.txt", TAG, &["`objects/tags.txt`", "`.yaml`"]),
         (
-            "objects/hip-objects.yaml",
+            "objects/quarantined-devices.yaml",
             "[]",
             &["no resource with `import`"],
         ),

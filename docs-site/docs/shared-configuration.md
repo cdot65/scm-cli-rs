@@ -18,6 +18,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects application-groups` | Groups of applications | the same |
 | `objects dynamic-user-groups` | Groups of users, by their tags | the same |
 | `objects external-dynamic-lists`, or `edl` | Lists of addresses, domains or URLs that are read from a server | the same |
+| [`objects hip-objects`](#hip-objects-and-hip-profiles) | What a device has to be like, for HIP profiles | the same |
 | `objects hip-profiles` | Which HIP objects a device has to fit, for rules | the same |
 | `objects http-profiles` | Servers that logs are sent to over HTTP | the same |
 | `objects log-forwarding-profiles` | Which logs go to which HTTP, syslog and other profiles | the same |
@@ -39,7 +40,6 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `setup labels` | Labels for folders, snippets and devices | the same |
 | `setup variables` | Values with a name, for other configuration | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same, and `associate` and `disassociate` |
-| `objects hip-objects` | What a device has to be like, for HIP profiles | `list`, `get`, `create`, `delete` |
 | `objects quarantined-devices` | Devices in quarantine, by their host IDs | `list`, `create`, `delete` |
 | `setup devices`, only in `scm firewalls` | The firewalls themselves | `list`, `get` |
 | `operations`, only in `scm firewalls` | Saved configurations of firewalls, and questions to live ones | [a page of their own](firewall-operations.md) |
@@ -187,7 +187,7 @@ They live in a folder or a snippet, so everything about addresses and tags on th
 scm firewalls objects applications list --folder Texas --search payroll
 scm firewalls objects applications list --folder Texas --name ssl --output json
 scm firewalls objects applications create --name payroll --category business-systems --subcategory erp-crm \
-  --technology client-server --risk 2 --folder Texas --dry-run
+  --technology client-server --risk 2 --port tcp/8443 --folder Texas --dry-run
 scm firewalls objects application-filters create --name risky-media --category media --evasive true --folder Texas --dry-run
 ```
 
@@ -201,19 +201,27 @@ The list of applications of a real tenant had more than 5000 entries, nearly all
 - **`export` leaves out what the vendor made,** so it is the way to see only your own. It reads the whole list too, and says how many it left out. The vendor's have no ID and live in the snippet `predefined-snippet` or `predefined`. `scm` only shows them, and refuses every change.
 - **If `scm` cannot read a list,** the error names what is known to cause it, such as an application without a `risk`. An item without an ID is no such cause here, as it is for [groups](#groups).
 
-### What scm does not send
+### Names in a file
 
-The SDK that `scm` uses and the vendor's documents name some fields in different ways. Nobody knows which name the service takes, and it could ignore the wrong one without an error. So `scm` sends only the fields that both name in the same way:
+The service ignores a field with a wrong name, without an error. So `scm` sends only the fields that the service kept on one real tenant (2026-12-28), or that the vendor's documents have beside them, and any other field in a file is an error. If the field is one of prisma-airs-cli, the error names the right one:
 
-| | Sent, from a flag or a file | Not sent |
-|---|---|---|
-| Applications | `category`, `subcategory`, `technology`, `risk`, which `create` needs, and `description`, `prone_to_misuse`, `used_by_malware` | Ports (`ports`, `default`), `tag`, timeouts, `parent_app`, `signature`, and the other switches, such as `evasive` or `evasive_behavior` |
-| Application filters | `category`, `technology`, `exclude`, `saas_certifications`, `saas_risk`, the ten switches such as `evasive`, and `risk`, a list of numbers that only a file has | The subcategory (`subcategory`, `sub_category`) and tags (`tag`, `tagging`) |
+| | Flag | In a file | Not `…`, as in prisma-airs-cli |
+|---|---|---|---|
+| Applications | `--port` | `default.port` | `ports` |
+| | `--evasive` | `evasive_behavior` | `evasive` |
+| | `--excessive-bandwidth-use` | `consume_big_bandwidth` | `excessive_bandwidth_use` |
+| | `--transfers-files` | `able_to_transfer_file` | `transfers_files` |
+| | `--has-known-vulnerabilities` | `has_known_vulnerability` | `has_known_vulnerabilities` |
+| | `--tunnels-other-apps` | `tunnel_other_application` | `tunnels_other_apps` |
+| | `--pervasive` | `pervasive_use` | `pervasive` |
+| | none | nothing takes their place | `no_certifications`, `tag` |
+| Application filters | `--subcategory` | `subcategory` | `sub_category` |
+| | `--tag` | `tagging.tag` | `tag` |
 
-- **`create` works, with what is in the middle column.** So a new application has no ports and no signature, and a new filter chooses by neither a subcategory nor a tag.
-- **Any other field in a file is an error that names it,** also one that is only misspelled. Nothing is sent for that item then.
-- **An item that has such a field already is not changed:** `update` and `replace` are refused, and so is `import` if something differs. `list`, `get` and `export` show the field with `--output json`, and an unchanged export is `unchanged` for `import`. `export` does not say that `import` refuses such an item in another folder.
-- **`delete` works,** but its question says which fields `scm` could not make again.
+- **`--port` is one text for each protocol,** such as `tcp/443`, `tcp/80,8000-8080` or `udp/dynamic`. In a file, `default` can have `ident_by_ip_protocol`, `ident_by_icmp_type` or `ident_by_icmp6_type` in the place of `port`. It has only one of them, and another one takes its place.
+- **Only a file has these fields of an application:** `timeout`, `tcp_timeout`, `udp_timeout`, `tcp_half_closed_timeout`, `tcp_time_wait_timeout`, `parent_app`, `signature`, `tunnel_applications`, `file_type_ident`, `virus_ident`, `data_ident`, `no_appid_caching` and `alg_disable_capability`, which names an application that is there.
+- **Of a filter, only a file has** `risk`, a list of numbers from 1 to 5, and `tagging: {no_tag: true}`, which takes the place of the tags.
+- **An item with a field that `scm` does not know is not changed:** `update` and `replace` are refused, and so is `import` if something differs. `list`, `get` and `export` show the field with `--output json`, and an unchanged export is `unchanged` for `import`. The question of `delete` says which fields `scm` could not make again.
 - **A switch of a filter can only be true,** by the vendor's documents. `false` is an error, unless the service has it already. To turn a switch off, use `replace` with a file without it.
 
 ## Authentication and server profiles
@@ -401,14 +409,16 @@ match_list:
 
 ## HIP objects and HIP profiles
 
-A HIP object says what a device has to be like, from the host information that its GlobalProtect app reports. A HIP profile combines HIP objects, and a [security rule](security-rules.md) can name it. They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too. For HIP profiles, that includes [files](#save-them-in-a-file) and `--retarget`.
+A HIP object says what a device has to be like, from the host information that its GlobalProtect app reports. A HIP profile combines HIP objects, and a [security rule](security-rules.md) can name it. They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too. That includes [files](#save-them-in-a-file) and `--retarget`.
 
 ### HIP objects
 
 ```sh
 scm firewalls objects hip-objects create --file encrypted.yaml --folder Texas --dry-run
 scm firewalls objects hip-objects create --file encrypted.yaml --folder Texas
-scm firewalls objects hip-objects list --folder Texas --all --output json
+scm firewalls objects hip-objects update is-encrypted --description "All laptops" --folder Texas --dry-run
+scm firewalls objects hip-objects export is-encrypted --folder Texas --to-file encrypted-now.yaml
+scm firewalls objects hip-objects replace is-encrypted --file encrypted-now.yaml --folder Texas --dry-run
 ```
 
 ```yaml
@@ -429,12 +439,13 @@ disk_encryption:
           is: encrypted
 ```
 
-- **There is no `update`, `replace`, `export` or `import` yet.** The vendor's documents and the SDK that `scm` is built on disagree about how a change names the folder, so a change could fail or move the HIP object. These commands come when somebody has seen what the service takes.
-- **To change one,** save it with `get <name> --folder <folder> --output json`, edit the file, and check it with `create --file <file> --dry-run`. Only if that works, delete the HIP object and create it again from the file. `create` refuses some criteria that `get` shows, see below. The question and `--dry-run` of `delete` warn of such a HIP object, but `--force` leaves out the warning. Nobody knows whether the service deletes one that a HIP profile still names. `scm` does not check that.
+- **To change the criteria,** save the HIP object with `export`, edit the file and give it to `replace` or `import`. The file has the whole HIP object: what it leaves out is gone. `update` changes only the name and the description.
+- **The request of a change was tried** on one real tenant on 2026-12-28, but not yet from `update`, `replace` or `import`. The HIP object stayed in its place.
+- **Before a deletion,** `scm` does not check whether a HIP profile still names the HIP object, and nobody knows whether the service does.
 - **The criteria come only from the file.** The categories are `host_info`, `network_info`, `patch_management`, `data_loss_prevention`, `firewall`, `anti_malware`, `disk_backup`, `disk_encryption`, `mobile_device`, `certificate` and `custom_checks`, each with its `criteria`.
-- **The SDK does not know** `data_loss_prevention`, `firewall`, `anti_malware` and `disk_backup`, nor `imei`, `model`, `phone_number` and `tag` of a mobile device. `scm` sends and shows them as they are. It does the same with a word that has a typo. The default output leaves out a misspelled category, so look at `create --dry-run --output json` before you create the object.
-- **Two criteria cannot be sent yet:** `severity` of missing patches, and `has_malware` of a mobile device. The vendor's documents and the SDK have different forms of them, so `scm` refuses a file with one. `last_checkin_time` needs `within` or `not_within`, such as `within: {days: 30}`.
-- **One that `scm` cannot read makes the whole list fail.** Known causes are one without an ID, as the vendor's own may be, and one with `severity` or `has_malware` in the form of the vendor's documents. The error names them all.
+- **A misspelled category is an error,** because the service could ignore it. Inside a category, `scm` sends a word that it does not know as it is, so look for typos there.
+- **Two criteria cannot be sent yet:** `severity` of missing patches, and `has_malware` of a mobile device. The SDK has another form of them than the service takes, so `scm` refuses a file with one. An encrypted location needs an `encryption_state`, although the service takes one without. `last_checkin_time` needs `within` or `not_within`, such as `within: {days: 30}`.
+- **One that `scm` cannot read makes the whole list fail,** and with it `export` and `import`. Known causes are one without an ID, as the vendor's own may be, one with `severity` or `has_malware`, and an encrypted location without an `encryption_state`. The error names them all. `scm` does not change or show such a HIP object, so it cannot lose anything: use the web interface for it.
 
 ### HIP profiles
 

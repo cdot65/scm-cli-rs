@@ -248,9 +248,7 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
         ),
         (
             &["--quiet", "strata", "objects", "s3cret"],
-            &[
-                "`scm firewalls objects` or `scm sase objects`, which does not have every command yet",
-            ],
+            &["`scm firewalls objects` or `scm sase objects`"],
         ),
         (
             &["strata", "network", "nat-rule", "backup", "--file=s3cret"],

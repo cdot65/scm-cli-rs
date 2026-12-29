@@ -19,6 +19,7 @@ pub(super) const ORDER: &[&str] = &[
     "objects service-groups",
     "objects application-groups",
     "objects dynamic-user-groups",
+    "objects hip-objects",
     "objects hip-profiles",
     // Servers, and what sends something to them.
     "identity kerberos-profiles",
@@ -196,6 +197,7 @@ mod tests {
             ("security url-categories", "security url-access"),
             ("security url-access", "security rules"),
             ("security decryption-profiles", "security decryption-rules"),
+            ("objects hip-objects", "objects hip-profiles"),
             ("objects hip-profiles", "security rules"),
             ("objects schedules", "security rules"),
             ("network ipsec-tunnels", "deployment service-connections"),

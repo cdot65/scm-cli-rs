@@ -82,7 +82,7 @@ First find out which of these it is:
 | What is wrong | What to do in `scm` | Example |
 |---|---|---|
 | The types do not know a field that the service has | `.untyped("/place")` in the description. `scm` then shows it, sends it back and lets a file set it | `shared/network/qos_profiles.rs` |
-| The SDK and the vendor's specification name a field in different ways | Send only what both name in the same way. Refuse the rest | `shared/objects/agreed.rs`, used by `applications.rs` |
+| The service drops a field with a wrong name, and the SDK has such names | Send only what the service was seen to keep. Refuse the rest, and name the right one | `shared/objects/sent.rs`, used by `applications.rs` |
 | Only one of the two has a field | No flag. `Field::only_in_file` with `.only_if_there()`, and a sentence in DESIGN | `description` in `shared/objects/regions.rs` |
 | The type cannot read a real answer | Send the request yourself, without the type, with `RawRequest` on the client that `connection.rs` made | `sase/ztna/subnets.rs` |
 | The API needs the header for a workspace | `Connection::client_in_workspace` | `airs/supplychain/upload_url.rs` |

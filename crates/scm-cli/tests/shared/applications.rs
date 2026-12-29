@@ -1,5 +1,5 @@
-//! `objects applications` and `objects application-filters`: the SDK and the vendor's specification name some fields
-//! in different ways, and `scm` sends only the others.
+//! `objects applications` and `objects application-filters`: the service drops some names of the SDK without an error,
+//! so `scm` sends only what the service showed that it keeps.
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
@@ -22,13 +22,25 @@ fn put(resource: &str, item: &Value) -> Expect {
     Expect::put(format!("{}/{}", path(resource), id(1))).json(sent(item))
 }
 
-/// With every field that both name in the same way.
+/// With every field that `scm` sends, but for the other kinds of `default` and `tagging`.
 fn item(resource: &str) -> Value {
     if resource == APPLICATIONS {
+        let operator =
+            json!({"pattern_match": {"context": "http-req-host-header", "pattern": "payroll"}});
+        let either = json!([{"name": "Or 1", "operator": operator}]);
+        let signature = json!({
+            "name": "one", "scope": "session", "and_condition": [{"name": "And 1", "or_condition": either}],
+        });
         return json!({
             "id": id(1), "name": "payroll", "folder": "Texas", "category": "business-systems",
             "subcategory": "erp-crm", "technology": "client-server", "risk": 2, "description": "Ours",
-            "prone_to_misuse": false, "used_by_malware": false,
+            "prone_to_misuse": false, "used_by_malware": false, "default": {"port": ["tcp/80,8443", "udp/dynamic"]},
+            "evasive_behavior": true, "consume_big_bandwidth": true, "able_to_transfer_file": true,
+            "has_known_vulnerability": true, "tunnel_other_application": true, "pervasive_use": false,
+            "tunnel_applications": true, "file_type_ident": true, "virus_ident": true, "data_ident": true,
+            "no_appid_caching": true, "alg_disable_capability": "sip", "timeout": 60, "tcp_timeout": 61,
+            "udp_timeout": 62, "tcp_half_closed_timeout": 63, "tcp_time_wait_timeout": 64, "parent_app": "ssl",
+            "signature": [signature],
         });
     }
     json!({
@@ -37,56 +49,85 @@ fn item(resource: &str) -> Value {
         "saas_certifications": ["soc1"], "saas_risk": ["data-breaches"], "evasive": true,
         "excessive_bandwidth_use": true, "has_known_vulnerabilities": true, "is_saas": true, "new_appid": true,
         "pervasive": true, "prone_to_misuse": true, "transfers_files": true, "tunnels_other_apps": true,
-        "used_by_malware": true,
+        "used_by_malware": true, "subcategory": ["erp-crm", "email"], "tagging": {"tag": ["web", "own"]},
     })
+}
+
+/// What only a file can say.
+fn only_in_file(resource: &str) -> &'static [&'static str] {
+    if resource == FILTERS {
+        return &["risk"];
+    }
+    &[
+        "tunnel_applications",
+        "file_type_ident",
+        "virus_ident",
+        "data_ident",
+        "no_appid_caching",
+        "alg_disable_capability",
+        "timeout",
+        "tcp_timeout",
+        "udp_timeout",
+        "tcp_half_closed_timeout",
+        "tcp_time_wait_timeout",
+        "parent_app",
+        "signature",
+    ]
 }
 
 /// The flags that make [`item`], without what only a file can say.
 fn flags(resource: &str) -> &'static str {
     if resource == APPLICATIONS {
         "--category business-systems --subcategory erp-crm --technology client-server --risk 2 --description Ours \
-         --prone-to-misuse false --used-by-malware false"
+         --prone-to-misuse false --used-by-malware false --port tcp/80,8443 --port udp/dynamic --evasive true \
+         --excessive-bandwidth-use true --transfers-files true --has-known-vulnerabilities true \
+         --tunnels-other-apps true --pervasive false"
     } else {
         "--category business-systems --category media --technology browser-based --exclude web-browsing \
          --saas-certification soc1 --saas-risk data-breaches --evasive true --excessive-bandwidth-use true \
          --has-known-vulnerabilities true --is-saas true --new-appid true --pervasive true --prone-to-misuse true \
-         --transfers-files true --tunnels-other-apps true --used-by-malware true"
+         --transfers-files true --tunnels-other-apps true --used-by-malware true \
+         --subcategory erp-crm --subcategory email --tag web --tag own"
     }
 }
 
-/// Fields that only one of the two names, or that both name in different ways.
-fn disputed(resource: &str) -> Vec<(&'static str, Value)> {
+/// Fields that the service drops without an error or refuses, and what the error says of each. Of the last, nobody
+/// knows more.
+fn wrong(resource: &str) -> Vec<(&'static str, Value, &'static str)> {
     if resource == APPLICATIONS {
         return vec![
-            ("ports", json!(["tcp/8443"])),
-            ("default", json!({"port": ["tcp/8443"]})),
-            ("evasive", json!(false)),
-            ("evasive_behavior", json!(true)),
-            ("excessive_bandwidth_use", json!(true)),
-            ("consume_big_bandwidth", json!(true)),
-            ("transfers_files", json!(true)),
-            ("able_to_transfer_file", json!(true)),
-            ("has_known_vulnerabilities", json!(true)),
-            ("has_known_vulnerability", json!(true)),
-            ("tunnels_other_apps", json!(true)),
-            ("tunnel_other_application", json!(true)),
-            ("pervasive", json!(true)),
-            ("pervasive_use", json!(true)),
-            ("no_certifications", json!(true)),
-            ("tag", json!(["web"])),
-            ("timeout", json!(60)),
-            ("parent_app", json!("ssl")),
-            ("signature", json!([{"name": "one"}])),
-            // Neither knows it.
-            ("descripton", json!("Ours")),
+            ("ports", json!(["tcp/8443"]), "use `default.port`"),
+            ("evasive", json!(false), "use `evasive_behavior`"),
+            (
+                "excessive_bandwidth_use",
+                json!(true),
+                "use `consume_big_bandwidth`",
+            ),
+            (
+                "transfers_files",
+                json!(true),
+                "use `able_to_transfer_file`",
+            ),
+            (
+                "has_known_vulnerabilities",
+                json!(true),
+                "use `has_known_vulnerability`",
+            ),
+            (
+                "tunnels_other_apps",
+                json!(true),
+                "use `tunnel_other_application`",
+            ),
+            ("pervasive", json!(true), "use `pervasive_use`"),
+            ("no_certifications", json!(true), "nothing takes the place"),
+            ("tag", json!(["web"]), "nothing takes the place"),
+            ("descripton", json!("Ours"), "ignores it without an error"),
         ];
     }
     vec![
-        ("sub_category", json!(["erp-crm"])),
-        ("subcategory", json!(["erp-crm"])),
-        ("tag", json!(["web"])),
-        ("tagging", json!({"tag": ["web"]})),
-        ("evasiv", json!(true)),
+        ("sub_category", json!(["erp-crm"]), "use `subcategory`"),
+        ("tag", json!(["web"]), "use `tagging.tag`"),
+        ("evasiv", json!(true), "ignores it without an error"),
     ]
 }
 
@@ -128,8 +169,8 @@ fn both_domains_have_every_everyday_command_for_them() {
         assert_eq!(data(&run(&format!("get {}", id(1)), "")), there, "{domain}");
 
         let mut new = there.clone();
-        if resource == FILTERS {
-            new.as_object_mut().map(|fields| fields.remove("risk"));
+        if let Some(fields) = new.as_object_mut() {
+            fields.retain(|name, _| !only_in_file(resource).contains(&name.as_str()));
         }
         world.expect(Expect::post(&path).json(sent(&new)), new.clone());
         let create = format!("create --name payroll --folder Texas {}", flags(resource));
@@ -172,23 +213,23 @@ fn both_domains_have_every_everyday_command_for_them() {
     world.done();
 }
 
-/// The service could ignore a wrong name without an error.
+/// The service ignores most of them without an error (a real tenant, 2026-12-28).
 #[test]
-fn a_file_with_a_field_that_is_not_agreed_on_is_an_error() {
+fn a_file_with_a_wrong_name_is_an_error_that_names_the_right_one() {
     let world = done(World::new(2 * 2));
     for resource in BOTH {
         let objects = format!("firewalls objects {resource}");
-        for (field, value) in disputed(resource) {
+        for (field, value, says) in wrong(resource) {
             let mut file = sent(&item(resource));
             file[field] = value;
             let run = world.run_with(&format!("{objects} create --file -"), &file.to_string());
             let error = failure(&run, 1);
             assert!(
-                error.contains(&format!("scm does not send `{field}`")),
+                error.contains(&format!("scm does not send `{field}`")) && error.contains(says),
                 "{error}"
             );
         }
-        let (field, value) = disputed(resource).swap_remove(0);
+        let (field, value, _) = wrong(resource).swap_remove(0);
         let mut file = sent(&item(resource));
         file[field] = value;
         let expected = format!("scm does not send `{field}`");
@@ -220,13 +261,13 @@ fn a_file_with_a_field_that_is_not_agreed_on_is_an_error() {
     world.done();
 }
 
-/// Nobody knows whether the service would take the field back under the name that it has in the answer.
+/// The service would lose the field without an error.
 #[test]
 fn an_item_with_such_a_field_is_shown_and_not_changed() {
     let world = done(World::new(2 * 7));
     for resource in BOTH {
         let objects = format!("sase objects {resource}");
-        let (field, value) = disputed(resource).swap_remove(0);
+        let (field, value, _) = wrong(resource).swap_remove(0);
         let mut there = item(resource);
         there[field] = value;
         let all = || page(0, std::slice::from_ref(&there), 1);
@@ -289,10 +330,14 @@ fn an_item_with_such_a_field_is_shown_and_not_changed() {
 fn a_null_in_such_a_field_is_no_obstacle_and_is_not_sent() {
     let world = done(World::new(2));
     for resource in BOTH {
-        let (field, _) = disputed(resource).swap_remove(0);
+        let (field, _, _) = wrong(resource).swap_remove(0);
         let mut there = item(resource);
         there[field] = Value::Null;
+        // Also in a field that scm sends.
+        let other = only_in_file(resource)[0];
+        there[other] = Value::Null;
         let mut changed = item(resource);
+        changed.as_object_mut().map(|fields| fields.remove(other));
         changed["prone_to_misuse"] = json!(true);
         if resource == FILTERS {
             there["prone_to_misuse"] = Value::Null;
@@ -319,7 +364,7 @@ fn a_null_in_such_a_field_of_a_file_is_no_change() {
         };
         let there = item(resource);
         let mut file = there.clone();
-        for (field, _) in disputed(resource) {
+        for (field, _, _) in wrong(resource) {
             file[field] = Value::Null;
         }
         assert_eq!(
@@ -329,7 +374,7 @@ fn a_null_in_such_a_field_of_a_file_is_no_change() {
         );
 
         // Also beside another such field that the item has.
-        let (field, value) = disputed(resource).swap_remove(0);
+        let (field, value, _) = wrong(resource).swap_remove(0);
         let mut more = there.clone();
         more[field] = value.clone();
         let mut same = file.clone();
@@ -355,6 +400,45 @@ fn a_null_in_such_a_field_of_a_file_is_no_change() {
         let create = format!("{objects} create --file - --output json");
         let run = world.run_with(&create, &sent(&file).to_string());
         assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    }
+    world.done();
+}
+
+/// The ports, a protocol and a type of ICMP take the place of each other, as do tags and `no_tag`.
+#[test]
+fn another_kind_of_default_or_tagging_takes_the_old_one_out() {
+    let world = done(World::new(2 * 2));
+    for (resource, at, old, flag, new) in [
+        (
+            APPLICATIONS,
+            "default",
+            json!({"ident_by_icmp_type": {"type": "8", "code": "0"}}),
+            "--port tcp/80,443",
+            json!({"port": ["tcp/80,443"]}),
+        ),
+        (
+            FILTERS,
+            "tagging",
+            json!({"no_tag": true}),
+            "--tag web",
+            json!({"tag": ["web"]}),
+        ),
+    ] {
+        let objects = format!("firewalls objects {resource}");
+        let mut there = item(resource);
+        there[at] = old;
+        let mut changed = there.clone();
+        changed[at] = new;
+        world.expect(one(resource), there.clone());
+        world.expect(put(resource, &changed), changed.clone());
+        let run = world.run(&format!("{objects} update {} {flag} --output json", id(1)));
+        assert_eq!(data(&run), changed, "{resource}");
+
+        // And back, with a file.
+        world.expect(one(resource), changed);
+        world.expect(put(resource, &there), there.clone());
+        let replace = format!("{objects} replace {} --file - --output json", id(1));
+        assert_eq!(data(&world.run_with(&replace, &there.to_string())), there);
     }
     world.done();
 }
@@ -534,19 +618,14 @@ fn a_new_application_needs_what_the_sdk_does_and_no_device_has_any() {
             "{resource}"
         );
     }
-    for flag in ["--port tcp/1", "--tag web", "--evasive true"] {
+    for flag in ["--no-certifications true", "--tag web", "--timeout 1"] {
         let run = world.run(&format!(
             "firewalls objects applications update {} {flag}",
             id(1)
         ));
         assert!(failure(&run, 2).contains("unexpected argument"), "{flag}");
     }
-    for flag in [
-        "--sub-category a",
-        "--subcategory a",
-        "--tag web",
-        "--risk 1",
-    ] {
+    for flag in ["--sub-category a", "--risk 1"] {
         let run = world.run(&format!(
             "firewalls objects application-filters update {} {flag}",
             id(1)
@@ -562,7 +641,7 @@ fn a_new_application_needs_what_the_sdk_does_and_no_device_has_any() {
 }
 
 #[test]
-fn help_says_what_is_held_back_and_how_to_read_a_long_list() {
+fn help_says_what_a_file_needs_and_how_to_read_a_long_list() {
     let world = done(World::new(0));
     let help = |words: &str| {
         let run = world.run(&format!("firewalls objects {words} --help"));
@@ -572,7 +651,7 @@ fn help_says_what_is_held_back_and_how_to_read_a_long_list() {
             .collect::<Vec<_>>()
             .join(" ")
     };
-    for (resource, field) in [(APPLICATIONS, "`signature`"), (FILTERS, "`subcategory`")] {
+    for (resource, field) in [(APPLICATIONS, "`default.port`"), (FILTERS, "`tagging`")] {
         for words in [resource.to_owned(), format!("{resource} list")] {
             let help = help(&words);
             for part in [
@@ -586,7 +665,7 @@ fn help_says_what_is_held_back_and_how_to_read_a_long_list() {
         }
         for verb in ["create", "update", "replace", "import"] {
             let help = help(&format!("{resource} {verb}"));
-            for part in ["in the same way", field] {
+            for part in ["Any field that scm does not know is an error", field] {
                 assert!(help.contains(part), "{resource} {verb}, {part}: {help}");
             }
         }

@@ -558,7 +558,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service took a subcategory and tags there on 2026-12-28, in requests of their own and not from these commands. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
 
 The same commands: `scm firewalls objects application-filters`, `scm sase objects application-filters`.
 The folder decides what it touches, not the domain.
@@ -585,7 +585,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service took a subcategory and tags there on 2026-12-28, in requests of their own and not from these commands. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
 
 The same command: `scm firewalls objects application-filters list`, `scm sase objects application-filters list`.
 The folder decides what it touches, not the domain.
@@ -642,6 +642,8 @@ Options:
           Use this registered tenant for this command
       --category <TEXT>
           A category, such as business-systems; can be repeated
+      --subcategory <TEXT>
+          A subcategory, such as erp-crm; can be repeated
       --technology <TEXT>
           A technology, such as browser-based; can be repeated
       --exclude <TEXT>
@@ -670,10 +672,12 @@ Options:
           Only applications that can carry others [possible values: true, false]
       --used-by-malware <BOOLEAN>
           Only applications that malware uses [possible values: true, false]
+      --tag <TEXT>
+          A tag that an application has; can be repeated
   -h, --help
           Print help
 
-scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not know are an error in a file, because the service could ignore them without an error, and the filter would then have more applications in it than you want. A switch such as `--evasive` can only be true. `risk`, a list of numbers from 1 to 5, comes from a file.
+In a file, the subcategories are in `subcategory`, and the tags in `tagging`, such as `tagging: {tag: [web]}`, or `tagging: {no_tag: true}` for applications without one. Any field that scm does not know is an error, because the service could ignore it without an error, and the filter would then have more applications in it than you want. A switch such as `--evasive` can only be true. `risk`, a list of numbers from 1 to 5, comes from a file.
 
 The same command: `scm firewalls objects application-filters create`, `scm sase objects application-filters create`.
 The folder decides what it touches, not the domain.
@@ -708,6 +712,8 @@ Options:
           A category, such as business-systems; can be repeated
       --tenant <NAME>
           Use this registered tenant for this command
+      --subcategory <TEXT>
+          A subcategory, such as erp-crm; can be repeated
       --technology <TEXT>
           A technology, such as browser-based; can be repeated
       --exclude <TEXT>
@@ -736,10 +742,12 @@ Options:
           Only applications that can carry others [possible values: true, false]
       --used-by-malware <BOOLEAN>
           Only applications that malware uses [possible values: true, false]
+      --tag <TEXT>
+          A tag that an application has; can be repeated
   -h, --help
           Print help
 
-scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not know are an error in a file, because the service could ignore them without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
+In a file, the subcategories are in `subcategory`, and the tags in `tagging`, such as `tagging: {tag: [web]}`, or `tagging: {no_tag: true}` for applications without one. Any field that scm does not know is an error, because the service could ignore it without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
 
 The same command: `scm firewalls objects application-filters update`, `scm sase objects application-filters update`.
 The folder decides what it touches, not the domain.
@@ -766,7 +774,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not know are an error in a file, because the service could ignore them without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
+In a file, the subcategories are in `subcategory`, and the tags in `tagging`, such as `tagging: {tag: [web]}`, or `tagging: {no_tag: true}` for applications without one. Any field that scm does not know is an error, because the service could ignore it without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
 
 The same command: `scm firewalls objects application-filters replace`, `scm sase objects application-filters replace`.
 The folder decides what it touches, not the domain.
@@ -843,7 +851,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not know are an error in a file, because the service could ignore them without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
+In a file, the subcategories are in `subcategory`, and the tags in `tagging`, such as `tagging: {tag: [web]}`, or `tagging: {no_tag: true}` for applications without one. Any field that scm does not know is an error, because the service could ignore it without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
 
 The same command: `scm firewalls objects application-filters import`, `scm sase objects application-filters import`.
 The folder decides what it touches, not the domain.
@@ -1111,7 +1119,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. A list there had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service took the ports, the other switches, the timeouts and a signature there on 2026-12-28, in requests of their own and not from these commands. A list there had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
 
 The same commands: `scm firewalls objects applications`, `scm sase objects applications`.
 The folder decides what it touches, not the domain.
@@ -1138,7 +1146,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. A list there had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service took the ports, the other switches, the timeouts and a signature there on 2026-12-28, in requests of their own and not from these commands. A list there had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
 
 The same command: `scm firewalls objects applications list`, `scm sase objects applications list`.
 The folder decides what it touches, not the domain.
@@ -1175,25 +1183,56 @@ Create one application
 Usage: scm firewalls objects applications create [OPTIONS]
 
 Options:
-      --folder <FOLDER>            Act in this folder
-      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>          Act in this snippet
-      --file <PATH>                Read the input from this file, or from standard input with `-`
-      --quiet                      Print only data and errors, not status messages
-      --debug                      Write a redacted debug trace to a private file and print its path
-      --dry-run                    Show what would change without changing anything
-      --name <NAME>                Give the item this name
-      --tenant <NAME>              Use this registered tenant for this command
-      --category <TEXT>            The category, such as business-systems
-      --subcategory <TEXT>         The subcategory, such as erp-crm
-      --technology <TEXT>          The technology, such as client-server
-      --risk <N>                   The risk, from 1 to 5
-      --description <TEXT>         What it is for
-      --prone-to-misuse <BOOLEAN>  Whether it is often misused [possible values: true, false]
-      --used-by-malware <BOOLEAN>  Whether malware uses it [possible values: true, false]
-  -h, --help                       Print help
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --category <TEXT>
+          The category, such as business-systems
+      --subcategory <TEXT>
+          The subcategory, such as erp-crm
+      --technology <TEXT>
+          The technology, such as client-server
+      --risk <N>
+          The risk, from 1 to 5
+      --description <TEXT>
+          What it is for
+      --prone-to-misuse <BOOLEAN>
+          Whether it is often misused [possible values: true, false]
+      --used-by-malware <BOOLEAN>
+          Whether malware uses it [possible values: true, false]
+      --port <TEXT>
+          The ports of one protocol, such as tcp/443, udp/dynamic or tcp/80,8000-8080; can be repeated
+      --evasive <BOOLEAN>
+          Whether it is evasive [possible values: true, false]
+      --excessive-bandwidth-use <BOOLEAN>
+          Whether it uses much bandwidth [possible values: true, false]
+      --transfers-files <BOOLEAN>
+          Whether it can transfer files [possible values: true, false]
+      --has-known-vulnerabilities <BOOLEAN>
+          Whether it has known vulnerabilities [possible values: true, false]
+      --tunnels-other-apps <BOOLEAN>
+          Whether it can carry others [possible values: true, false]
+      --pervasive <BOOLEAN>
+          Whether it is widely used [possible values: true, false]
+  -h, --help
+          Print help
 
-scm sends only the fields that the SDK and the vendor's documents name in the same way: `category`, `subcategory`, `technology`, `risk`, `description`, `prone_to_misuse` and `used_by_malware`. Any other field in a file is an error, such as `ports` or `default` for the ports, `tag`, `timeout`, `parent_app`, `signature` or `evasive`, because the service could ignore it without an error. So a new application has no ports and no signature.
+In a file, the ports are in `default.port`, and the switches have the names of the service, such as `evasive_behavior` for `--evasive`: `--output json` shows them. Only a file has the timeouts, `parent_app`, `signature` and a `default` without ports. Any field that scm does not know is an error, because the service could ignore it without an error.
 
 The same command: `scm firewalls objects applications create`, `scm sase objects applications create`.
 The folder decides what it touches, not the domain.
@@ -1210,24 +1249,54 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --folder <FOLDER>            Act in this folder
-      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>          Act in this snippet
-      --dry-run                    Show what would change without changing anything
-      --quiet                      Print only data and errors, not status messages
-      --debug                      Write a redacted debug trace to a private file and print its path
-      --name <NAME>                Give the item this name
-      --category <TEXT>            The category, such as business-systems
-      --tenant <NAME>              Use this registered tenant for this command
-      --subcategory <TEXT>         The subcategory, such as erp-crm
-      --technology <TEXT>          The technology, such as client-server
-      --risk <N>                   The risk, from 1 to 5
-      --description <TEXT>         What it is for
-      --prone-to-misuse <BOOLEAN>  Whether it is often misused [possible values: true, false]
-      --used-by-malware <BOOLEAN>  Whether malware uses it [possible values: true, false]
-  -h, --help                       Print help
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --dry-run
+          Show what would change without changing anything
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --name <NAME>
+          Give the item this name
+      --category <TEXT>
+          The category, such as business-systems
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --subcategory <TEXT>
+          The subcategory, such as erp-crm
+      --technology <TEXT>
+          The technology, such as client-server
+      --risk <N>
+          The risk, from 1 to 5
+      --description <TEXT>
+          What it is for
+      --prone-to-misuse <BOOLEAN>
+          Whether it is often misused [possible values: true, false]
+      --used-by-malware <BOOLEAN>
+          Whether malware uses it [possible values: true, false]
+      --port <TEXT>
+          The ports of one protocol, such as tcp/443, udp/dynamic or tcp/80,8000-8080; can be repeated
+      --evasive <BOOLEAN>
+          Whether it is evasive [possible values: true, false]
+      --excessive-bandwidth-use <BOOLEAN>
+          Whether it uses much bandwidth [possible values: true, false]
+      --transfers-files <BOOLEAN>
+          Whether it can transfer files [possible values: true, false]
+      --has-known-vulnerabilities <BOOLEAN>
+          Whether it has known vulnerabilities [possible values: true, false]
+      --tunnels-other-apps <BOOLEAN>
+          Whether it can carry others [possible values: true, false]
+      --pervasive <BOOLEAN>
+          Whether it is widely used [possible values: true, false]
+  -h, --help
+          Print help
 
-scm sends only the fields that the SDK and the vendor's documents name in the same way: `category`, `subcategory`, `technology`, `risk`, `description`, `prone_to_misuse` and `used_by_malware`. Any other field in a file is an error, such as `ports` or `default` for the ports, `tag`, `timeout`, `parent_app`, `signature` or `evasive`, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
+In a file, the ports are in `default.port`, and the switches have the names of the service, such as `evasive_behavior` for `--evasive`: `--output json` shows them. Only a file has the timeouts, `parent_app`, `signature` and a `default` without ports. Any field that scm does not know is an error, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
 
 The same command: `scm firewalls objects applications update`, `scm sase objects applications update`.
 The folder decides what it touches, not the domain.
@@ -1254,7 +1323,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm sends only the fields that the SDK and the vendor's documents name in the same way: `category`, `subcategory`, `technology`, `risk`, `description`, `prone_to_misuse` and `used_by_malware`. Any other field in a file is an error, such as `ports` or `default` for the ports, `tag`, `timeout`, `parent_app`, `signature` or `evasive`, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
+In a file, the ports are in `default.port`, and the switches have the names of the service, such as `evasive_behavior` for `--evasive`: `--output json` shows them. Only a file has the timeouts, `parent_app`, `signature` and a `default` without ports. Any field that scm does not know is an error, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
 
 The same command: `scm firewalls objects applications replace`, `scm sase objects applications replace`.
 The folder decides what it touches, not the domain.
@@ -1331,7 +1400,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-scm sends only the fields that the SDK and the vendor's documents name in the same way: `category`, `subcategory`, `technology`, `risk`, `description`, `prone_to_misuse` and `used_by_malware`. Any other field in a file is an error, such as `ports` or `default` for the ports, `tag`, `timeout`, `parent_app`, `signature` or `evasive`, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
+In a file, the ports are in `default.port`, and the switches have the names of the service, such as `evasive_behavior` for `--evasive`: `--output json` shows them. Only a file has the timeouts, `parent_app`, `signature` and a `default` without ports. Any field that scm does not know is an error, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
 
 The same command: `scm firewalls objects applications import`, `scm sase objects applications import`.
 The folder decides what it touches, not the domain.
@@ -1826,10 +1895,14 @@ HIP objects for HIP profiles
 Usage: scm firewalls objects hip-objects [OPTIONS] <COMMAND>
 
 Commands:
-  list    List HIP objects for HIP profiles [alias: ls]
-  get     Show one HIP object
-  create  Create one HIP object
-  delete  Delete one HIP object [alias: rm]
+  list     List HIP objects for HIP profiles [alias: ls]
+  get      Show one HIP object
+  create   Create one HIP object
+  update   Change the given fields of one HIP object
+  replace  Replace one HIP object with a whole new definition
+  delete   Delete one HIP object [alias: rm]
+  export   Write HIP objects for HIP profiles to a file; all of them unless one is named
+  import   Create and update HIP objects for HIP profiles from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1838,7 +1911,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the data. On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
+On 2026-12-26, `list`, `get`, `create` and `delete` worked with one real tenant in a snippet. The request of a change worked there on 2026-12-28, but not yet from `update`, `replace` or `import`.
 
 The same commands: `scm firewalls objects hip-objects`, `scm sase objects hip-objects`.
 The folder decides what it touches, not the domain.
@@ -1866,7 +1939,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the data. On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
+On 2026-12-26, `list`, `get`, `create` and `delete` worked with one real tenant in a snippet. The request of a change worked there on 2026-12-28, but not yet from `update`, `replace` or `import`.
 
 The same command: `scm firewalls objects hip-objects list`, `scm sase objects hip-objects list`.
 The folder decides what it touches, not the domain.
@@ -1915,9 +1988,68 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-The criteria are only in the file. There is no command yet that changes a HIP object: save it with `get --output json`, edit the file and check it with `create --file <file> --dry-run`. Only if that works, delete the HIP object and create it again: `create` refuses some criteria that `get` shows.
+The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with one of them cannot be changed either.
 
 The same command: `scm firewalls objects hip-objects create`, `scm sase objects hip-objects create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects update`, `scm sase objects hip-objects update`
+
+```text
+Change the given fields of one HIP object
+
+Usage: scm firewalls objects hip-objects update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The criteria come from a file: use `replace` or `import`.
+
+The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with one of them cannot be changed either.
+
+The same command: `scm firewalls objects hip-objects update`, `scm sase objects hip-objects update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects replace`, `scm sase objects hip-objects replace`
+
+```text
+Replace one HIP object with a whole new definition
+
+Usage: scm firewalls objects hip-objects replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with one of them cannot be changed either.
+
+The same command: `scm firewalls objects hip-objects replace`, `scm sase objects hip-objects replace`.
 The folder decides what it touches, not the domain.
 ```
 
@@ -1946,6 +2078,60 @@ Options:
 scm does not check which HIP profiles still name it. The question and `--dry-run` warn of a HIP object that `create` would refuse, so that scm cannot make it again. `--force` leaves out the warning.
 
 The same command: `scm firewalls objects hip-objects delete`, `scm sase objects hip-objects delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects export`, `scm sase objects hip-objects export`
+
+```text
+Write HIP objects for HIP profiles to a file; all of them unless one is named
+
+Usage: scm firewalls objects hip-objects export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects hip-objects export`, `scm sase objects hip-objects export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects import`, `scm sase objects hip-objects import`
+
+```text
+Create and update HIP objects for HIP profiles from a file
+
+Usage: scm firewalls objects hip-objects import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with one of them cannot be changed either.
+
+The same command: `scm firewalls objects hip-objects import`, `scm sase objects hip-objects import`.
 The folder decides what it touches, not the domain.
 ```
 

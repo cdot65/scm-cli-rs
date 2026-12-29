@@ -3,23 +3,37 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, spell_all};
-use crate::shared::calls::{NOT_LIVE, reading_calls, tried, with_cause};
+use crate::shared::calls::{changing_calls, reading_calls, with_cause};
 use crate::tenant::Service;
 
-/// Decision C8 of the PRD: check L7 has to show first how the service takes a change.
-const HELD_BACK: &str = concat!(
-    "The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request \
-     or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the \
-     service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the \
-     data. ",
-    tried!()
-);
+const TRIED: &str = "On 2026-12-26, `list`, `get`, `create` and `delete` worked with one real tenant in a snippet. The \
+                     request of a change worked there on 2026-12-28, but not yet from `update`, `replace` or `import`.";
 
-/// What the SDK insists on (scm-sdk-rs 0.13.0), and the vendor's specification does not.
+/// What the SDK insists on (scm-sdk-rs 0.13.1), and the service does not. It takes the two forms only as objects.
 const CAUSE: &str = "known causes are a HIP object without an ID, such as one of the vendor's, one with `severity` or \
-                     `has_malware` in the form of the vendor's documents, a category without `criteria`, a \
-                     certificate attribute without a `value`, and an encrypted location without an \
-                     `encryption_state`, which scm cannot read here yet";
+                     `has_malware`, a category without `criteria`, a certificate attribute without a `value`, and an \
+                     encrypted location without an `encryption_state`, which scm cannot read here yet";
+
+/// For each command that takes a file.
+const FROM_FILE: &str = "The criteria are only in the file, and a category that scm does not know is an error. `severity` \
+                         of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with \
+                         one of them cannot be changed either.";
+
+/// The fields beside those of every item.
+const FIELDS: [&str; 12] = [
+    "description",
+    "host_info",
+    "network_info",
+    "patch_management",
+    "data_loss_prevention",
+    "firewall",
+    "anti_malware",
+    "disk_backup",
+    "disk_encryption",
+    "mobile_device",
+    "certificate",
+    "custom_checks",
+];
 
 pub(super) fn hip_objects() -> Resource<HipObjectClient> {
     let category = |name| Field::only_in_file(name).only_if_there();
@@ -53,34 +67,63 @@ pub(super) fn hip_objects() -> Resource<HipObjectClient> {
     .untyped("/anti_malware")
     .untyped("/disk_backup")
     .create_needs_file()
-    .prepare(refuse_what_cannot_be_sent)
-    .help_note(HELD_BACK)
-    .create_note(
-        "The criteria are only in the file. There is no command yet that changes a HIP object: save it with `get \
-         --output json`, edit the file and check it with `create --file <file> --dry-run`. Only if that works, delete \
-         the HIP object and create it again: `create` refuses some criteria that `get` shows.",
-    )
+    .settle(|before, after, _| {
+        refuse_loss(before, after)?;
+        refuse_unknown(before, after)
+    })
+    .prepare(|body, _| refuse_what_cannot_be_sent(body))
+    .help_note(TRIED)
+    .create_note(FROM_FILE)
+    .update_note("The criteria come from a file: use `replace` or `import`.")
+    .change_help(FROM_FILE)
     .delete_help(
         "scm does not check which HIP profiles still name it. The question and `--dry-run` warn of a HIP object that \
          `create` would refuse, so that scm cannot make it again. `--force` leaves out the warning.",
     );
-    reading_calls!(resource, ContainerKind::ALL, cause: CAUSE)
-        .get_checked(async |client, id| {
-            let read = client.get(&id, None).await;
-            read.map_err(|error| with_cause(error.into(), CAUSE))
-        })
-        .create(async |client, body| client.create(&body, None).await)
-        .delete(async |client, found| client.delete(&found.id, None).await)
-        .delete_warning(async |_, mut found| {
-            let refused = refuse_what_cannot_be_sent(&mut found.item, None).is_err();
-            Ok(refused.then(|| "which scm cannot make again from what `get` shows".into()))
-        })
-        .done_note(NOT_LIVE)
+    let resource = reading_calls!(resource, ContainerKind::ALL, cause: CAUSE);
+    changing_calls!(resource.get_checked(async |client, id| {
+        let read = client.get(&id, None).await;
+        read.map_err(|error| with_cause(error.into(), CAUSE))
+    }))
+    .delete_warning(async |_, found| {
+        let item = &found.item;
+        let refused = refuse_unknown(&Value::Null, item).and(refuse_what_cannot_be_sent(item));
+        Ok(refused
+            .is_err()
+            .then(|| "which scm cannot make again from what `get` shows".into()))
+    })
 }
 
-/// Refuses what the SDK refuses too without saying why, and what it takes only in a form that the vendor's
-/// specification does not have: the service could ignore that, and the HIP object would then fit more devices.
-fn refuse_what_cannot_be_sent(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
+/// Refuses a change of an item with something that `scm` cannot send back, also one that would only take it out.
+fn refuse_loss(before: &Value, after: &Value) -> Result<(), Error> {
+    match refuse_what_cannot_be_sent(before) {
+        Err(why) if before != after => Err(Error::Operational(format!(
+            "scm cannot send this HIP object back as it is, so a change could lose something: {why}"
+        ))),
+        _ => Ok(()),
+    }
+}
+
+/// Refuses a field that neither `scm` nor the item of the service has, most likely a misspelled category. The service
+/// could ignore it without an error, and the HIP object would then fit more devices.
+fn refuse_unknown(before: &Value, after: &Value) -> Result<(), Error> {
+    let is_known = |name: &str| {
+        ["id", "name", "folder", "snippet", "device"].contains(&name)
+            || FIELDS.contains(&name)
+            || !before[name].is_null()
+    };
+    let fields = after.as_object().into_iter().flatten();
+    let mut unknown = fields.filter(|(name, value)| !value.is_null() && !is_known(name));
+    match unknown.next() {
+        Some((name, _)) => Err(Error::Operational(format!(
+            "scm does not know the field `{name}` of a HIP object, and the service could ignore it without an error"
+        ))),
+        None => Ok(()),
+    }
+}
+
+/// Refuses what the SDK refuses too without saying why, and what it takes only in a form that the service refuses.
+fn refuse_what_cannot_be_sent(body: &Value) -> Result<(), Error> {
     let refuse = |why| Err(Error::Operational(why));
     for category in [
         "host_info",
@@ -121,7 +164,7 @@ fn refuse_what_cannot_be_sent(body: &mut Value, _: Option<&Value>) -> Result<(),
         let value = body.pointer(&format!("/{}", at.replace('.', "/")));
         if value.is_some_and(|value| !value.is_null()) {
             return refuse(format!(
-                "`{at}` cannot be sent yet, because the vendor's documents and the SDK have different forms of it"
+                "`{at}` cannot be sent yet, because the SDK has another form of it than the service takes"
             ));
         }
     }

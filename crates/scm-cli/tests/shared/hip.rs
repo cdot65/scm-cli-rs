@@ -1,5 +1,5 @@
-//! `objects hip-objects` and `hip-profiles`. Nobody has seen a real one, so the items come from the vendor's
-//! specification, and the SDK has other types for some of their fields.
+//! `objects hip-objects` and `hip-profiles`. The items come from the vendor's specification, which a real tenant
+//! followed (2026-12-28), and the SDK has other types for some of their fields.
 
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
@@ -13,6 +13,15 @@ const MATCH: &str = r#""is-encrypted" and not ("is-jailbroken" or "no-firewall")
 
 fn one(path: &str) -> Expect {
     Expect::get(format!("{path}/{}", id(1)))
+}
+
+/// The SDK names the folder in the address, and the service takes that. The item stays where it is.
+fn put_object(item: &Value) -> Expect {
+    let mut body = sent(item);
+    body.as_object_mut().map(|fields| fields.remove("folder"));
+    Expect::put(format!("{OBJECTS}/{}", id(1)))
+        .query("folder", "Texas")
+        .json(body)
 }
 
 fn put(item: &Value) -> Expect {
@@ -69,7 +78,6 @@ fn object() -> Value {
             "certificate_profile": "staff",
             "certificate_attributes": [{"name": "subject", "value": "staff"}],
         }},
-        "not_known_to_scm": {"deep": [1]},
     })
 }
 
@@ -122,18 +130,83 @@ fn both_domains_show_create_and_delete_a_hip_object() {
     world.done();
 }
 
-/// The way to change one for now, so what `get` shows has to be a file for `create`.
 #[test]
-fn what_get_shows_makes_the_hip_object_again() {
-    let world = done(World::new(2));
-    let there = object();
-    world.expect(one(OBJECTS), there.clone());
+fn both_domains_change_export_and_import_a_hip_object() {
+    let world = done(World::new(2 * 5));
+    let mut there = object();
+    // From the service, so it goes back.
+    there["not_known_to_scm"] = json!({"deep": [1]});
+    let mut other = there.clone();
+    other["description"] = "All laptops".into();
+    let mut less = there.clone();
+    for field in ["description", "anti_malware", "not_known_to_scm"] {
+        less.as_object_mut().unwrap().remove(field);
+    }
+    let all = || page(0, std::slice::from_ref(&there), 1);
+    for domain in DOMAINS {
+        let objects = format!("{domain} objects hip-objects");
+        world.expect(named(OBJECTS, "is-encrypted"), there.clone());
+        world.expect(one(OBJECTS), there.clone());
+        world.expect(put_object(&other), other.clone());
+        let update = ["update", "is-encrypted", "--folder", "Texas"];
+        let mut words = vec![domain, "objects", "hip-objects"];
+        words.extend(update);
+        words.extend(["--description", "All laptops", "--output", "json"]);
+        let updated = world.run_words(&words);
+        assert_eq!(data(&updated), other, "{domain}");
+        assert!(updated.stderr_text().ends_with(NOT_LIVE), "{domain}");
+
+        world.expect(one(OBJECTS), there.clone());
+        world.expect(put_object(&less), less.clone());
+        let replace = format!("{objects} replace {} --file - --output json", id(1));
+        assert_eq!(data(&world.run_with(&replace, &less.to_string())), less);
+
+        world.expect(texas(OBJECTS, "200", "0"), all());
+        let export = world.run(&format!("{objects} export --folder Texas"));
+        assert_eq!(export.code(), Some(0), "{}", export.stderr_text());
+        let import = format!("{objects} import --file - --output json");
+        world.expect(texas(OBJECTS, "200", "0"), all());
+        let report = data(&world.run_with(&import, &export.stdout_text()));
+        assert_eq!(report[0]["result"], "unchanged", "{report}");
+
+        world.expect(texas(OBJECTS, "200", "0"), all());
+        world.expect(one(OBJECTS), there.clone());
+        world.expect(put_object(&other), other.clone());
+        let report = data(&world.run_with(&import, &json!([other]).to_string()));
+        assert_eq!(report[0]["result"], "updated", "{report}");
+    }
+    world.done();
+}
+
+/// The service refuses these forms, so an answer with one is most unlikely, but the SDK could read it.
+#[test]
+fn a_change_never_takes_out_what_scm_cannot_send_back() {
+    let world = done(World::new(4));
+    let mut there = object();
+    there["patch_management"]["criteria"]["missing_patches"]["severity"] = json!(3);
+    let mut without = object();
+    without["description"] = "Other".into();
     let objects = "firewalls objects hip-objects";
-    let get = world.run(&format!("{objects} get {} --output json", id(1)));
-    world.expect(Expect::post(OBJECTS).json(sent(&there)), there.clone());
-    let create = format!("{objects} create --file - --output json");
-    let created = world.run_with(&create, &get.stdout_text());
-    assert_eq!(data(&created), there);
+    let says = "`patch_management.criteria.missing_patches.severity` cannot be sent";
+    for (words, file) in [
+        (format!("update {} --description Other", id(1)), ""),
+        (format!("replace {} --file -", id(1)), &*without.to_string()),
+    ] {
+        world.expect(one(OBJECTS), there.clone());
+        let error = failure(&world.run_with(&format!("{objects} {words}"), file), 1);
+        assert!(error.contains(says), "{words}: {error}");
+        assert!(error.contains("could lose something"), "{words}: {error}");
+    }
+    let import = format!("{objects} import --file - --output json");
+    for (file, code, part) in [(&there, 0, "unchanged"), (&without, 1, says)] {
+        world.expect(
+            texas(OBJECTS, "200", "0"),
+            page(0, std::slice::from_ref(&there), 1),
+        );
+        let run = world.run_with(&import, &json!([file]).to_string());
+        assert_eq!(run.code(), Some(code), "{}", run.stderr_text());
+        assert!(run.stdout_text().contains(part), "{}", run.stdout_text());
+    }
     world.done();
 }
 
@@ -172,38 +245,45 @@ fn the_deletion_of_a_hip_object_that_create_refuses_warns() {
     world.done();
 }
 
-/// The site says to look for a typo with `--output json`.
+/// The service could ignore it, and a `replace` would then lose the category.
 #[test]
-fn only_json_shows_a_misspelled_category() {
-    let world = done(World::new(0));
-    let file = r#"{"name": "x", "folder": "Texas", "patch_managment": {"criteria": {}}}"#;
-    let create = "firewalls objects hip-objects create --file - --dry-run --output";
-    for (output, shown) in [("json", true), ("pretty", false)] {
-        let run = world.run_with(&format!("{create} {output}"), file);
-        assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
-        let text = run.stdout_text();
-        assert_eq!(text.contains("patch_managment"), shown, "{output}: {text}");
+fn a_misspelled_category_is_an_error() {
+    let world = done(World::new(1));
+    let mut file = object();
+    let category = file.as_object_mut().unwrap().remove("patch_management");
+    file["patch_managment"] = category.unwrap();
+    let objects = "firewalls objects hip-objects";
+    world.expect(one(OBJECTS), object());
+    for words in [
+        "create --file - --dry-run".to_owned(),
+        format!("replace {} --file -", id(1)),
+    ] {
+        let run = world.run_with(&format!("{objects} {words}"), &file.to_string());
+        let error = failure(&run, 1);
+        assert!(
+            error.contains("does not know the field `patch_managment`"),
+            "{words}: {error}"
+        );
     }
     world.done();
 }
 
 #[test]
-fn what_would_change_a_hip_object_is_held_back_and_help_says_why() {
+fn help_of_hip_objects_says_what_needs_a_file_and_what_cannot_be_sent() {
     let world = done(World::new(0));
     let objects = "firewalls objects hip-objects";
-    for verb in ["update", "replace", "export", "import"] {
-        failure(&world.run(&format!("{objects} {verb} --folder Texas")), 2);
-    }
     for (verb, says) in [
         (
             "",
-            "`update`, `replace`, `export` and `import` are held back",
+            "`list`, `get`, `create` and `delete` worked with one real tenant",
         ),
-        (" list", "in the address of the request or in its body"),
+        (" list", "not yet from `update`, `replace` or `import`"),
+        (" create", "`severity` of missing patches and `has_malware`"),
         (
-            " create",
-            "check it with `create --file <file> --dry-run`. Only if that works, delete",
+            " replace",
+            "`severity` of missing patches and `has_malware`",
         ),
+        (" update", "The criteria come from a file"),
         (" delete", "`--force` leaves out the warning"),
         (" delete", "does not check which HIP profiles still name it"),
     ] {
@@ -219,7 +299,7 @@ fn what_would_change_a_hip_object_is_held_back_and_help_says_why() {
     world.done();
 }
 
-/// The SDK could not send some of these, and others only in a form that the vendor's documents do not have.
+/// The SDK could not send some of these, and others only in a form that the service refuses.
 #[test]
 fn a_criterion_in_a_disputed_form_is_refused_before_anything_is_sent() {
     let world = done(World::new(0));
@@ -419,12 +499,10 @@ fn a_hip_profile_needs_a_match_and_help_shows_how_to_quote_it() {
             assert!(help.contains(says), "{verb}: {help}");
         }
     }
-    for resource in ["hip-objects", "hip-profiles"] {
-        for verb in ["", " list"] {
-            let help = world.run(&format!("sase objects {resource}{verb} --help"));
-            let help = help.stdout_text().replace('\n', " ");
-            assert!(help.contains(TRIED), "{resource}{verb}: {help}");
-        }
+    for verb in ["", " list"] {
+        let help = world.run(&format!("sase objects hip-profiles{verb} --help"));
+        let help = help.stdout_text().replace('\n', " ");
+        assert!(help.contains(TRIED), "{verb}: {help}");
     }
     world.done();
 }

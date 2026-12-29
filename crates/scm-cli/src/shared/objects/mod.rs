@@ -2,7 +2,6 @@
 
 mod address_groups;
 mod addresses;
-mod agreed;
 mod application_filters;
 mod application_groups;
 mod applications;
@@ -15,6 +14,7 @@ mod log_forwarding_profiles;
 mod quarantined_devices;
 mod regions;
 mod schedules;
+mod sent;
 mod service_groups;
 mod services;
 mod syslog_profiles;

@@ -14,12 +14,12 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | `scm doctor` | Check that this machine can use the selected tenant | 1 |
 | `scm workflows` | Tasks of several steps | 4 |
 | `scm airs` | Prisma AIRS | 358 |
-| `scm sase` | Prisma Access | 592 |
-| `scm firewalls` | Firewalls. Short: `ngfw` | 545 |
+| `scm sase` | Prisma Access | 596 |
+| `scm firewalls` | Firewalls. Short: `ngfw` | 549 |
 | `scm dlp` | Enterprise DLP | 57 |
 | `scm browser` | Prisma Access Browser. Short: `seb` | 122 |
 
-These are 1730 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1352 are different
+These are 1738 commands. 382 of them are the same in `scm firewalls` and `scm sase`, so 1356 are different
 ones.
 
 "Supported" means that the command works against a server in the tests. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
@@ -67,7 +67,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 | `scm firewalls objects applications` | Applications for rules | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls objects dynamic-user-groups` | Dynamic user groups for rules | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls objects external-dynamic-lists` | External dynamic lists for rules. Short: `edl` | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
-| `scm firewalls objects hip-objects` | HIP objects for HIP profiles | `list`, `get`, `create`, `delete` |
+| `scm firewalls objects hip-objects` | HIP objects for HIP profiles | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls objects hip-profiles` | HIP profiles for rules | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls objects http-profiles` | HTTP profiles for sending logs | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `scm firewalls objects log-forwarding-profiles` | Log forwarding profiles for rules | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |

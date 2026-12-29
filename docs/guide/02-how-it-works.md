@@ -327,9 +327,9 @@ A command is `scm <domain> <area> <resource> <verb>`, such as `scm firewalls obj
 | `dlp` | Enterprise DLP | Works |
 | `browser` | Prisma Access Browser | Works |
 
-There are 1730 commands to type that work, counted by walking through `--help` on 2026-12-28: 592 under `sase`, 545
-under `firewalls`, 358 under `airs`, 40 under `iam`, 57 under `dlp`, 122 under `browser`, 2 each under `incidents` and `subscription`, and 12 others. `sase` and `firewalls` have 378 of them in common, so
-1352 are different ones.
+There are 1738 commands to type that work, counted by walking through `--help` on 2026-12-28: 596 under `sase`, 549
+under `firewalls`, 358 under `airs`, 40 under `iam`, 57 under `dlp`, 122 under `browser`, 2 each under `incidents` and `subscription`, and 12 others. `sase` and `firewalls` have 382 of them in common, so
+1356 are different ones.
 
 **Why these domains.** A product domain is something that a customer can buy by itself. People who work only with
 firewalls should find everything in `firewalls`. But firewalls and Prisma Access share much of their configuration:

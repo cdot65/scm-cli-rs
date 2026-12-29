@@ -4,14 +4,14 @@
 # A test compares every line with the command tree and with the page.
 setup folders | create update | --device-only --model --serial-number --snippet --type
 objects application-filters | backup create delete get list load update | --device
-objects application-filters | create update | --risk --sub-category --tag
+objects application-filters | create update | --risk --sub-category=--subcategory
 objects applications | backup create delete get list load update | --device
-objects applications | create update | --evasive --excessive-bandwidth-use --has-known-vulnerabilities --no-certifications --pervasive --port --tag --transfers-files --tunnels-other-apps
+objects applications | create update | --no-certifications --tag
 objects external-dynamic-lists | create update | --at --auth-password-file --auth-password-stdin --auth-username --certificate-profile --day-of-month --day-of-week --description --exception --expand-domain --recurring --type --url | have no flags for their fields any more
 objects external-dynamic-lists | create update | --auth-password
 objects external-dynamic-lists | create | --name | have no flags for their fields any more
-objects hip-objects | create | --certificate --custom-checks --mobile-device --name --network-info --patch-management | so its flags such as
-objects hip-objects | create | --description --disk-encryption --host-info
+objects hip-objects | create | --name --description | `create` takes only a file
+objects hip-objects | create update | --certificate --custom-checks --disk-encryption --host-info --mobile-device --network-info --patch-management
 objects http-profiles | create update | --description --format-spec --server --server-password-file --server-password-stdin | have no flags for their fields any more
 objects http-profiles | create | --name | have no flags for their fields any more
 objects http-profiles | create update | --server-password

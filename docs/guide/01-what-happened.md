@@ -120,8 +120,8 @@ newer: they count `incidents`, `subscription`, `dlp` and `browser` too, which ca
 | Crates (Rust packages) in the workspace | 6 | `crates/` |
 | Rust files and lines | 560 and 205,225 | All `.rs` files in git, with tests, comments and empty lines |
 | Tests declared | 3,494 | Lines with `#[test]`. Not a count of tests that ran |
-| Commands that work | 1,730 | Leaves of the tree by `--help`, without short names and placeholders |
-| Different commands | 1,352 | The same, with the 378 shared ones counted once |
+| Commands that work | 1,738 | Leaves of the tree by `--help`, without short names and placeholders |
+| Different commands | 1,356 | The same, with the 382 shared ones counted once |
 | Placeholders | 0 | Every domain has commands |
 | Old commands that get an answer | 1,239 | [524 of AIRS and the browser](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
 | Pages of the docs site | 50 | 19 of them are the command reference, which a program writes |
@@ -149,8 +149,8 @@ answers it.
 
 | Domain | Commands | The largest areas |
 |---|---|---|
-| `sase` | 592 | `objects` 135, `security` 100, `mobile-agent` 83, `ztna` 68, `network` 57 |
-| `firewalls` | 545 | `network` 211, `objects` 135, `security` 100, `identity` 48, `setup` 36 |
+| `sase` | 596 | `objects` 139, `security` 100, `mobile-agent` 83, `ztna` 68, `network` 57 |
+| `firewalls` | 549 | `network` 211, `objects` 139, `security` 100, `identity` 48, `setup` 36 |
 | `airs` | 358 | `gateway` 175, `redteam` 69, `supplychain` 59, `runtime` 48 |
 | `browser` | 122 | `policy` 48 |
 | `dlp` | 57 | |
@@ -161,7 +161,7 @@ answers it.
 | `subscription` | 2 | |
 | `doctor` | 1 | |
 
-378 commands are the same in `sase` and `firewalls`. 214 are only in `sase` and 167 only in `firewalls`.
+382 commands are the same in `sase` and `firewalls`. 214 are only in `sase` and 167 only in `firewalls`.
 
 ### What the program says today
 

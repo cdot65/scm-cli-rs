@@ -306,7 +306,6 @@ const DISPUTED: &[&str] = &[
     "network interface-management-profiles",
     "network logical-routers",
     "network route-prefix-lists",
-    "objects hip-objects",
     "setup devices",
     "ztna subnets",
 ];
@@ -1060,11 +1059,6 @@ mod tests {
             "objects auto-tag-actions",
             "",
             "the vendor documents other calls for them than the SDK has",
-        ),
-        (
-            "objects hip-objects",
-            "update backup load",
-            "nobody has seen how the service takes a change of one",
         ),
         ("network dns-proxies", "create update backup load", DISAGREE),
         (

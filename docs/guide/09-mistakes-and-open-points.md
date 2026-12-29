@@ -101,8 +101,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 | `objects auto-tag-actions` | All of it | The right calls in the SDK (scm-sdk-rs #34), then a live check (#235) |
 | `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists`, `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | `create`, `update`, `replace`, `export`, `import`. There is `list`, `get` and `delete` | Somebody who has a real item (scm-sdk-rs #35) |
 | `firewalls setup devices` | `update`. There is `list` and `get` | A look at the field names of a real device (#220, scm-sdk-rs #40) |
-| `objects hip-objects` | `update`, `replace`, `export`, `import` | Somebody who sees how the service takes a change (#234, scm-sdk-rs #36) |
-| `objects applications`, `application-filters` | Only the fields on which both sides disagree. `scm` refuses them | The same |
+| `objects hip-objects` | Only `severity` of missing patches, `has_malware` of a mobile device, and an encrypted location without a state. `scm` can neither send nor read them | The right types in the SDK (scm-sdk-rs #36) |
 | `sase ztna subnets` | `create` and `update` | A tenant with ZTNA Connector (#273, scm-sdk-rs #41) |
 
 The program tells you:
@@ -167,7 +166,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #341 | `browser`: a real device, a user request, cloud storage and an IdP application sync | Needs somebody who signs in with Prisma Browser |
 | #270 | The rest of the live checks of shared configuration and Prisma Access: traffic, mobile users, settings of the whole tenant | Needs a tenant where that harms nobody |
 | #220 | Live checks of `setup`, `jobs` and `commit`: the fields of a real device, `Remote Networks`, `--admin all`, several firewalls | The fields of a device only need a read |
-| #234 | Fields of applications and their filters, changes of HIP objects | A test snippet is enough |
+| #234 | The fields of applications and their filters, and changes of HIP objects, were tried with raw requests (2026-12-28), but not yet with `scm` | A test snippet is enough |
 | #235 | Automatic tag actions | Waits for the SDK |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
