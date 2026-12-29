@@ -4,7 +4,7 @@ Status: accepted (2026-12-21). All four steps of the [release plan](#9-release-p
 
 ## 1. What it is
 
-`scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser, Enterprise DLP and the platform services they share. It is built from scratch on [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs), with no code or history from prisma-airs-cli ([ADR 0004](adr/0004-clean-room-rebuild.md)).
+`scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser, Enterprise DLP and the platform services they share. It is built from scratch on [scm-sdk-rs](https://github.com/cdot65/scm-sdk-rs), with no code or history from prisma-airs-cli ([ADR 0004](adr/0004-clean-room-rebuild.md)).
 
 - prisma-airs-cli keeps shipping. After scm-cli 1.0 it is maintained for a couple of major releases while people move.
 - The Python `pan-scm-cli` is retired when scm-cli 1.0 ships. Its Best Practice Assessment commands are not carried over.
@@ -2049,12 +2049,14 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 
 | What | Name |
 |---|---|
-| Repository | `cdot.io/scm-cli-rs`, private. With the first public release it is mirrored to `cdot65/scm-cli-rs` with its docs site |
+| Repository | `cdot.io/scm-cli-rs` in Forgejo, private, with the issues and pull requests |
+| Public repository | [`cdot65/scm-cli-rs`](https://github.com/cdot65/scm-cli-rs) on GitHub, a mirror of it with the whole history of git. Nobody works there, and the issues of Forgejo are not in it |
+| Docs site | <https://cdot65.github.io/scm-cli-rs/>, which GitHub builds from `main` of the mirror |
 | Tag of a release | `v<version>`, such as `v0.1.0` |
 | Archives of a release | `scm-cli-<version>-<target>.tar.gz`, and `SHA256SUMS` beside them |
 | Crates | `scm-cli`; any published library crates are named `scm-cli-*` |
-| npm | `@cdot65/scm-cli`, with the first public release |
-| Homebrew | tap `cdot65/scm-cli`, formula `scm-cli`, with the first public release |
+| npm | `@cdot65/scm-cli`, planned |
+| Homebrew | tap `cdot65/scm-cli`, formula `scm-cli`, planned |
 | Agent skill | `scm-cli` |
 | Installed commands | `scm` only, until prisma-airs-cli is retired; then `airs` as well |
 | SDK | `scm-sdk`, pinned to an exact version |
@@ -2077,9 +2079,9 @@ A release is built for size and has no symbols, because `scm` waits for the netw
 
 ## 9. Release plan
 
-**The first preview is 0.1.0, and it is private:** archives on a release in Forgejo, for a few people with an account there. It has every domain, also the commands that nobody has tried with a real tenant. The README and the changelog list those.
+**The first preview is 0.1.0.** It began as archives on a release in Forgejo, for a few people with an account there. It has every domain, also the commands that nobody has tried with a real tenant. The README and the changelog list those.
 
-**The first public release** comes later, and brings the mirror on GitHub with the docs site, npm and Homebrew. Whether the history of git is published with it is not decided.
+**The mirror on GitHub** makes the repository, the docs site and the archives public (section 8). Each release is made on Forgejo first, and then the same files, compared by `SHA256SUMS`, are put on GitHub. npm and Homebrew are planned, and when they come is not decided.
 
 The domains were built in this order:
 

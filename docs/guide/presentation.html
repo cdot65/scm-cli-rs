@@ -409,7 +409,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
         <li><a href="#before-merge">Test that change</a> and bring it to a merge</li>
       </ul>
       <p>Is a word new to you, such as tenant, snippet or push? <a href="#words">Here they are explained.</a> And at the end there are <a href="#case-1">six cases to try</a>.</p>
-      <p class="more">Written on 2026-12-27 for version 0.1.0, from the ten pages in <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
+      <p class="more">Written on 2026-12-27 for version 0.1.0, from the ten pages in <a href="https://github.com/cdot65/scm-cli-rs/tree/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
     </div>
     <div>
       <h3>How to use it</h3>
@@ -438,8 +438,8 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
     <div class="scroll"><table>
       <thead><tr><th>What</th><th>What for</th><th>Try it</th></tr></thead>
       <tbody>
-        <tr><th>The repository <a href="https://git.cdot.io/cdot.io/scm-cli-rs">scm-cli-rs</a></th><td>The sources and all documents</td><td><a href="#setup"><code>git clone</code></a></td></tr>
-        <tr><th>An archive from the <a href="https://git.cdot.io/cdot.io/scm-cli-rs/releases">releases page</a></th><td>The program. Or <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
+        <tr><th>The repository <a href="https://github.com/cdot65/scm-cli-rs">scm-cli-rs</a></th><td>The sources and all documents</td><td><a href="#setup"><code>git clone</code></a></td></tr>
+        <tr><th>An archive from the <a href="https://github.com/cdot65/scm-cli-rs/releases">releases page</a></th><td>The program. Or <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
         <tr><th>The TSG ID of a tenant</th><td>Says which tenant. One tenant is one tenant service group (TSG)</td><td>Needed for <code>tenant add</code></td></tr>
         <tr><th>A client ID and a client secret</th><td>The two halves of the service account. It can do nothing before an access policy gives it a role</td><td><code>scm doctor</code></td></tr>
         <tr><th>The web interface of the tenant</th><td>Look at the changes before a push. scm cannot show them</td><td>You see the folders</td></tr>
@@ -508,7 +508,7 @@ Status: ok</i></pre></div></li>
       </dl></div>
     </div>
     <p class="lead"><strong>firewalls and sase share 382 commands</strong>: objects, security, identity, jobs, commit, and parts of setup and network. The folder decides what they touch, not the domain. <code>scm sase commit --folder Texas</code> also pushes to the firewalls below Texas.</p>
-    <p class="more"><a href="#commands">All that works</a>: 1356 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
+    <p class="more"><a href="#commands">All that works</a>: 1356 different commands. Why it is cut like this: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
   </div>
 </section>
 
@@ -547,7 +547,7 @@ Status: ok</i></pre></div></li>
       <li><p><strong>It writes the data to standard output</strong>, and messages and errors to standard error. The exit code is 0.</p></li>
     </ol>
     <div class="dots"></div>
-    <p class="more">A change takes the same way, but it is sent only once: <a href="#answer-lost">if the answer is lost</a>. Every way to stop early: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#where-it-can-stop-early">page 2</a></p>
+    <p class="more">A change takes the same way, but it is sent only once: <a href="#answer-lost">if the answer is lost</a>. Every way to stop early: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/02-how-it-works.md#where-it-can-stop-early">page 2</a></p>
   </div>
 </section>
 
@@ -567,7 +567,7 @@ Status: ok</i></pre></div></li>
       </tbody>
     </table></div>
     <p>scm follows no redirect, so no host can pass a credential on to another one. The scanner never sees the client secret, and scans work while the sign-in is down.</p>
-    <p class="more">All endpoints, and the few exceptions: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#credentials-and-hosts">page 2, Credentials and hosts</a></p>
+    <p class="more">All endpoints, and the few exceptions: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/02-how-it-works.md#credentials-and-hosts">page 2, Credentials and hosts</a></p>
   </div>
 </section>
 
@@ -633,7 +633,7 @@ shared  …  All     -</i></pre></div>
       <div class="cmd"><pre>scm firewalls objects tags delete <b>shared</b> \
   --folder <b>Texas</b> --dry-run
 <i>error: no tag with that name or ID lives in the container given; there is one in the folder All, so name that container to act on it</i></pre></div>
-      <p class="more">More: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/03-using-scm.md#folders-snippets-and-devices">page 3, Folders, snippets and devices</a></p>
+      <p class="more">More: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/03-using-scm.md#folders-snippets-and-devices">page 3, Folders, snippets and devices</a></p>
     </div>
   </div>
 </section>
@@ -674,7 +674,7 @@ changing_calls!(reading_calls!(resource, ContainerKind::ALL))</pre></div>
       </div>
     </div>
     <p>All eight are under <code>scm firewalls objects addresses</code> and under <code>scm sase objects addresses</code>. A command exists only if there is a call behind it. Only special ones, such as <code>commit</code> and <code>scan</code>, are written by hand.</p>
-    <p class="more">Shortened from <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/crates/scm-cli/src/shared/objects/addresses.rs"><code>addresses.rs</code></a>. Write one yourself: <a href="#add-resource">Add a resource</a>.</p>
+    <p class="more">Shortened from <a href="https://github.com/cdot65/scm-cli-rs/blob/main/crates/scm-cli/src/shared/objects/addresses.rs"><code>addresses.rs</code></a>. Write one yourself: <a href="#add-resource">Add a resource</a>.</p>
   </div>
 </section>
 
@@ -734,7 +734,7 @@ Client secret: [redacted]
         <p>The error ends with “must belong to you and be closed to others (mode 0600)”. scm does not repair the mode, because somebody may have read the file already.</p>
       </div>
     </div>
-    <p class="more">More: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#where-files-are-kept">page 2, Where files are kept</a></p>
+    <p class="more">More: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/02-how-it-works.md#where-files-are-kept">page 2, Where files are kept</a></p>
   </div>
 </section>
 
@@ -744,7 +744,7 @@ Client secret: [redacted]
   <header><h2>Install scm from an archive</h2></header>
   <div class="body cols wide-left">
     <ol class="steps">
-      <li><p><strong>Download two files</strong> from the <a href="https://git.cdot.io/cdot.io/scm-cli-rs/releases">releases page</a>: the archive for your computer and <code>SHA256SUMS</code>. Then name the archive.</p>
+      <li><p><strong>Download two files</strong> from the <a href="https://github.com/cdot65/scm-cli-rs/releases">releases page</a>: the archive for your computer and <code>SHA256SUMS</code>. Then name the archive.</p>
         <div class="cmd"><pre>name=scm-cli-<b>0.1.0</b>-<b>x86_64-unknown-linux-musl</b></pre></div></li>
       <li><p><strong>Check it.</strong> The answer has to be <code>OK</code>. On a Mac, use <code>shasum -a 256 -c</code>.</p>
         <div class="cmd"><pre>grep "$name.tar.gz" SHA256SUMS | sha256sum -c</pre></div></li>
@@ -765,7 +765,7 @@ scm --version
         <li>No folder <code>~/.local/bin</code>? Run <code>mkdir -p ~/.local/bin</code> first.</li>
         <li>There is no shell completion and no <code>help</code> command. Use <code>--help</code>.</li>
       </ul>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/install.md">The whole page</a>, also to upgrade and remove it</p>
+      <p class="more"><a href="https://cdot65.github.io/scm-cli-rs/install">The whole page</a>, also to upgrade and remove it</p>
     </div>
   </div>
 </section>
@@ -1040,7 +1040,7 @@ dry run: nothing was sent</i></pre></div>
     <div class="cmd x-output"><pre><i># a good end: every job has ended with OK, and the exit code is 0
 the service accepted the push as the job 1234; `scm firewalls jobs wait 1234 --tenant lab` waits for it
 the job 1234 and the 1 job below it have ended with OK</i></pre></div>
-    <p class="more">Another end? <a href="#push-failed">When a push fails</a>. All about jobs: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/03-using-scm.md#commit-and-jobs">page 3, Commit and jobs</a></p>
+    <p class="more">Another end? <a href="#push-failed">When a push fails</a>. All about jobs: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/03-using-scm.md#commit-and-jobs">page 3, Commit and jobs</a></p>
   </div>
 </section>
 
@@ -1117,7 +1117,7 @@ Profile:           strict</i></pre></div>
         <li>Use the name of the profile. Its ID changes with every change of the profile.</li>
         <li>Each scan costs quota, and <code>scm</code> never repeats one.</li>
       </ul>
-      <p class="more">Many prompts, earlier scans: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/03-using-scm.md#work-with-prisma-airs">page 3, Work with Prisma AIRS</a></p>
+      <p class="more">Many prompts, earlier scans: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/03-using-scm.md#work-with-prisma-airs">page 3, Work with Prisma AIRS</a></p>
     </div>
   </div>
 </section>
@@ -1233,7 +1233,7 @@ done</pre></div>
         <div class="cmd"><pre>scm iam service-accounts create --name <b>reporter</b> \
   --description "<b>Weekly report</b>" --secret-output <b>reporter.secret</b></pre></div>
         <p><strong>The service shows the client secret only once.</strong> <code>--secret-output</code> writes it to a new file that only you can read. Is it lost? <code>scm iam service-accounts reset</code> gives a new one, and the old one stops working.</p>
-        <p>The account can do nothing before an access policy gives it a role: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/iam.md">Identity and access</a></p>
+        <p>The account can do nothing before an access policy gives it a role: <a href="https://cdot65.github.io/scm-cli-rs/iam">Identity and access</a></p>
       </section>
       <section class="entry" id="task-scan" data-short="Let a scan decide"><h3>Let a script decide with a scan</h3>
         <div class="cmd"><pre>if printf '%s' "$prompt" |
@@ -1271,7 +1271,7 @@ fi</pre></div>
       </tbody>
     </table></div>
     <p>Most resources that firewalls and sase share have the same eight verbs. Others, above all in airs, have fewer or other ones. The eight are <code>list</code>, <code>get</code>, <code>create</code>, <code>update</code>, <code>replace</code>, <code>delete</code>, <code>export</code> and <code>import</code>. For the flags, add <code>--help</code> to any command.</p>
-    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md">Page 10 has every resource with its verbs</a>. Counted on 2026-12-28. Not all of it was tried with a real tenant: <a href="#not-tried">what was</a></p>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md">Page 10 has every resource with its verbs</a>. Counted on 2026-12-28. Not all of it was tried with a real tenant: <a href="#not-tried">what was</a></p>
   </div>
 </section>
 
@@ -1290,7 +1290,7 @@ fi</pre></div>
           <div><dt>Lists and logs</dt><dd><code data-c>external-dynamic-lists</code>, <code data-c>log-forwarding-profiles</code>, <code data-c>http-profiles</code>, <code data-c>syslog-profiles</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls objects addresses list --folder <b>Texas</b></pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-objects">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#shared-objects">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-security" data-short="security" data-lists="scm firewalls security"><h3>scm firewalls security</h3>
         <p>Rules, and the profiles that they use.</p>
@@ -1300,7 +1300,7 @@ fi</pre></div>
           <div><dt>For URL filters</dt><dd><code data-c>url-categories</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls security rules list --folder <b>Texas</b> --rulebase pre</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-security">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#shared-security">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-identity" data-short="identity" data-lists="scm firewalls identity"><h3>scm firewalls identity</h3>
         <p>How users sign in.</p>
@@ -1309,7 +1309,7 @@ fi</pre></div>
           <div><dt>Servers</dt><dd><code data-c>ldap-profiles</code>, <code data-c>radius-profiles</code>, <code data-c>saml-profiles</code>, <code data-c>kerberos-profiles</code>, <code data-c>tacacs-profiles</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls identity ldap-profiles list --folder <b>Texas</b></pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-identity">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#shared-identity">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-network" data-short="network" data-lists="scm firewalls network"><h3>scm firewalls network</h3>
         <p>VPN tunnels, bandwidth and zones.</p>
@@ -1319,7 +1319,7 @@ fi</pre></div>
           <div><dt>Zones</dt><dd><code data-c>zones</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls network zones list --folder <b>Texas</b></pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-network">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#shared-network">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-setup" data-short="setup" data-lists="scm firewalls setup"><h3>scm firewalls setup</h3>
         <p>Where configuration lives, and values that change from place to place.</p>
@@ -1328,7 +1328,7 @@ fi</pre></div>
           <div><dt>More</dt><dd><code data-c>labels</code>, <code data-c>variables</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls setup folders list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-setup">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#shared-setup">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-push" data-short="commit, jobs" data-lists="scm firewalls"><h3>commit, jobs</h3>
         <p>Push the changes, and see what became of a push.</p>
@@ -1337,7 +1337,7 @@ fi</pre></div>
           <div><dt>Look and wait</dt><dd><code data-c>jobs</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls jobs list --all --output table</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-commit">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#shared-commit">Page 10: every verb</a></p>
       </section>
     </div>
   </div>
@@ -1357,7 +1357,7 @@ fi</pre></div>
           <div><dt>Protection and services</dt><dd><code data-c>zone-protection-profiles</code>, <code data-c>interface-management-profiles</code>, <code data-c>dns-proxies</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls network nat-rules list --folder <b>Texas</b> --rulebase pre</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-routing" data-short="Routing" data-lists="scm firewalls network"><h3>scm firewalls network</h3>
         <p>How a firewall finds the way.</p>
@@ -1366,7 +1366,7 @@ fi</pre></div>
           <div><dt>Only <code>list</code>, <code>get</code>, <code>delete</code></dt><dd><code data-c>logical-routers</code>, <code data-c>bgp-route-maps</code>, <code data-c>bgp-route-map-redistributions</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls network logical-routers list --folder <b>Texas</b></pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-live" data-short="Live firewalls" data-lists="scm firewalls"><h3>Live firewalls</h3>
         <p>The firewalls themselves. Nothing here changes one.</p>
@@ -1376,7 +1376,7 @@ fi</pre></div>
           <div><dt>What it has saved</dt><dd><code data-c>operations local-config</code>. List and download saved configurations</dd></div>
         </dl>
         <div class="cmd"><pre>scm firewalls setup devices list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-firewalls-operations">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-firewalls-operations">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-deployment" data-group="Only sase" data-short="deployment" data-lists="scm sase deployment"><h3>scm sase deployment</h3>
         <p>Prisma Access itself.</p>
@@ -1386,7 +1386,7 @@ fi</pre></div>
           <div><dt>For all of it</dt><dd><code data-c>bgp-routing</code>, <code data-c>internal-dns-servers</code>, <code data-c>shared-infrastructure-settings</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm sase deployment remote-networks list --folder "Remote Networks"</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-sase-deployment">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-sase-deployment">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-mobile" data-short="mobile-agent" data-lists="scm sase mobile-agent"><h3>scm sase mobile-agent</h3>
         <p>Mobile users.</p>
@@ -1396,7 +1396,7 @@ fi</pre></div>
           <div><dt>For all of them</dt><dd><code data-c>enablement</code>, <code data-c>locations</code>, <code data-c>global-settings</code>, <code data-c>infrastructure-settings</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm sase mobile-agent agent-profiles list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-sase-mobile-agent">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-sase-mobile-agent">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-ztna" data-short="ztna" data-lists="scm sase ztna"><h3>scm sase ztna</h3>
         <p>ZTNA Connector. Nothing here worked with the one real tenant, most likely because it has no license.</p>
@@ -1407,7 +1407,7 @@ fi</pre></div>
           <div><dt>Start</dt><dd><code data-c>license</code>, <code data-c>onboarding</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm sase ztna connectors list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-sase-ztna">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-sase-ztna">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-reports" data-short="insights, adem" data-lists="scm sase"><h3>insights, adem</h3>
         <p>Alerts, and how well it works for users. Only reading.</p>
@@ -1416,7 +1416,7 @@ fi</pre></div>
           <div><dt>Reports of ADEM</dt><dd><code data-c>adem</code>. 13 reports: agents, applications, the network and Zoom</dd></div>
         </dl>
         <div class="cmd"><pre>scm sase insights alerts list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-sase-insights">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-sase-insights">Page 10: every verb</a></p>
       </section>
     </div>
   </div>
@@ -1437,7 +1437,7 @@ fi</pre></div>
           <div><dt>What happened</dt><dd><code data-c>applications</code>, <code data-c>sessions</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm airs runtime profiles list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-runtime">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-airs-runtime">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-gateway" data-short="gateway" data-lists="scm airs gateway"><h3>scm airs gateway</h3>
         <dl class="notes">
@@ -1447,7 +1447,7 @@ fi</pre></div>
           <div><dt>Use</dt><dd><code data-c>usage-limits</code>, <code data-c>rate-limits</code>, <code data-c>audit-logs</code>, <code data-c>telemetry</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm airs gateway workspaces list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-gateway">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-airs-gateway">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-redteam" data-short="redteam" data-lists="scm airs redteam"><h3>scm airs redteam</h3>
         <p>Attacks as a test. No scan was ever started with a real tenant.</p>
@@ -1458,7 +1458,7 @@ fi</pre></div>
           <div><dt>Set up</dt><dd><code data-c>eula</code>, <code data-c>instances</code>, <code data-c>devices</code>, <code data-c>registry-credentials</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm airs redteam targets list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-redteam">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-airs-redteam">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-models" data-short="supplychain: models" data-lists="scm airs supplychain"><h3>scm airs supplychain: models</h3>
         <p>Scans of AI models. The part for skills is the next entry.</p>
@@ -1468,7 +1468,7 @@ fi</pre></div>
           <div><dt>Models</dt><dd><code data-c>models</code>, <code data-c>model-versions</code>, <code data-c>model-version-files</code>. And <code data-c>install</code> and <code data-c>pypi-auth</code>, for the vendor's Python package</dd></div>
         </dl>
         <div class="cmd"><pre>scm airs supplychain model-scans list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-supplychain">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-airs-supplychain">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-supply" data-short="supplychain: skills" data-lists="scm airs supplychain"><h3>scm airs supplychain: skills</h3>
         <p>Scans of AI skills.</p>
@@ -1478,7 +1478,7 @@ fi</pre></div>
           <div><dt>AgentGuard</dt><dd><code data-c>agentguard-scans</code>, <code data-c>agentguard-vulnerabilities</code>, <code data-c>agentguard-rules</code>, <code data-c>agentguard-stats</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm airs supplychain skills list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-supplychain">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-airs-supplychain">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-workspaces" data-short="workspaces" data-lists="scm airs"><h3>scm airs</h3>
         <p>The workspaces of Prisma AIRS. One cannot be deleted.</p>
@@ -1486,7 +1486,7 @@ fi</pre></div>
           <div><dt>Workspaces</dt><dd><code data-c>workspaces</code></dd></div>
         </dl>
         <div class="cmd"><pre>scm airs workspaces list</pre></div>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-workspaces">Page 10: every verb</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-airs-workspaces">Page 10: every verb</a></p>
       </section>
     </div>
   </div>
@@ -1517,7 +1517,7 @@ fi</pre></div>
       <h3>Begin with your own</h3>
       <div class="cmd"><pre>scm dlp data-profiles list --type custom</pre></div>
       <p>The others belong to Palo Alto Networks. They can only be looked at.</p>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#all-of-scm-dlp">Page 10: every verb</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#all-of-scm-dlp">Page 10: every verb</a></p>
     </div>
   </div>
 </section>
@@ -1546,7 +1546,7 @@ fi</pre></div>
       <h3>Begin with your own applications</h3>
       <div class="cmd"><pre>scm browser applications list --type custom</pre></div>
       <p>A change is only in the draft. <code>publish</code> gives all of the draft to everybody.</p>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#all-of-scm-browser">Page 10: every verb</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#all-of-scm-browser">Page 10: every verb</a></p>
     </div>
   </div>
 </section>
@@ -1581,7 +1581,7 @@ fi</pre></div>
         <div><dt><code>workspace-bootstrap</code>, <code>gateway-provider-onboard</code></dt><dd>Set up a workspace of AIRS, or an AI provider for it</dd></div>
         <div><dt><code>migrate-to-scm-cli</code></dt><dd>Take the tenants over from prisma-airs-cli</dd></div>
       </dl>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md">Page 10: every verb</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md">Page 10: every verb</a></p>
     </div>
   </div>
 </section>
@@ -1627,7 +1627,7 @@ fi</pre></div>
       <div class="cmd"><pre>scm firewalls objects adresses list
 <i>error: unknown command
 did you mean `address-groups` or `addresses`?</i></pre></div>
-      <p class="more">1 can also mean “no”: a prompt was blocked with <code>--fail-on-block</code>, or an item of an import failed. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md#first-look">Page 4: First look</a></p>
+      <p class="more">1 can also mean “no”: a prompt was blocked with <code>--fail-on-block</code>, or an item of an import failed. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#first-look">Page 4: First look</a></p>
     </div>
     <div>
       <h3>May you try again?</h3>
@@ -1766,7 +1766,7 @@ scm firewalls objects addresses list --folder <b>Texas</b> --name <b>www</b></pr
         <p class="lead">The answer has another form than the SDK knows. This is a bug of <code>scm</code>, the SDK or the service.</p>
         <p>Report it with the place that the message names, such as <code>data.0.status</code>, and with <a href="#trace">a trace</a>.</p>
       </section>
-      <p class="more" style="margin-top:1rem">All messages: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md#errors-before-anything-is-changed">page 4</a></p>
+      <p class="more" style="margin-top:1rem">All messages: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#errors-before-anything-is-changed">page 4</a></p>
     </div>
   </div>
 </section>
@@ -1789,7 +1789,7 @@ scm firewalls objects addresses list --folder <b>Texas</b> --name <b>www</b></pr
       </tbody>
     </table></div>
     <p><strong><code>scm</code> repeats only reads,</strong> for example a <code>list</code> after 429 or 503. It sends a change once. After a <code>create</code> with 500 or 503, <a href="#answer-lost">nobody knows whether it was done</a>.</p>
-    <p class="more">The error leaves out most of what the service said, because it could quote your configuration. The web interface may say more. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md#refusals-that-were-seen">Page 4: refusals that were seen</a></p>
+    <p class="more">The error leaves out most of what the service said, because it could quote your configuration. The web interface may say more. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#refusals-that-were-seen">Page 4: refusals that were seen</a></p>
   </div>
 </section>
 
@@ -1816,7 +1816,7 @@ scm firewalls objects addresses list --folder <b>Texas</b> --name <b>www</b></pr
     <div class="cmd"><pre><i>error: the job 1234 was committed, but not delivered by every job below it: 1235 (fw-dallas-1)
 with the status PUSHFAIL and the result FAIL; `scm firewalls jobs get 1235 --tenant lab` shows why</i>
 scm firewalls jobs get <b>1235</b> --tenant <b>lab</b></pre></div>
-    <p class="more">Seen twice: a tenant without a service connection, and a NAT rule whose zone had no type (“of type unknown”). <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md#pushes-and-their-jobs">Page 4: Pushes and their jobs</a></p>
+    <p class="more">Seen twice: a tenant without a service connection, and a NAT rule whose zone had no type (“of type unknown”). <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#pushes-and-their-jobs">Page 4: Pushes and their jobs</a></p>
   </div>
 </section>
 
@@ -1841,7 +1841,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
       <p>Without <code>--all</code>, a new job can be missing from the list. Look at the start time and the user. The job has the description of its push, such as “ticket 4711”, but the table does not show it: use <code>--output json</code>.</p>
       <h3>Did it make a secret?</h3>
       <p>Then the secret is lost, but the item may exist. Find it, and delete it or give it a new secret.</p>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md#the-answer-was-lost">Page 4: The answer was lost</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#the-answer-was-lost">Page 4: The answer was lost</a></p>
     </div>
   </div>
 </section>
@@ -1870,7 +1870,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
       <div>
         <h3>Before you share it</h3>
         <ul class="list"><li>Read it: paths have IDs and sometimes names</li><li>Add the exit code, the error and <code>scm --version</code></li><li>Delete old ones. <code>scm</code> never does</li></ul>
-        <p class="more">Shortened. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md#make-and-read-a-debug-trace">Page 4: the whole trace</a></p>
+        <p class="more">Shortened. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#make-and-read-a-debug-trace">Page 4: the whole trace</a></p>
       </div>
     </div>
   </div>
@@ -1898,7 +1898,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
         <p>The exit code is 2, so an old script stops at once.</p>
         <h3>Two traps</h3>
         <ul class="list">
-          <li><strong>A few old flags still work but mean something else.</strong> No error tells you. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/migration.md#same-flag-other-meaning">The list</a></li>
+          <li><strong>A few old flags still work but mean something else.</strong> No error tells you. <a href="https://cdot65.github.io/scm-cli-rs/migration#same-flag-other-meaning">The list</a></li>
           <li><strong>Old backup files do not work.</strong> Export again with <code>scm</code>.</li>
         </ul>
       </div>
@@ -1937,8 +1937,8 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
         <li><code>tea</code>, signed in to <code>git.cdot.io</code>, for issues and pull requests. The repository is in Forgejo, so <code>gh</code> does not work.</li>
       </ul>
       <h3>Also useful</h3>
-      <p>Get <a href="https://git.cdot.io/cdot.io/scm-sdk-rs">scm-sdk-rs</a> too, to read. It sends every request.</p>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md#set-up-a-computer">Page 6: all tools with their versions</a></p>
+      <p>Get <a href="https://github.com/cdot65/scm-sdk-rs">scm-sdk-rs</a> too, to read. It sends every request.</p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md#set-up-a-computer">Page 6: all tools with their versions</a></p>
     </div>
   </div>
 </section>
@@ -1965,7 +1965,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
     <div class="cols" style="--n:3">
       <div><h3>What each may use</h3><p>A crate is a Rust package. No shipped one needs a test crate: <code>scm-cli</code> uses the harness only in tests.</p></div>
       <div><h3>SDK features</h3><p>For the product, only <code>scm-cli</code> turns them on. <code>sdk-tests</code> has its own and is tested alone.</p></div>
-      <div><h3>The other five are small</h3><p><code>probe</code> has 12,640 lines, all others together 5,484. <code>licences</code> writes the licence texts of a release. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
+      <div><h3>The other five are small</h3><p><code>probe</code> has 12,640 lines, all others together 5,484. <code>licences</code> writes the licence texts of a release. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
     </div>
   </div>
 </section>
@@ -2066,7 +2066,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
           <tr><th>Read first</th><td><a href="#ci">What each job does</a></td></tr>
         </tbody></table>
       </section>
-      <p class="more" style="margin-top:1.2rem">Short paths begin in <code>crates/scm-cli/src</code>. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/05-the-code.md#i-want-to-change-x">Page 5 has the whole list</a>.</p>
+      <p class="more" style="margin-top:1.2rem">Short paths begin in <code>crates/scm-cli/src</code>. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#i-want-to-change-x">Page 5 has the whole list</a>.</p>
     </div>
   </div>
 </section>
@@ -2107,7 +2107,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
     <div class="cmd"><pre>git worktree add .claude/worktrees/<b>tag-comments</b> -b feat/<b>tag-comments</b> origin/main</pre></div>
     <div class="cmd" style="margin-top:.3rem"><pre>git push -u origin feat/<b>tag-comments</b>
 tea pulls create --repo cdot.io/scm-cli-rs --base main --title "<b>feat: ...</b>" --description-file <b>body.md</b></pre></div>
-    <p class="more">A title begins with a word such as <code>feat:</code>, <code>fix:</code> or <code>docs:</code>. Nobody commits to <code>main</code> directly. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md#the-route">Page 6: the route</a></p>
+    <p class="more">A title begins with a word such as <code>feat:</code>, <code>fix:</code> or <code>docs:</code>. Nobody commits to <code>main</code> directly. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md#the-route">Page 6: the route</a></p>
   </div>
 </section>
 
@@ -2140,7 +2140,7 @@ assert_eq!(data(&amp;created), there);</pre></div>
         <div><dt>Does a change send the whole item?</dt><dd>Here yes, so the rest is sent back too.</dd></div>
         <div><dt>Can it hold a secret?</dt><dd>Then <code>Field::secret</code>.</dd></div>
       </dl>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md#example-1-a-field-with-a-flag">Page 6: the whole example</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md#example-1-a-field-with-a-flag">Page 6: the whole example</a></p>
     </div>
   </div>
 </section>
@@ -2173,7 +2173,7 @@ changing_calls!(resource)</pre></div>
       </dl>
     </div>
     <p>This is <code>setup labels</code>, shortened. <strong>Then put it in the tree:</strong> <code>.resource(labels::labels())</code> in <code>shared/setup/mod.rs</code></p>
-    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md#example-2-a-whole-small-resource">Page 6: all six steps</a>, with the test and the lists</p>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md#example-2-a-whole-small-resource">Page 6: all six steps</a>, with the test and the lists</p>
   </div>
 </section>
 
@@ -2205,7 +2205,7 @@ changing_calls!(resource)</pre></div>
         <li>Begin with a small letter, without a full stop. <code>scm</code> puts <code>error:</code> in front.</li>
       </ul>
     </div>
-    <p class="more">The code is in <code>shared/objects/regions.rs</code>, its test is <code>a_location_has_both_numbers</code>. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md#example-3-an-error-message">Page 6: more rules for errors</a></p>
+    <p class="more">The code is in <code>shared/objects/regions.rs</code>, its test is <code>a_location_has_both_numbers</code>. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md#example-3-an-error-message">Page 6: more rules for errors</a></p>
   </div>
 </section>
 
@@ -2244,7 +2244,7 @@ cargo test --package scm-cli --test shared --locked tags::</pre></div>
         <li>has a sentence as its name</li>
         <li>has a field that <code>scm</code> does not know</li>
       </ul>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/07-testing-and-ci.md#write-one-test">Page 7: write one test</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md#write-one-test">Page 7: write one test</a></p>
     </div>
   </div>
 </section>
@@ -2284,7 +2284,7 @@ cargo test --package scm-cli --test shared --locked tags::</pre></div>
           <li>Under a debugger, tests fail on Linux.</li>
           <li>A green test does not prove that the real service agrees.</li>
         </ul>
-        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/07-testing-and-ci.md#the-harness">Page 7: the harness</a></p>
+        <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md#the-harness">Page 7: the harness</a></p>
       </div>
     </div>
   </div>
@@ -2307,7 +2307,7 @@ cargo deny --locked --all-features check
 cargo run --package scm-cli-licences
 cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
     <p><strong>Never run plain <code>cargo test --workspace</code>.</strong> It merges the SDK features of all crates. So a test could pass that would fail in a release.</p>
-    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/07-testing-and-ci.md#every-required-check">Page 7: every required check</a>, also the static build and the docs site. You may leave the slow ones to CI.</p>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md#every-required-check">Page 7: every required check</a>, also the static build and the docs site. You may leave the slow ones to CI.</p>
   </div>
 </section>
 
@@ -2337,7 +2337,7 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
       <div><h3>A job does not start?</h3><p>The Linux jobs run on <code>enterprise</code>, the maintainer’s workstation, three at a time. While it is off or asleep, they wait.</p></div>
       <div><h3>Merges take turns</h3><p>A branch has to be up to date with <code>main</code>. So after each merge, CI runs again for the others.</p></div>
     </div>
-    <p class="more">Where no time is given, a job takes less than 4 minutes. <code>macos</code> runs on the Mac <code>jadzia</code>. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/07-testing-and-ci.md#read-a-failure">Page 7: read a failure</a></p>
+    <p class="more">Where no time is given, a job takes less than 4 minutes. <code>macos</code> runs on the Mac <code>jadzia</code>. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md#read-a-failure">Page 7: read a failure</a></p>
   </div>
 </section>
 
@@ -2371,7 +2371,7 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
         <li>A name, an address, a serial number or an ID of a real tenant. Not in code, tests, docs or the pull request.</li>
         <li>Anything copied from prisma-airs-cli. You may read it to learn how a service behaves.</li>
       </ul>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md#before-a-pull-request">Page 6: the list to tick off</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md#before-a-pull-request">Page 6: the list to tick off</a></p>
     </div>
   </div>
 </section>
@@ -2408,7 +2408,7 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
         <li>Open an issue in scm-sdk-rs.</li>
         <li>Note it in the code and in the PRD, the plan.</li>
       </ul>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/08-sdk-and-releases.md#when-the-sdk-lacks-something">Page 8: all cases with examples</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md#when-the-sdk-lacks-something">Page 8: all cases with examples</a></p>
     </div>
   </div>
 </section>
@@ -2435,7 +2435,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <h3>How to go back</h3>
       <p>Restore <code>Cargo.toml</code> and <code>Cargo.lock</code> together.</p>
       <p>If the SDK has renamed a field, <code>scm</code> stops at its start in the tests.</p>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/08-sdk-and-releases.md#take-a-new-version">Page 8: take a new version</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md#take-a-new-version">Page 8: take a new version</a></p>
     </div>
   </div>
 </section>
@@ -2458,7 +2458,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       </tbody>
     </table></div>
     <p><strong>The redaction has limits.</strong> It does not find a secret in hexadecimal, in compressed data or divided over two fields. Prompts and names of users are private, but no secrets: nothing hides them for you.</p>
-    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/05-the-code.md#rules-that-protect-the-product">Page 5: all rules and what enforces them</a></p>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#rules-that-protect-the-product">Page 5: all rules and what enforces them</a></p>
   </div>
 </section>
 
@@ -2478,7 +2478,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <tr><th>Open the files with <code>chmod 644</code></th><td>Your secrets are in them, and <code>scm</code> then refuses them</td><td>Keep mode 600</td></tr>
       </tbody>
     </table></div>
-    <p class="more">Two more are on <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md#never-do-this">page 4: Never do this</a></p>
+    <p class="more">Two more are on <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md#never-do-this">page 4: Never do this</a></p>
   </div>
 </section>
 
@@ -2496,7 +2496,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <div><dt>Keep every secret during a change</dt><dd>BGP of Prisma Access, for example, needs its secret again, even for a new description. <a href="#open">Others stay</a></dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
       <div><dt>Change everything that it can list</dt><dd>Logical routers, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
-      <div><dt>Come from npm or Homebrew</dt><dd>Only as <a href="#install">an archive</a>, until the first public release. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
+      <div><dt>Come from npm or Homebrew</dt><dd>Only as <a href="#install">an archive</a>, until the first public release. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
     </dl>
   </div>
 </section>
@@ -2519,7 +2519,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <tr><th>airs gateway, redteam</th><td>Reading, and some changes of the gateway</td><td>Requests to a model, any red team scan</td></tr>
       </tbody>
     </table></div>
-    <p class="more">A green test does not mean that the service agrees. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant">Page 9: the whole table</a></p>
+    <p class="more">A green test does not mean that the service agrees. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant">Page 9: the whole table</a></p>
   </div>
 </section>
 
@@ -2541,7 +2541,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <li>Use names that begin with <code>scm-cli-test</code>, and remove them after it.</li>
         <li>Write down what you saw and the date, but no name or ID of the tenant.</li>
       </ul>
-      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-is-open">Page 9: What is open</a></p>
+      <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-is-open">Page 9: What is open</a></p>
     </div>
   </div>
 </section>
@@ -2674,11 +2674,11 @@ fi</pre></div>
         <tr><th>Linux runners</th><td><code>guests/rust-ci</code> in the repository <code>cdot/proxmox</code></td><td>Containers on <code>enterprise</code>, the maintainer’s workstation</td></tr>
         <tr><th>macOS runner</th><td><code>/opt/scm-ci-runner</code> on the Mac <code>jadzia</code></td><td>The script to set it up is in git, its registration is not</td></tr>
         <tr><th>Registered tenants</th><td><code>~/.config/scm-cli</code> on each computer</td><td><strong>Credentials.</strong> Never put them into git, an issue or a chat. Nothing here makes a backup</td></tr>
-        <tr><th>The SDK</th><td><a href="https://git.cdot.io/cdot.io/scm-sdk-rs">scm-sdk-rs</a>, and crates.io</td><td>A change there is a change of its own</td></tr>
+        <tr><th>The SDK</th><td><a href="https://github.com/cdot65/scm-sdk-rs">scm-sdk-rs</a>, and crates.io</td><td>A change there is a change of its own</td></tr>
         <tr><th>Real answers of a tenant</th><td>Nowhere</td><td>DESIGN says in words what they showed</td></tr>
       </tbody>
     </table></div>
-    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/08-sdk-and-releases.md#what-is-not-in-this-repository">Page 8: the whole list</a>. The <a href="https://git.cdot.io/cdot.io/scm-cli-rs/releases">archives of a release</a> are only in Forgejo too: <a href="#install">install one</a>.</p>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md#what-is-not-in-this-repository">Page 8: the whole list</a>. Nor are the <a href="https://github.com/cdot65/scm-cli-rs/releases">archives of a release</a> in git: <a href="#install">install one</a>.</p>
   </div>
 </section>
 
@@ -2697,7 +2697,7 @@ fi</pre></div>
         <tr><th>Why are some commands left out?</th><td>The vendor’s documents and the SDK differ. A guess could write a wrong field without an error.</td></tr>
       </tbody>
     </table></div>
-    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/01-what-happened.md#the-decisions">Page 1: all decisions</a>, with their price and the file that has each. These are decided. Bring a new reason if you want to open one again.</p>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/01-what-happened.md#the-decisions">Page 1: all decisions</a>, with their price and the file that has each. These are decided. Bring a new reason if you want to open one again.</p>
   </div>
 </section>
 
@@ -2723,19 +2723,19 @@ fi</pre></div>
       <h3>The ten pages behind these slides</h3>
       <table class="tight">
         <tbody>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/01-what-happened.md">1. What happened</a></td><td>Decisions, days, numbers</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md">2. How it works</a></td><td>The way of one command</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/03-using-scm.md">3. Using scm</a></td><td>Ten everyday tasks</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/04-when-something-fails.md">4. When something fails</a></td><td>What to do after <code>error:</code></td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/05-the-code.md">5. The code</a></td><td>Files, and rules for them</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md">6. Making a change</a></td><td>Three worked examples</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/07-testing-and-ci.md">7. Testing and CI</a></td><td>Every check, every failure</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/08-sdk-and-releases.md">8. The SDK and releases</a></td><td>And what is not in git</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md">9. Mistakes, open points</a></td><td>What to be careful with</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md">10. Supported commands</a></td><td>Every resource and verb</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/01-what-happened.md">1. What happened</a></td><td>Decisions, days, numbers</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/02-how-it-works.md">2. How it works</a></td><td>The way of one command</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/03-using-scm.md">3. Using scm</a></td><td>Ten everyday tasks</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/04-when-something-fails.md">4. When something fails</a></td><td>What to do after <code>error:</code></td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md">5. The code</a></td><td>Files, and rules for them</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md">6. Making a change</a></td><td>Three worked examples</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md">7. Testing and CI</a></td><td>Every check, every failure</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md">8. The SDK and releases</a></td><td>And what is not in git</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md">9. Mistakes, open points</a></td><td>What to be careful with</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md">10. Supported commands</a></td><td>Every resource and verb</td></tr>
         </tbody>
       </table>
-      <p class="more">If <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/AGENTS.md">AGENTS.md</a>, <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md">DESIGN</a> or <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/GLOSSARY.md">GLOSSARY</a> says something else, it wins.</p>
+      <p class="more">If <a href="https://github.com/cdot65/scm-cli-rs/blob/main/AGENTS.md">AGENTS.md</a>, <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/DESIGN.md">DESIGN</a> or <a href="https://github.com/cdot65/scm-cli-rs/blob/main/GLOSSARY.md">GLOSSARY</a> says something else, it wins.</p>
     </div>
   </div>
 </section>
@@ -2759,7 +2759,7 @@ fi</pre></div>
       <div><dt>Scanner, verdict</dt><dd>The service that checks prompts, and its decision: <code>allow</code> or <code>block</code></dd></div>
       <div><dt>AIRS shortcut</dt><dd>The program under the name <code>airs</code>. It is in the domain <code>airs</code> already</dd></div>
     </dl>
-    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/GLOSSARY.md">GLOSSARY.md</a> has all words.</p>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/GLOSSARY.md">GLOSSARY.md</a> has all words.</p>
   </div>
 </section>
 
@@ -2775,7 +2775,7 @@ fi</pre></div>
           <tr><td><a href="#tasks">Everyday tasks</a></td><td>Ready to copy</td></tr>
           <tr><td><a href="#commands">Command reference</a></td><td>What is supported?</td></tr>
           <tr><td><a href="#not-tried">Not tried yet</a></td><td>Before you trust a command</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/index.md">The docs site</a></td><td>Every command and flag</td></tr>
+          <tr><td><a href="https://cdot65.github.io/scm-cli-rs/">The docs site</a></td><td>Every command and flag</td></tr>
         </tbody>
       </table>
       <h3>Change it</h3>
@@ -2784,8 +2784,8 @@ fi</pre></div>
           <tr><td><a href="#where-to-look">Which file?</a></td><td>I want to change something</td></tr>
           <tr><td><a href="#checks">The checks</a></td><td>Before a pull request</td></tr>
           <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/issues">Issues</a></td><td>What is open?</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/AGENTS.md">AGENTS.md</a></td><td>The rules for every change</td></tr>
-          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md">DESIGN</a></td><td>What <code>scm</code> has to do</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/AGENTS.md">AGENTS.md</a></td><td>The rules for every change</td></tr>
+          <tr><td><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/DESIGN.md">DESIGN</a></td><td>What <code>scm</code> has to do</td></tr>
         </tbody>
       </table>
     </div>

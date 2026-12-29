@@ -5,7 +5,7 @@ description: The words used in scm's commands, help and docs.
 
 # Concepts
 
-These are the words `scm` uses in commands, help and docs. The [glossary](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/GLOSSARY.md) in the repository is the full list.
+These are the words `scm` uses in commands, help and docs. The [glossary](https://github.com/cdot65/scm-cli-rs/blob/main/GLOSSARY.md) in the repository is the full list.
 
 ## Structure
 

@@ -5,7 +5,7 @@ description: How to download, check, install, upgrade and remove scm.
 
 # Install scm
 
-`scm` is an early preview for a few people. It comes as an archive, on the [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases) of the repository. You need an account on that server with access to the repository. You can also [build it yourself](index.md#try-the-build).
+`scm` is an early preview. It comes as an archive, on the [releases page](https://github.com/cdot65/scm-cli-rs/releases) on GitHub. You can also [build it yourself](index.md#try-the-build).
 
 There is no package for npm, Homebrew or crates.io. A package with a similar name is not this program.
 
@@ -50,7 +50,7 @@ The archive is `scm-cli-<version>-<target>.tar.gz`.
 
 ## Download and check it
 
-Sign in, open the release, and download two files into the same folder: the archive and `SHA256SUMS`. Then, in that folder, name the archive that you have:
+Open the release, and download two files into the same folder: the archive and `SHA256SUMS`. Then, in that folder, name the archive that you have:
 
 ```sh
 name=scm-cli-0.1.0-x86_64-unknown-linux-musl
@@ -103,7 +103,7 @@ scm --version
 | `command not found` | `~/.local/bin` is not in your `PATH`, as on most Macs. Add `export PATH="$HOME/.local/bin:$PATH"` to the file that your shell reads at the start, such as `~/.zshrc` or `~/.bashrc`, and open a new terminal |
 | Another path, or another version | [Another `scm`](#another-scm) comes first in `PATH` |
 | The right path, but the old version | The shell remembers the old place. Run `hash -r`, or open a new terminal |
-| macOS refuses to start it | Do not go around that check. Look whether `SHA256SUMS` fits, and tell the maintainer |
+| macOS refuses to start it | Do not go around that check. Look whether `SHA256SUMS` fits, and [report it](contributing.md#report-a-problem) |
 
 ## First steps
 
@@ -124,13 +124,13 @@ scm firewalls setup folders list
 
 :::warning[Before you change something]
 
-`scm` was tried with only one real tenant, and [parts of it with none](https://git.cdot.io/cdot.io/scm-cli-rs#never-tried-with-a-real-tenant). Run each change with `--dry-run` first. Nothing can undo a [push](shared-configuration.md#push-the-changes) or `scm browser publish`.
+`scm` was tried with only one real tenant, and [parts of it with none](https://github.com/cdot65/scm-cli-rs#never-tried-with-a-real-tenant). Run each change with `--dry-run` first. Nothing can undo a [push](shared-configuration.md#push-the-changes) or `scm browser publish`.
 
 :::
 
 ## Upgrade
 
-`scm` does not look for a new version. Look at the releases page, read the [changelog](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/CHANGELOG.md), and install the new archive as you did the first one. It takes the place of the old program. Your registered tenants stay.
+`scm` does not look for a new version. Look at the releases page, read the [changelog](https://github.com/cdot65/scm-cli-rs/blob/main/CHANGELOG.md), and install the new archive as you did the first one. It takes the place of the old program. Your registered tenants stay.
 
 To go back, install the old archive again. An older `scm` refuses the file of a tenant that has a setting it does not know, and names the file and the settings that it knows.
 

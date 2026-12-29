@@ -39,7 +39,7 @@ target/debug/scm --version
 The last command prints the version in `Cargo.toml`. After each [release](08-sdk-and-releases.md#releases) it is raised, so
 it is higher than that of the newest one.
 
-It helps to have [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs) checked out next to it, to read. The SDK is the
+It helps to have [scm-sdk-rs](https://github.com/cdot65/scm-sdk-rs) checked out next to it, to read. The SDK is the
 Rust library that sends every request.
 
 ### Try your build without your own tenants

@@ -69,7 +69,7 @@ scm iam users create --email alice@example.com --firstname Alice --lastname Exam
 
 :::warning[These two may not work]
 
-The published API has single sign-on users, but the service has answered 404 (`page not found`) when it was asked about an address without an account. The SDK that `scm` uses [notes this](https://git.cdot.io/cdot.io/scm-sdk-rs/src/branch/main/docs/IAM.md). So HTTP 404 from `users verify` does not tell you that there is no account, and `users create` may fail in the same way.
+The published API has single sign-on users, but the service has answered 404 (`page not found`) when it was asked about an address without an account. The SDK that `scm` uses [notes this](https://github.com/cdot65/scm-sdk-rs/blob/main/docs/IAM.md). So HTTP 404 from `users verify` does not tell you that there is no account, and `users create` may fail in the same way.
 
 :::
 

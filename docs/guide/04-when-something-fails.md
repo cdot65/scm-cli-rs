@@ -342,7 +342,7 @@ If you type an old command, `scm` stops with exit code 2 and names the new one. 
 ```text
 $ scm strata objects addresses backup
 error: `strata objects addresses backup` from prisma-airs-cli is now `scm firewalls objects addresses export` or `scm sase objects addresses export`
-Migration guide: https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/migration.md
+Migration guide: https://cdot65.github.io/scm-cli-rs/migration
 ```
 
 | Old | New |

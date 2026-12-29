@@ -80,7 +80,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 
 | What | Why | What to do instead |
 |---|---|---|
-| Install with npm or Homebrew | Both come with the first public release | [Take an archive](03-using-scm.md#install-it), or build it |
+| Install with npm or Homebrew | Both are planned | [Take an archive](03-using-scm.md#install-it), or build it |
 | Undo a push | The service has no way for it | Look first: `commit --dry-run` |
 | Show what exactly a push will change | `scm` cannot get that | The web interface. The dry run shows the folders, whose changes, and the running jobs |
 | Push one item, one snippet or one firewall | A push takes whole folders | A test folder with one firewall |
@@ -171,7 +171,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #235 | Automatic tag actions | Waits for the SDK |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
-All steps of the release plan are built. The first preview, 0.1.0, is [private](08-sdk-and-releases.md#releases), and it has the
+All steps of the release plan are built. The first preview, 0.1.0, is [out](08-sdk-and-releases.md#releases), and it has the
 commands that nobody has tried too. The [README](../../README.md#never-tried-with-a-real-tenant) and the
 [changelog](../../CHANGELOG.md) list them for the users in short. If one of them is tried, correct both.
 

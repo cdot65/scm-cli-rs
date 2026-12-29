@@ -1,8 +1,8 @@
 # scm-cli-rs
 
-`scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser and Enterprise DLP. It is built on [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs).
+`scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser and Enterprise DLP. It is built on [scm-sdk-rs](https://github.com/cdot65/scm-sdk-rs).
 
-> **This is an early preview,** version 0.1.0, for a few people. It was tried with only one real tenant, and [parts of it with none](#never-tried-with-a-real-tenant). Begin with a test tenant and `--dry-run`: **nothing can undo a push or `scm browser publish`.**
+> **This is an early preview,** version 0.1.0. It was tried with only one real tenant, and [parts of it with none](#never-tried-with-a-real-tenant). Begin with a test tenant and `--dry-run`: **nothing can undo a push or `scm browser publish`.**
 >
 > **This is no product of Palo Alto Networks,** and Palo Alto Networks gives no support for it.
 
@@ -18,11 +18,11 @@ command -v scm
 scm --version
 ```
 
-This program answers with the bare number `0.1.0`. A number such as `9.10.0`, or another answer, is another program. Keep only one of them, or put this one in a folder of its own and start it with its whole path. Their commands are different: [Moving to scm](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/migration.md) has the new form of the old ones.
+This program answers with the bare number `0.1.0`. A number such as `9.10.0`, or another answer, is another program. Keep only one of them, or put this one in a folder of its own and start it with its whole path. Their commands are different: [Moving to scm](https://cdot65.github.io/scm-cli-rs/migration) has the new form of the old ones.
 
 ## Install
 
-The archives are on the [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases). You need an account on that server with access to this repository. You can also [build `scm`](#build).
+The archives are on the [releases page](https://github.com/cdot65/scm-cli-rs/releases). You can also [build `scm`](#build).
 
 | Your computer | `uname -sm` prints | Archive |
 |---|---|---|
@@ -32,7 +32,7 @@ The archives are on the [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/r
 
 There is none for Macs with Intel or for Windows. The Linux programs need no other library.
 
-1. Sign in, and download the archive and `SHA256SUMS` into the same folder. If on a Mac there is only a `.tar` file or a folder, Safari has probably unpacked the archive. Turn off its setting to open "safe" files after downloading, or use another browser, and download it again.
+1. Download the archive and `SHA256SUMS` into the same folder. If on a Mac there is only a `.tar` file or a folder, Safari has probably unpacked the archive. Turn off its setting to open "safe" files after downloading, or use another browser, and download it again.
 2. In that folder, name the archive that you have:
 
    ```sh
@@ -68,11 +68,11 @@ There is none for Macs with Intel or for Windows. The Linux programs need no oth
 
    If it finds none, as on most Macs, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` or `~/.bashrc`, whichever your shell reads, and open a new terminal.
 
-**Upgrade:** do the same with the new archive. Your registered tenants stay. [The changelog](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/CHANGELOG.md) says what is new.
+**Upgrade:** do the same with the new archive. Your registered tenants stay. [The changelog](https://github.com/cdot65/scm-cli-rs/blob/main/CHANGELOG.md) says what is new.
 
 **Remove:** delete the program, `rm ~/.local/bin/scm`. Two folders stay until you delete them: `~/.config/scm-cli` has your registered tenants **with their secrets as plain text**, and `~/.local/state/scm-cli` has the traces of `--debug`, and what `scm airs runtime scan-batches resume` needs for a batch that is not finished.
 
-[Install scm](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/install.md) has more, such as what to do if the wrong program answers.
+[Install scm](https://cdot65.github.io/scm-cli-rs/install) has more, such as what to do if the wrong program answers.
 
 ## First steps
 
@@ -122,28 +122,28 @@ If you use prisma-airs-cli, `scm workflows migrate-to-scm-cli --dry-run` shows w
 | `scm browser` | Prisma Access Browser: users, devices, applications, policies, requests, files, and the draft with `publish` and `discard` |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
-In `firewalls` and `sase`, [a few commands](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree.
+In `firewalls` and `sase`, [a few commands](https://github.com/cdot65/scm-cli-rs/blob/main/docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree.
 
-Nearly every command of `firewalls` and `sase`, and most of `dlp` and `browser`, worked with one real tenant in December 2026, though not with every flag. Pushes to one firewall were delivered, and one of `Mobile Users` to Prisma Access. [The guide](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) has the whole table.
+Nearly every command of `firewalls` and `sase`, and most of `dlp` and `browser`, worked with one real tenant in December 2026, though not with every flag. Pushes to one firewall were delivered, and one of `Mobile Users` to Prisma Access. [The guide](https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) has the whole table.
 
 ## Never tried with a real tenant
 
 These commands have only talked to test servers, so they can fail or do something that nobody expects. **Begin with a test tenant, and run each change with `--dry-run` first. A push and `scm browser publish` cannot be undone.**
 
-| Domain | Never tried | Issue |
-|---|---|---|
-| `firewalls`, `sase` | A rule that matches traffic. A push with `--admin all` or to several firewalls. Turning on mobile users. Changes of locations, of bandwidth and of the settings of the whole tenant. `sase deployment bgp-routing reset`, which can cut off sites and users | [#270](https://git.cdot.io/cdot.io/scm-cli-rs/issues/270) |
-| `sase insights` | `alerts get`: the tenant had no alerts | |
-| `sase ztna` | Everything. The tenant had no ZTNA Connector, and every list was refused | [#273](https://git.cdot.io/cdot.io/scm-cli-rs/issues/273) |
-| `airs` | Requests to a model (`gateway inference`), red team scans, and AgentGuard, which refused the service account | [#271](https://git.cdot.io/cdot.io/scm-cli-rs/issues/271) |
-| `airs`, also | Every change in `redteam`. In `gateway`, changes of limits, sign-in settings, plugins, MCP servers and deployments. Scans of models that are not from Hugging Face. Many single points of `runtime` | |
-| `dlp` | `get`, `update` and `content` of an incident, `get` and `content` of a report, `get` and `delete` of an EDM dataset | [#338](https://git.cdot.io/cdot.io/scm-cli-rs/issues/338) |
-| `browser` | `get` and the actions of a device and of a user request, `get`, `update` and `delete` of cloud storage, `get` of an IdP application sync | [#341](https://git.cdot.io/cdot.io/scm-cli-rs/issues/341) |
-| `iam` | Everything but `roles list` | |
-| `subscription` | `licenses list` with a real license: the list was empty | |
-| `workflows` | `workspace-bootstrap` and `gateway-provider-onboard`, but for dry runs. `deploy` with a push to Prisma Access | |
+| Domain | Never tried |
+|---|---|
+| `firewalls`, `sase` | A rule that matches traffic. A push with `--admin all` or to several firewalls. Turning on mobile users. Changes of locations, of bandwidth and of the settings of the whole tenant. `sase deployment bgp-routing reset`, which can cut off sites and users |
+| `sase insights` | `alerts get`: the tenant had no alerts |
+| `sase ztna` | Everything. The tenant had no ZTNA Connector, and every list was refused |
+| `airs` | Requests to a model (`gateway inference`), red team scans, and AgentGuard, which refused the service account |
+| `airs`, also | Every change in `redteam`. In `gateway`, changes of limits, sign-in settings, plugins, MCP servers and deployments. Scans of models that are not from Hugging Face. Many single points of `runtime` |
+| `dlp` | `get`, `update` and `content` of an incident, `get` and `content` of a report, `get` and `delete` of an EDM dataset |
+| `browser` | `get` and the actions of a device and of a user request, `get`, `update` and `delete` of cloud storage, `get` of an IdP application sync |
+| `iam` | Everything but `roles list` |
+| `subscription` | `licenses list` with a real license: the list was empty |
+| `workflows` | `workspace-bootstrap` and `gateway-provider-onboard`, but for dry runs. `deploy` with a push to Prisma Access |
 
-This list is short. [The guide](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) has more, and so has the help of many commands.
+This list is short. [The guide](https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) has more, and so has the help of many commands.
 
 ## Build
 
@@ -163,7 +163,7 @@ CC_x86_64_unknown_linux_musl=musl-gcc cargo build --release --package scm-cli --
 
 ## Docs
 
-The docs site is in [docs-site/](docs-site/) and is not published yet. The agent skill is in [skills/scm-cli/](skills/scm-cli/SKILL.md). To read the site locally, with Node.js and pnpm:
+The docs are at <https://cdot65.github.io/scm-cli-rs/>. Their source is in [docs-site/](docs-site/), and the agent skill is in [skills/scm-cli/](skills/scm-cli/SKILL.md). To read the site locally, with Node.js and pnpm:
 
 ```sh
 cd docs-site
@@ -171,7 +171,16 @@ pnpm install --frozen-lockfile
 pnpm start
 ```
 
+## Report a problem
+
+- **A mistake, or something that is missing:** open an [issue on GitHub](https://github.com/cdot65/scm-cli-rs/issues).
+- **A vulnerability:** do not open an issue. [Report it privately on GitHub](https://github.com/cdot65/scm-cli-rs/security/advisories/new).
+
+Never put a secret, or data of a real tenant, into either. [Contributing](https://cdot65.github.io/scm-cli-rs/contributing) says what helps.
+
 ## Contribute
+
+The repository on GitHub is a mirror, so a pull request cannot be merged there. Open an issue first.
 
 New here? The [guide for new teammates](docs/guide/README.md) shows how to use `scm`, how it works, how to change it, and what to do when something fails.
 

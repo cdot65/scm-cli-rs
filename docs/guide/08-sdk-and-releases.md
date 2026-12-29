@@ -7,7 +7,7 @@ State: 2026-12-28.
 
 ## Two repositories
 
-An *SDK* is a library for one service. [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs) is the SDK for Strata Cloud
+An *SDK* is a library for one service. [scm-sdk-rs](https://github.com/cdot65/scm-sdk-rs) is the SDK for Strata Cloud
 Manager in Rust. `scm` is built on it.
 
 | | scm-sdk-rs | scm-cli-rs (this repository) |
@@ -128,8 +128,9 @@ So far, a new version came in the same change as the behaviour that needed it. T
 
 ## Releases
 
-**The first preview is version 0.1.0, with the tag `v0.1.0`. It is out since 2026-12-28 and private:** archives on the
-[releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases) in Forgejo, for a few people with an account.
+**The first preview is version 0.1.0, with the tag `v0.1.0`. It is out since 2026-12-28.** A release is made in
+Forgejo first. Then the same archives are put on the [releases page](https://github.com/cdot65/scm-cli-rs/releases) on
+GitHub, where everybody can download them.
 [Install scm](../../docs-site/docs/install.md) is for those who use it.
 
 | What | How it is |
@@ -138,14 +139,13 @@ So far, a new version came in the same change as the behaviour that needed it. T
 | Targets | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, and `aarch64-apple-darwin`, signed and notarised. If signing cannot be done, Linux alone. **Never an unsigned program for macOS** |
 | In each | One folder with `scm`, `README.md`, `LICENSE`, `NOTICE` and `THIRD-PARTY-LICENSES.txt` |
 | The text of a release | Its section in [CHANGELOG.md](../../CHANGELOG.md). A change that a user notices belongs there |
-| How it is made | With `scripts/release.sh`. [RELEASING.md](../RELEASING.md) has the steps for the maintainer |
+| How it is made | With `scripts/release.sh`, and with its flag `--github` for GitHub. [RELEASING.md](../RELEASING.md) has the steps for the maintainer |
 
 What comes later, by [DESIGN, sections 8 and 9](../DESIGN.md#8-names-and-packages):
 
 | What | Plan |
 |---|---|
-| The first public release | A mirror on GitHub with the docs site, npm `@cdot65/scm-cli`, and a Homebrew tap `cdot65/scm-cli` |
-| The history of git | Not decided: whether the mirror gets it, or one new commit for each release. It names machines and how CI is set up. It stays open until something becomes public |
+| Packages | npm `@cdot65/scm-cli`, and a Homebrew tap `cdot65/scm-cli`. When is not decided |
 | 1.0 | When `scm` does everything that prisma-airs-cli 9.x does, but for a list of exceptions |
 | The command `airs` | Comes with `scm` only after prisma-airs-cli is retired. Until then `scm` is installed alone |
 | Conflict | prisma-airs-cli and the Python `pan-scm-cli` have a command `scm` too. [What a user does then](../../docs-site/docs/install.md#another-scm) |
@@ -153,7 +153,7 @@ What comes later, by [DESIGN, sections 8 and 9](../DESIGN.md#8-names-and-package
 All crates have the same version, with `publish = false`. There is no workflow for a release, and CI has no key to sign
 with. It builds a release program for Linux and one for macOS on every run, checks them, prints their size and throws them
 away. The maintainer makes a release with [`scripts/release.sh`](../../scripts/release.sh), as
-[RELEASING.md](../RELEASING.md) says. Cutting a release, publishing a package and making the repository public are for the
+[RELEASING.md](../RELEASING.md) says. Cutting a release and publishing a package are for the
 maintainer. Do not do them on the side.
 
 The release build has its own profile in `Cargo.toml`: `opt-level = "s"` and no symbols, because `scm` waits for the
@@ -176,4 +176,13 @@ If you clone the repository on a new computer, these are missing:
 | Real answers of a tenant | Nowhere | What they showed is in DESIGN, in words and without names |
 | Worktrees and `target` | Only on your computer | Each worktree has a `target` of its own. It grows large: one had 21 GB on 2026-12-27 |
 
-The docs site is in `docs-site/`. CI builds it, and nothing publishes it.
+## The mirror on GitHub
+
+[cdot65/scm-cli-rs](https://github.com/cdot65/scm-cli-rs) is a public copy of this repository with the whole history,
+decided on 2026-12-29. Forgejo pushes to it. Never push or merge there: the next push of the mirror would undo it. The
+work, the issues and the pull requests stay in Forgejo, and are not copied. People without an account there report
+problems in the issues on GitHub.
+
+The docs site is in `docs-site/`. CI in Forgejo builds it. On GitHub,
+[docs.yml](../../.github/workflows/docs.yml) builds it again after each push to `main` and publishes it at
+<https://cdot65.github.io/scm-cli-rs/>. That is the only workflow there.

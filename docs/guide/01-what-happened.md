@@ -33,7 +33,7 @@ prisma-airs-cli already did most of it. Its problem was that it grew one product
 The owner chose a **clean room**: no code, tests, documents or history of the old program, so that the new grammar is not
 bent around old structure ([ADR 0004](../adr/0004-clean-room-rebuild.md)). You may read it to learn how a service
 behaves, and then write your own version. Both programs share only the SDK,
-[scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs), the Rust library that talks to the services.
+[scm-sdk-rs](https://github.com/cdot65/scm-sdk-rs), the Rust library that talks to the services.
 
 ## The decisions
 
@@ -170,7 +170,7 @@ An old command exits with 2. The error names both spellings, because tags are sh
 ```text
 $ scm airs strata objects tags list
 error: `strata objects tags list` from prisma-airs-cli is now `scm firewalls objects tags list` or `scm sase objects tags list`
-Migration guide: https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/migration.md
+Migration guide: https://cdot65.github.io/scm-cli-rs/migration
 ```
 
 Next: [how it works](02-how-it-works.md), or straight to [using `scm`](03-using-scm.md).

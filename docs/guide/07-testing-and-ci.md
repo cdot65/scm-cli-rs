@@ -218,7 +218,7 @@ before the pull request, or leave the slow parts to CI.
 ## CI
 
 The workflow is [.forgejo/workflows/ci.yml](../../.forgejo/workflows/ci.yml). A *runner* is a program that takes jobs
-from Forgejo and runs them on a computer.
+from Forgejo and runs them on a computer. GitHub only [publishes the docs site](08-sdk-and-releases.md#the-mirror-on-github).
 
 ```
  pull request ──┬─► tests ─┐

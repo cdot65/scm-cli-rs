@@ -11,7 +11,7 @@ description: What the scm command line is for, and how much of it works today.
 
 :::warning[Early preview]
 
-The first preview is version 0.1.0, for a few people with an account on the maintainer's server. [Install scm](install.md) says where the archives are, and what to do if [another program called `scm`](install.md#another-scm) is there already. Begin with a test tenant and `--dry-run`: nothing can undo a push or `scm browser publish`.
+The first preview is version 0.1.0. [Install scm](install.md) says where the archives are, and what to do if [another program called `scm`](install.md#another-scm) is there already. Begin with a test tenant and `--dry-run`: nothing can undo a push or `scm browser publish`.
 
 These commands work:
 
@@ -49,7 +49,7 @@ These commands work:
 
 There is no package for npm or Homebrew yet.
 
-**Nearly every command of `scm firewalls` and `scm sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](firewall-operations.md). [Shared configuration](shared-configuration.md) says more. Much of `scm airs` was not tried either, and its pages say so. The README has [one list of what was never tried](https://git.cdot.io/cdot.io/scm-cli-rs#never-tried-with-a-real-tenant).
+**Nearly every command of `scm firewalls` and `scm sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](firewall-operations.md). [Shared configuration](shared-configuration.md) says more. Much of `scm airs` was not tried either, and its pages say so. The README has [one list of what was never tried](https://github.com/cdot65/scm-cli-rs#never-tried-with-a-real-tenant).
 
 If you type an old wording, `scm` names the new form, or says why there is none.
 
@@ -68,7 +68,7 @@ Version 1.0 ships when scm-cli does everything prisma-airs-cli 9.x does, except 
 
 ## Try the build
 
-To use `scm`, [install an archive](install.md). To build it yourself, with Rust 1.89 or newer and a C compiler, in a checkout of the [repository](https://git.cdot.io/cdot.io/scm-cli-rs):
+To use `scm`, [install an archive](install.md). To build it yourself, with Rust 1.89 or newer and a C compiler, in a checkout of the [repository](https://github.com/cdot65/scm-cli-rs):
 
 ```sh
 cargo build --release

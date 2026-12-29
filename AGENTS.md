@@ -1,6 +1,6 @@
 # Working on scm-cli-rs
 
-`scm` is one command line for everything managed through Strata Cloud Manager, built on [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs).
+`scm` is one command line for everything managed through Strata Cloud Manager, built on [scm-sdk-rs](https://github.com/cdot65/scm-sdk-rs).
 
 Read before changing anything:
 
@@ -237,6 +237,8 @@ It runs directly on the Mac, not in a container. Read [docs/macos-build-host.md]
 CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's. The docs job uses the Node.js and pnpm versions in `scripts/ci/install-node.sh`.
 
 - [scripts/release.sh](scripts/release.sh) makes a release, and only the maintainer runs it ([docs/RELEASING.md](docs/RELEASING.md)). It takes the Rust version from `RUST_VERSION` in `ci.yml`. It and its test have to work with bash 3.2.
+- [.github/workflows/docs.yml](.github/workflows/docs.yml) builds the docs site as the `docs` job does and publishes it at <https://cdot65.github.io/scm-cli-rs/>. It runs only on GitHub, on each push of the mirror to `main`. Forgejo ignores that folder because `.forgejo/workflows` is there.
+- What users read (README, changelog, docs site, skill, errors) links to files on GitHub and to pages of the docs site, never to Forgejo. An issue is only its number there, as code, because GitHub makes a link to an issue of its own from `#1`.
 - Actions are pinned to commit SHAs, and downloads to versions and checksums. Workflows get no secrets.
 - The `tests` and `musl` jobs cache the downloaded crates and what was built for the dependencies. Never cache anything of this workspace, or the registry index. The key has the job, the Rust version, `Cargo.lock` and the manifests; add what else changes how a dependency is built.
 - Only pull requests use the cache, and only a push to `main` saves one. `main` always builds from nothing, because the runner keeps apart only what pull request runs write: a push to any branch of this repository can write what others read.
@@ -247,7 +249,7 @@ CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is
 
 ## Issues, branches and commits
 
-Issues and pull requests live in Forgejo at [cdot.io/scm-cli-rs](https://git.cdot.io/cdot.io/scm-cli-rs). Use `tea`, not `gh`:
+Issues and pull requests live in Forgejo at [cdot.io/scm-cli-rs](https://git.cdot.io/cdot.io/scm-cli-rs), which needs an account. [cdot65/scm-cli-rs](https://github.com/cdot65/scm-cli-rs) on GitHub is a mirror with the whole history: Forgejo pushes to it, so never push or merge there. Whoever has no account reports problems there ([Contributing](docs-site/docs/contributing.md)). For the work itself use `tea`, not `gh`:
 
 ```sh
 tea issues list --repo cdot.io/scm-cli-rs

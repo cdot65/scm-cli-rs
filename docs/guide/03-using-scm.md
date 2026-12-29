@@ -13,7 +13,6 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 
 | You need | For what |
 |---|---|
-| An account in Forgejo with access to this repository | To download `scm`. There is no package for npm or Homebrew |
 | Rust 1.89 or newer and a C compiler | Only to [build it](#build-it) yourself |
 | The TSG ID of a tenant | A *tenant* is one Strata Cloud Manager tenant, which is one tenant service group (TSG) |
 | The client ID and client secret of a service account | A *service account* is a login for programs. `scm` signs in with it |
@@ -24,7 +23,7 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 1. Look for another `scm` on your computer: `command -v scm`. prisma-airs-cli and the Python `pan-scm-cli` install a
    command with that name too. Keep only one, or put this one in a folder of its own.
 2. Download the archive for your computer and `SHA256SUMS` from the
-   [releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases). Or [build it](#build-it).
+   [releases page](https://github.com/cdot65/scm-cli-rs/releases). Or [build it](#build-it).
 3. Check the archive, unpack it, and copy `scm` into a folder of your `PATH`. [Install scm](../../docs-site/docs/install.md)
    has the commands for Linux and macOS, and how to upgrade and remove it.
 4. `scm --version` answers `0.1.0`. Another answer is another program.

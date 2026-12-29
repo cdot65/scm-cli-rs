@@ -1,18 +1,19 @@
 # Changelog
 
-What is new in each version of `scm`, for the people who use it. The text of a section is also the text of its release.
+What is new in each version of `scm`, for the people who use it. The text of a section is also the text of its release. A number such as `#309` is that of an issue in the tracker of the maintainer, which is not public.
 
-<!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. -->
+<!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. The number of an issue is code, because GitHub would make a link to another one from it. -->
 
 ## 0.1.1
 
 ### What is new
 
-- **A change no longer needs every secret again** ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)). If you say nothing of one of these, the item keeps it: the bind password of LDAP profiles, the secrets of RADIUS and TACACS+ servers, the pre-shared key of IKE gateways, the secrets of BGP and OSPF authentication profiles, the passcode and uninstall password of agent profiles, and the passwords of HTTP profiles, external dynamic lists and PPPoE. **Nobody has checked a sign-in with a real server after a push.** Try one after your first. Another address, or another protection of the connection such as `ssl`, still needs the secret again. So does every change of an item with another kind of secret, such as remote networks with BGP and IKE gateways with post-quantum keys.
-- `scm` refuses a `description` of regions and HTTP profiles in a file, because the service drops it without an error, and a `tag` of regions, which the service refuses ([#350](https://git.cdot.io/cdot.io/scm-cli-rs/issues/350)).
-- **New commands to change things:** HIP objects ([#349](https://git.cdot.io/cdot.io/scm-cli-rs/issues/349)), and in `firewalls network` interface management profiles, DNS proxies and route prefix lists ([#351](https://git.cdot.io/cdot.io/scm-cli-rs/issues/351)). All have `create`, `update`, `replace`, `export` and `import`.
-- **Applications and application filters take all fields of the service,** such as ports, timeouts, signatures and tags. In a file they have the service's names, and `scm` refuses any other. `--tag` and `--no-certifications` of applications are gone, and `--sub-category` of filters is now `--subcategory` ([#349](https://git.cdot.io/cdot.io/scm-cli-rs/issues/349)).
-- `setup folders delete` no longer says "deleted" for a folder that is still there, because another one is below it ([#348](https://git.cdot.io/cdot.io/scm-cli-rs/issues/348)).
+- **A change no longer needs every secret again** (`#309`). If you say nothing of one of these, the item keeps it: the bind password of LDAP profiles, the secrets of RADIUS and TACACS+ servers, the pre-shared key of IKE gateways, the secrets of BGP and OSPF authentication profiles, the passcode and uninstall password of agent profiles, and the passwords of HTTP profiles, external dynamic lists and PPPoE. **Nobody has checked a sign-in with a real server after a push.** Try one after your first. Another address, or another protection of the connection such as `ssl`, still needs the secret again. So does every change of an item with another kind of secret, such as remote networks with BGP and IKE gateways with post-quantum keys.
+- `scm` refuses a `description` of regions and HTTP profiles in a file, because the service drops it without an error, and a `tag` of regions, which the service refuses (`#350`).
+- **New commands to change things:** HIP objects (`#349`), and in `firewalls network` interface management profiles, DNS proxies and route prefix lists (`#351`). All have `create`, `update`, `replace`, `export` and `import`.
+- **Applications and application filters take all fields of the service,** such as ports, timeouts, signatures and tags. In a file they have the service's names, and `scm` refuses any other. `--tag` and `--no-certifications` of applications are gone, and `--sub-category` of filters is now `--subcategory` (`#349`).
+- `setup folders delete` no longer says "deleted" for a folder that is still there, because another one is below it (`#348`).
+- The docs are a site now: <https://cdot65.github.io/scm-cli-rs/>. Errors about old commands link to it.
 - Pushes of `Remote Networks`, of all of Prisma Access at once and of every kind of enabled rule were delivered on one real tenant.
 
 ## 0.1.0 (2026-12-28)
@@ -21,7 +22,7 @@ The first preview of `scm`, one command line for everything managed through Stra
 
 **Begin with a test tenant, and run each change with `--dry-run` first. Nothing can undo a push or `scm browser publish`.**
 
-[How to install, check, upgrade and remove it](https://git.cdot.io/cdot.io/scm-cli-rs#install)
+[How to install, check, upgrade and remove it](https://github.com/cdot65/scm-cli-rs#install)
 
 ### What it can do
 
@@ -49,18 +50,18 @@ prisma-airs-cli (up to 9.x) and the Python `pan-scm-cli` install a command `scm`
 
 One tenant was used for all tries. Never tried there:
 
-- **`firewalls`, `sase`** ([#270](https://git.cdot.io/cdot.io/scm-cli-rs/issues/270)): a rule that matches traffic, enabled rules of other kinds than security and NAT, a push of `Remote Networks`, with `--admin all` or to several firewalls, turning on mobile users, settings of the whole tenant, and `sase deployment bgp-routing reset`.
-- **`sase ztna`** ([#273](https://git.cdot.io/cdot.io/scm-cli-rs/issues/273)): everything.
-- **`airs`** ([#271](https://git.cdot.io/cdot.io/scm-cli-rs/issues/271)): requests to a model, red team scans and AgentGuard.
-- **`dlp`** ([#338](https://git.cdot.io/cdot.io/scm-cli-rs/issues/338)): a real incident, a report, and one EDM dataset.
-- **`browser`** ([#341](https://git.cdot.io/cdot.io/scm-cli-rs/issues/341)): a real device, a user request, cloud storage that works, and an IdP application sync.
+- **`firewalls`, `sase`** (`#270`): a rule that matches traffic, enabled rules of other kinds than security and NAT, a push of `Remote Networks`, with `--admin all` or to several firewalls, turning on mobile users, settings of the whole tenant, and `sase deployment bgp-routing reset`.
+- **`sase ztna`** (`#273`): everything.
+- **`airs`** (`#271`): requests to a model, red team scans and AgentGuard.
+- **`dlp`** (`#338`): a real incident, a report, and one EDM dataset.
+- **`browser`** (`#341`): a real device, a user request, cloud storage that works, and an IdP application sync.
 
-The [README](https://git.cdot.io/cdot.io/scm-cli-rs#never-tried-with-a-real-tenant) has a longer list, and [the guide](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) the whole table.
+The [README](https://github.com/cdot65/scm-cli-rs#never-tried-with-a-real-tenant) has a longer list, and [the guide](https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) the whole table.
 
 ### Known problems
 
 - `scm` cannot show what exactly a push will change. Look in the web interface first.
-- [A few commands](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md#what-10-leaves-out) of `firewalls` and `sase` are held back, because the vendor's documents and the SDK disagree. DNS proxies and logical routers, for example, can only be listed, shown and deleted.
+- [A few commands](https://github.com/cdot65/scm-cli-rs/blob/main/docs/DESIGN.md#what-10-leaves-out) of `firewalls` and `sase` are held back, because the vendor's documents and the SDK disagree. DNS proxies and logical routers, for example, can only be listed, shown and deleted.
 - The service refused `quarantined-devices` with HTTP 400, `sase adem route-hops` with HTTP 400, and `sase mobile-agent locations` with HTTP 500.
-- Most items with a secret need it again for each change, also if you change only the description ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)).
+- Most items with a secret need it again for each change, also if you change only the description (`#309`).
 - There is no shell completion. Use `--help` at every level.
