@@ -34,6 +34,7 @@ mod places_of_snippets;
 mod quarantined_devices;
 mod refusals;
 mod regions;
+mod route_maps;
 mod routing;
 mod routing_auth;
 mod rules_of_snippets;

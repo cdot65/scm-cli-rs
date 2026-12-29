@@ -41,6 +41,8 @@ pub(super) const ORDER: &[&str] = &[
     "network ospf-auth-profiles",
     "network route-access-lists",
     "network route-prefix-lists",
+    "network bgp-route-maps",
+    "network bgp-route-map-redistributions",
     "network bgp-filtering-profiles",
     "network bgp-address-family-profiles",
     "network bgp-redistribution-profiles",
@@ -57,6 +59,7 @@ pub(super) const ORDER: &[&str] = &[
     "network ike-gateways",
     "network ipsec-tunnels",
     "network zones",
+    "network logical-routers",
     // What rules look for.
     "security url-categories",
     "security anti-spyware",

@@ -1,5 +1,5 @@
 //! For items of which the service drops a field that it does not know, without an error, as a real tenant showed on
-//! 2026-12-28. The SDK has such names for some fields, and the vendor's documents the right ones. So `scm` sends only
+//! 2026-12-28. The right names are those of the vendor's documents, but for a few that only the service showed. So `scm` sends only
 //! the fields that a description names, and says which one takes the place of a wrong one.
 
 use std::collections::BTreeSet;
@@ -16,7 +16,9 @@ const EVERY_ITEM: [&str; 4] = ["id", "name", "folder", "snippet"];
 /// The fields of one kind of item.
 pub(crate) struct Sent {
     pub(crate) fields: &'static [&'static str],
-    /// The fields of the objects at or in a field, by the name of that field. What is not named here is sent as it is.
+    /// The fields of the objects at or in a field, by the name of that field. If it has other ones in another place, some
+    /// names of the fields around it come before it, as in `set.ipv4`. The first that fits counts. What is not named
+    /// here is sent as it is.
     pub(crate) inside: &'static [(&'static str, &'static [&'static str])],
     /// The names that the service drops or refuses, and what takes the place of each, if anything does.
     pub(crate) wrong: &'static [(&'static str, Option<&'static str>)],
@@ -32,7 +34,7 @@ impl Sent {
         let mut others = BTreeSet::new();
         for (name, value) in item.as_object().into_iter().flatten() {
             if self.has(name) {
-                self.others_inside(name, name, value, &mut others);
+                self.others_inside(name, value, &mut others);
             } else if !value.is_null() {
                 others.insert(name.clone());
             }
@@ -40,18 +42,21 @@ impl Sent {
         others
     }
 
-    /// Adds the other fields in `value`, which is at `path` in the field `name`.
-    fn others_inside(&self, name: &str, path: &str, value: &Value, others: &mut BTreeSet<String>) {
+    /// Adds the other fields in `value`, which is at `path`.
+    fn others_inside(&self, path: &str, value: &Value, others: &mut BTreeSet<String>) {
         if let Value::Array(entries) = value {
             for entry in entries {
-                self.others_inside(name, path, entry, others);
+                self.others_inside(path, entry, others);
             }
         }
-        let known = self.inside.iter().find(|(field, _)| *field == name);
+        let known = self.inside.iter().find(|(field, _)| {
+            let before = path.strip_suffix(field);
+            before.is_some_and(|before| before.is_empty() || before.ends_with('.'))
+        });
         for (name, value) in value.as_object().into_iter().flatten() {
             let path = format!("{path}.{name}");
             if known.is_none_or(|(_, known)| known.contains(&name.as_str())) {
-                self.others_inside(name, &path, value, others);
+                self.others_inside(&path, value, others);
             } else if !value.is_null() {
                 others.insert(path);
             }
@@ -115,8 +120,8 @@ impl Sent {
     }
 }
 
-/// For `.prepare`: refuses anything but a list of objects at `at`, and anything but an object around it. The SDK has no
-/// type for such a list, so it would send whatever a file has.
+/// For `.prepare`: refuses anything but a list of objects at `at`, and anything but an object around it. The SDK's
+/// error for another value does not name the field.
 pub(crate) fn refuse_other_than_objects(body: &Value, at: &str) -> Result<(), Error> {
     let mut place = body;
     let mut is_right = true;

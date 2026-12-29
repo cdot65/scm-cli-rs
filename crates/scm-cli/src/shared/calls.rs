@@ -256,16 +256,6 @@ pub(super) fn place(
 /// one where a real tenant had any.
 pub(crate) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
 
-/// For the help of what cannot be created, so that only its list was read on 2026-12-26 (issue 270). An empty list proves
-/// only that the service takes the request. A macro, because `concat!` takes no constant.
-macro_rules! only_listed {
-    () => {
-        "With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried \
-         anything else with scm yet, such as a deletion."
-    };
-}
-pub(crate) use only_listed;
-
 /// For the help of what was created, changed and deleted on 2026-12-29 (issue 351).
 macro_rules! tried_since {
     () => {
@@ -274,6 +264,15 @@ macro_rules! tried_since {
     };
 }
 pub(crate) use tried_since;
+
+/// For the help of what nobody has changed with `scm` in a real tenant yet (issue 351). What replaces it once that is
+/// done is [`tried_since`].
+macro_rules! not_tried_yet {
+    () => {
+        "`create`, `update`, `replace`, `delete`, `export` and `import` were not tried against the real service yet."
+    };
+}
+pub(crate) use not_tried_yet;
 
 /// The text of [`TRIED`], for a note that goes on after it with `concat!`.
 macro_rules! tried {

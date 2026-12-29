@@ -1,6 +1,6 @@
-//! `firewalls network interface-management-profiles`, `dns-proxies` and `route-prefix-lists`: the SDK has other names
-//! for some of their fields, which the service drops without an error or refuses (a real tenant, 2026-12-28). So `scm`
-//! sends only those of the service.
+//! `firewalls network interface-management-profiles`, `dns-proxies` and `route-prefix-lists`: the
+//! service drops a field that it does not know without an error or refuses it (a real tenant, 2026-12-28), and
+//! prisma-airs-cli has such names. So `scm` sends only those of the service.
 
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
@@ -438,7 +438,7 @@ fn an_item_of_a_device_or_a_snippet_goes_back_to_it() {
     world.done();
 }
 
-/// The SDK and prisma-airs-cli have texts there, and the service answered with HTTP 400.
+/// prisma-airs-cli has texts there, and the service answered with HTTP 400.
 #[test]
 fn permitted_addresses_are_objects() {
     let world = done(World::new(1));
@@ -476,7 +476,7 @@ fn permitted_addresses_are_objects() {
     world.done();
 }
 
-/// The SDK has no type for these, so it would send anything.
+/// The error of the SDK would not name the field.
 #[test]
 fn what_comes_only_from_a_file_is_a_list_of_objects() {
     let world = done(World::new(0));
@@ -525,7 +525,7 @@ fn default_inheritance_takes_only_the_name_of_an_interface() {
     world.done();
 }
 
-/// Only the SDK names it, and the service keeps it.
+/// The vendor's specification does not have it, and the service keeps it.
 #[test]
 fn a_management_profile_can_offer_snmp() {
     let world = done(World::new(0));

@@ -36,6 +36,15 @@ impl Case {
         field.replace("type/url/", "type/*/").replace('/', ".")
     }
 
+    /// Changes something else, which `scm` sends as it is.
+    fn touch(&self, item: &mut Value) {
+        match self.command {
+            // Unknown fields are refused there.
+            ROUTERS => put_at(item, "/description", "other".into()),
+            _ => put_at(item, "/not_known_to_scm", json!([1])),
+        }
+    }
+
     fn one(&self) -> Expect {
         Expect::get(format!("{}/{}", self.path, id(1)))
     }
@@ -168,6 +177,14 @@ fn cases() -> Vec<Case> {
                 {"name": 1, "key": FIRST, "preferred": true}, {"name": 2, "key": SECOND, "preferred": false},
             ]}),
             ("/md5/0", "key"),
+        ),
+        case(
+            ROUTERS,
+            "/config/network/v1/logical-routers",
+            json!({"vrf": [{"name": "default", "ospf": {"auth_profile": [{"name": "a", "md5": [
+                {"name": 1, "key": FIRST, "preferred": true}, {"name": 2, "key": SECOND, "preferred": false},
+            ]}]}}]}),
+            ("/vrf/0/ospf/auth_profile/0/md5/0", "key"),
         ),
         Case {
             flags: Some((
@@ -335,7 +352,7 @@ fn a_file_without_the_secret_keeps_the_one_that_the_item_has() {
         );
         let (mut file, mut changed) = (file, case.item.clone());
         for item in [&mut file, &mut changed] {
-            put_at(item, "/not_known_to_scm", json!([1]));
+            case.touch(item);
         }
         case.takes(&case.item, &file, &changed);
     }
@@ -375,6 +392,7 @@ fn a_new_secret_and_null_are_taken_at_their_word() {
     }
 }
 
+const ROUTERS: &str = "network logical-routers";
 const ETHERNET: &str = "network ethernet-interfaces";
 
 #[test]
@@ -400,7 +418,7 @@ fn only_the_encrypted_form_goes_back() {
                 continue;
             }
             let mut file = bare(&case.item);
-            put_at(&mut file, "/not_known_to_scm", json!([1]));
+            case.touch(&mut file);
             let run = case.run(&there, &replace(), &file, None);
             let error = failure(&run, 1);
             assert!(
@@ -544,7 +562,8 @@ fn another_protection_of_the_connection_needs_the_secret_again() {
 
 /// The three whose servers each have a secret, and the list of MD5 keys.
 fn lists() -> Vec<(Case, &'static str)> {
-    let has_two = |case: &Case| case.item.to_string().contains(SECOND);
+    // Those of a router have a test of their own.
+    let has_two = |case: &Case| case.command != ROUTERS && case.item.to_string().contains(SECOND);
     let cases = cases().into_iter().filter(has_two);
     cases
         .map(|case| {
@@ -601,7 +620,7 @@ fn an_entry_of_a_list_goes_by_its_name_and_never_by_its_place() {
         let twice = with(json!([first, new(second, "name", first["name"].clone())]));
         case.refuses(&case.item, &bare(&twice), secret);
         let mut file = bare(&twice);
-        put_at(&mut file, "/not_known_to_scm", json!([1]));
+        case.touch(&mut file);
         case.refuses(&twice, &file, secret);
         // As long as nobody touches the list, each stays where it is.
         let mut renamed = twice.clone();
@@ -757,4 +776,35 @@ fn every_other_secret_is_needed_again() {
     let run = http.run(&there, &replace(), &file, None);
     let error = failure(&run, 1);
     assert!(error.contains("`format.traffic."), "{error}");
+}
+
+/// Every list on the way goes by the names in it, not only the outermost one.
+#[test]
+fn a_key_of_a_router_stays_with_its_name_if_the_lists_have_another_order() {
+    let case = case_of(ROUTERS);
+    let key = |name: u32, key: &str| json!({"name": name, "key": key});
+    let profile = |name: &str, keys: &[Value]| json!({"name": name, "md5": keys});
+    let router = |profiles: &[Value]| {
+        json!({"id": id(1), "name": "one", "folder": "Texas", "vrf": [
+            {"name": "default", "ospf": {"auth_profile": profiles}},
+        ]})
+    };
+    let other = format!("{SECOND}other");
+    let there = router(&[
+        profile("a", &[key(1, FIRST), key(2, SECOND)]),
+        profile("b", &[key(1, &other)]),
+    ]);
+    let turned = router(&[
+        profile("b", &[key(1, &other)]),
+        profile("a", &[key(2, SECOND), key(1, FIRST)]),
+    ]);
+    case.takes(&there, &bare(&turned), &turned);
+
+    // A key or a profile with another name has none to go back.
+    for unknown in [
+        router(&[profile("a", &[key(3, FIRST)])]),
+        router(&[profile("c", &[key(1, FIRST)])]),
+    ] {
+        case.refuses(&there, &bare(&unknown), &case.field());
+    }
 }

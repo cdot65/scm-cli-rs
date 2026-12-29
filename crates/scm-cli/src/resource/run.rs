@@ -3365,7 +3365,7 @@ impl<'a> Call<'a> {
                 continue;
             };
             let (holders, key) = rule.pointer.rsplit_once('/').unwrap_or_default();
-            for holder in item::find(result, holders) {
+            'holders: for holder in item::find(result, holders) {
                 let pointer = format!("{holder}/{key}");
                 if !result.pointer(&holder).is_some_and(Value::is_object)
                     || given.pointer(&pointer).is_some()
@@ -3376,7 +3376,15 @@ impl<'a> Call<'a> {
                 let Some((before, after, rest)) = same_entry(current, result, &pointer) else {
                     continue;
                 };
-                let stored = before.pointer(rest).and_then(Value::as_str);
+                let mut place = (before, after, rest);
+                // An entry of a list goes by its name in every list on the way.
+                while entry_of(place.1, place.2).is_some() {
+                    let Some(entry) = same_entry(place.0, place.1, place.2) else {
+                        continue 'holders;
+                    };
+                    place = entry;
+                }
+                let stored = place.0.pointer(place.2).and_then(Value::as_str);
                 let Some(stored) = stored.filter(|stored| is_encrypted(stored)) else {
                     continue;
                 };

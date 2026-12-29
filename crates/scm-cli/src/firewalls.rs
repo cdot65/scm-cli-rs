@@ -1,7 +1,6 @@
 //! `scm firewalls`: shared configuration, and what only firewalls have (DESIGN section 2).
 
 mod devices;
-mod held_back;
 mod network;
 mod operations;
 mod routing;

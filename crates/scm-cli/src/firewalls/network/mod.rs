@@ -112,7 +112,7 @@ fn names_in(list: Option<&Value>) -> Vec<String> {
 /// Says what a change takes out: one of the forms of a group, of which an item has one at a time, with or without
 /// another in its place, and what is no longer in one of `lists`, also if the whole list is gone. A file for `import`
 /// need not name what goes.
-fn what_is_taken_out(
+pub(super) fn what_is_taken_out(
     before: &Value,
     after: &Value,
     groups: &[&[&str]],

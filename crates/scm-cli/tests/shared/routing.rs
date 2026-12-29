@@ -1,5 +1,5 @@
-//! What only `firewalls network` has for routing: BGP profiles, lists and maps, and logical routers. Nobody has seen
-//! a real one, so the items here come from the vendor's specification and from the types of the SDK.
+//! What only `firewalls network` has for routing: BGP profiles, lists and maps, and logical routers. The items here come
+//! from the vendor's specification.
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
@@ -10,20 +10,19 @@ const FAMILIES: &str = "bgp-address-family-profiles";
 const FILTERING: &str = "bgp-filtering-profiles";
 const REDISTRIBUTION: &str = "bgp-redistribution-profiles";
 const ACCESS: &str = "route-access-lists";
-/// Those on which the vendor and the SDK agree.
+/// Those that keep whatever a file has.
 const WHOLE: [&str; 4] = [FAMILIES, FILTERING, REDISTRIBUTION, ACCESS];
 
 const MAPS: &str = "bgp-route-maps";
 const MAP_REDISTRIBUTIONS: &str = "bgp-route-map-redistributions";
 const ROUTERS: &str = "logical-routers";
-/// Those of decision C8, which nothing creates or changes yet.
-const HELD_BACK: [&str; 3] = [MAPS, MAP_REDISTRIBUTIONS, ROUTERS];
+/// How these are created and changed is in `route_maps.rs`.
+const NAMED: [&str; 3] = [MAPS, MAP_REDISTRIBUTIONS, ROUTERS];
 
 /// What only it does is in `service_names.rs`.
 const PREFIXES: &str = "route-prefix-lists";
 
-const ONLY_LISTED: &str = "With a real tenant, only lists were read so far with scm, and many of them were empty. Nobody has tried \
-     anything else with scm yet, such as a deletion.";
+const NOT_TRIED: &str = "were not tried against the real service yet";
 
 const TRIED: &str = "On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.";
 
@@ -102,16 +101,10 @@ fn item(resource: &str) -> Value {
             },
             {"name": 20, "action": "deny", "source_address": {"entry": {"address": "192.0.2.0"}}, "later": 1},
         ]}}}),
-        MAPS => json!({"description": "at the edge", "route_map": [{
-            "name": 10, "action": "permit", "description": "first",
-            "match": {"origin": "igp", "tag": 7, "ipv4": {"address": "nets"}},
-            "set": {"aspath_prepend": "65001", "metric": {"action": "add", "value": 5}},
-        }]}),
-        MAP_REDISTRIBUTIONS => json!({
-            "description": "at the edge",
-            "bgp": {"ospf": {"route_map": [{"name": 10, "action": "permit", "match": {"metric": 3}}]}},
-            "ospf": {"rib": {"route_map": [{"name": 20, "action": "deny"}]}},
-        }),
+        MAPS => json!({"route_map": [{"name": 10, "action": "permit"}]}),
+        MAP_REDISTRIBUTIONS => {
+            json!({"bgp": {"ospf": {"route_map": [{"name": 10, "action": "permit"}]}}})
+        }
         PREFIXES => json!({"type": {"ipv4": {"ipv4_entry": [{
             "name": 20, "action": "deny",
             "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}},
@@ -393,116 +386,6 @@ fn what_is_missing_twice_or_not_known_is_refused_before_anything_is_sent() {
     world.done();
 }
 
-#[test]
-fn what_the_vendor_and_the_sdk_dispute_is_only_shown_and_deleted() {
-    let world = done(World::new(3 * 5));
-    for resource in HELD_BACK {
-        let words = format!("firewalls network {resource}");
-        let there = item(resource);
-        let all = answer(resource, std::slice::from_ref(&there));
-        world.expect(listed(resource, "100"), all);
-        let list = world.run(&format!("{words} list --folder Texas --output json"));
-        assert_eq!(data(&list), json!([there]), "{words}");
-        for output in ["json", "pretty"] {
-            world.expect(listed(resource, "200").query("name", "edge"), there.clone());
-            world.expect(one(resource), there.clone());
-            let get = format!("{words} get edge --folder Texas --output {output}");
-            let get = world.run(&get);
-            assert_eq!(get.code(), Some(0), "{}", get.stderr_text());
-            if output == "json" {
-                assert_eq!(data(&get), there, "{words}");
-            } else {
-                assert!(get.stdout_text().contains("at the edge"), "{words}");
-            }
-        }
-        world.expect(one(resource), there.clone());
-        world.expect_empty(Expect::delete(format!("{}/{}", path(resource), id(1))));
-        let deleted = world.run(&format!("{words} delete {} --force", id(1)));
-        assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
-        assert!(deleted.stderr_text().ends_with(NOT_LIVE), "{words}");
-
-        for verb in ["create", "update", "replace", "export", "import"] {
-            failure(&world.run(&format!("{words} {verb} --folder Texas")), 2);
-        }
-        for verb in ["", " list", " delete"] {
-            let help = world.run(&format!("{words}{verb} --help"));
-            let help = help.stdout_text().replace('\n', " ");
-            let says = if verb == " delete" {
-                "scm cannot make it again"
-            } else {
-                "describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back"
-            };
-            assert!(help.contains(says), "{words}{verb}: {help}");
-            let data =
-                "`list --folder <folder> --all --output json` has the data, with secrets hidden";
-            assert_eq!(
-                help.contains(data),
-                verb != " delete",
-                "{words}{verb}: {help}"
-            );
-        }
-    }
-    world.done();
-}
-
-/// In these, a field has the form of the vendor's specification.
-#[test]
-fn an_item_that_the_sdk_cannot_read_is_an_error_that_names_the_cause() {
-    let world = done(World::new(4 * 2));
-    let with = |resource, at: &str, value: Value| {
-        let mut item = item(resource);
-        *item.pointer_mut(at).unwrap() = value;
-        item
-    };
-    let peer = "/vrf/0/bgp/peer_group/0/peer/0/connection_options";
-    let map = "/bgp/ospf/route_map/0/match";
-    for (resource, there) in [
-        (
-            MAPS,
-            with(
-                MAPS,
-                "/route_map/0/match/ipv4/address",
-                json!({"access_list": "a"}),
-            ),
-        ),
-        (
-            MAPS,
-            with(MAPS, "/route_map/0/set/aspath_prepend", json!([65001])),
-        ),
-        (
-            MAP_REDISTRIBUTIONS,
-            with(
-                MAP_REDISTRIBUTIONS,
-                map,
-                json!({"ipv4": {"address": {"prefix_list": "a"}}}),
-            ),
-        ),
-        (
-            ROUTERS,
-            with(
-                ROUTERS,
-                peer,
-                json!({"hold_time": 90, "authentication": "a"}),
-            ),
-        ),
-    ] {
-        world.expect(
-            listed(resource, "100"),
-            answer(resource, std::slice::from_ref(&there)),
-        );
-        world.expect(one(resource), there);
-        for words in ["list --folder Texas", &format!("get {}", id(1))] {
-            let error = failure(
-                &world.run(&format!("firewalls network {resource} {words}")),
-                1,
-            );
-            let says = "a field in the form of the vendor's documents";
-            assert!(error.contains(says), "{resource} {words}: {error}");
-        }
-    }
-    world.done();
-}
-
 /// Every place of section 4 of the area file, and others that can only be guessed. Each secret has a number.
 fn router_with_secrets() -> Value {
     let mut router = item(ROUTERS);
@@ -510,7 +393,7 @@ fn router_with_secrets() -> Value {
     vrf["ospf"]["auth_profile"] = json!([
         {"name": "plain", "password": "gull-01"},
         {"name": "signed", "md5": [
-            {"name": "1", "key": "gull-02", "preferred": true}, {"name": "2", "key": "gull-03", "later": "gull-04"},
+            {"name": 1, "key": "gull-02", "preferred": true}, {"name": 2, "key": "gull-03", "later": "gull-04"},
         ]},
     ]);
     vrf["ospfv3"] = json!({
@@ -609,7 +492,7 @@ fn no_secret_of_a_logical_router_comes_out() {
 
     // One that the SDK cannot read, and an answer that repeats a secret.
     let mut unreadable = router;
-    unreadable["vrf"][0]["ospf"]["auth_profile"][1]["md5"][0]["name"] = 1.into();
+    unreadable["vrf"][0]["ospf"]["auth_profile"][1]["md5"][0]["name"] = "one".into();
     world.expect(texas(&path(ROUTERS), "100", "0"), all(&[unreadable]));
     let list = world.run(&format!("{words} list --folder Texas --debug"));
     failure(&list, 1);
@@ -649,7 +532,7 @@ fn a_secret_that_a_newer_service_adds_to_a_bgp_item_is_hidden() {
 #[test]
 fn sase_names_the_command_of_firewalls() {
     let world = done(World::new(0));
-    for resource in WHOLE.into_iter().chain(HELD_BACK).chain([PREFIXES]) {
+    for resource in WHOLE.into_iter().chain(NAMED).chain([PREFIXES]) {
         for words in ["", " list", " list --folder Texas", " --help"] {
             let error = failure(&world.run(&format!("sase net {resource}{words}")), 2);
             let says =
@@ -661,7 +544,7 @@ fn sase_names_the_command_of_firewalls() {
             let help = help.stdout_text().replace('\n', " ");
             let says = match resource {
                 PREFIXES => "On 2026-12-29, every command here worked",
-                _ if HELD_BACK.contains(&resource) => ONLY_LISTED,
+                _ if NAMED.contains(&resource) => NOT_TRIED,
                 _ => TRIED,
             };
             assert!(help.contains(says), "{help}");
@@ -671,7 +554,7 @@ fn sase_names_the_command_of_firewalls() {
     for domain in ["firewalls", "sase"] {
         let help = world.run(&format!("{domain} network --help"));
         let help = help.stdout_text();
-        for resource in WHOLE.into_iter().chain(HELD_BACK).chain([PREFIXES]) {
+        for resource in WHOLE.into_iter().chain(NAMED).chain([PREFIXES]) {
             assert!(help.contains(&format!("`{resource}`")), "{help}");
         }
         assert!(help.contains("Only `scm firewalls network` has"), "{help}");
