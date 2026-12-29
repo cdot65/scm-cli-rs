@@ -9,15 +9,15 @@ use crate::tenant::Service;
 const TRIED: &str = "On 2026-12-26, `list`, `get`, `create` and `delete` worked with one real tenant in a snippet. The \
                      request of a change worked there on 2026-12-28, but not yet from `update`, `replace` or `import`.";
 
-/// What the SDK insists on (scm-sdk-rs 0.13.1), and the service does not. It takes the two forms only as objects.
-const CAUSE: &str = "known causes are a HIP object without an ID, such as one of the vendor's, one with `severity` or \
-                     `has_malware`, a category without `criteria`, a certificate attribute without a `value`, and an \
-                     encrypted location without an `encryption_state`, which scm cannot read here yet";
+/// What the SDK insists on (scm-sdk-rs 0.14.0), and the service does not.
+const CAUSE: &str = "known causes are a HIP object without an ID, such as one of the vendor's, a category without \
+                     `criteria`, and a certificate attribute without a `value`, which scm cannot read here yet";
 
 /// For each command that takes a file.
 const FROM_FILE: &str = "The criteria are only in the file, and a category that scm does not know is an error. `severity` \
-                         of missing patches and `has_malware` of a mobile device cannot be sent yet, so a HIP object with \
-                         one of them cannot be changed either.";
+                         of missing patches is an object with one comparison, such as `{\"greater_equal\": 3}`, and \
+                         `has_malware` of a mobile device is `{\"no\": {}}` or `{\"yes\": {}}`: the service refuses a \
+                         number and a boolean there.";
 
 /// The fields beside those of every item.
 const FIELDS: [&str; 12] = [
@@ -122,7 +122,7 @@ fn refuse_unknown(before: &Value, after: &Value) -> Result<(), Error> {
     }
 }
 
-/// Refuses what the SDK refuses too without saying why, and what it takes only in a form that the service refuses.
+/// Refuses what the SDK or the service refuses too, without saying why.
 fn refuse_what_cannot_be_sent(body: &Value) -> Result<(), Error> {
     let refuse = |why| Err(Error::Operational(why));
     for category in [
@@ -139,32 +139,57 @@ fn refuse_what_cannot_be_sent(body: &Value) -> Result<(), Error> {
         }
     }
     for (category, list, needed) in [
-        ("certificate", "certificate_attributes", ["name", "value"]),
         (
-            "disk_encryption",
-            "encrypted_locations",
-            ["name", "encryption_state"],
+            "certificate",
+            "certificate_attributes",
+            &["name", "value"][..],
         ),
+        ("disk_encryption", "encrypted_locations", &["name"]),
     ] {
-        let mut entries = body[category]["criteria"][list]
-            .as_array()
-            .into_iter()
-            .flatten();
+        let list_at = &body[category]["criteria"][list];
+        let mut entries = list_at.as_array().into_iter().flatten();
         if entries.any(|entry| needed.iter().any(|field| entry[field].is_null())) {
             return refuse(format!(
                 "each entry in `{category}.criteria.{list}` needs {}",
-                spell_all(needed, "and")
+                spell_all(needed.iter().copied(), "and")
             ));
         }
     }
-    for at in [
-        "patch_management.criteria.missing_patches.severity",
-        "mobile_device.criteria.applications.has_malware",
+    for (at, kinds, such_as) in [
+        (
+            "patch_management.criteria.missing_patches.severity",
+            &[
+                "greater_equal",
+                "greater_than",
+                "is",
+                "is_not",
+                "less_equal",
+                "less_than",
+            ][..],
+            "{\"greater_equal\": 3}",
+        ),
+        (
+            "mobile_device.criteria.applications.has_malware",
+            &["no", "yes"],
+            "{\"no\": {}}",
+        ),
     ] {
         let value = body.pointer(&format!("/{}", at.replace('.', "/")));
-        if value.is_some_and(|value| !value.is_null()) {
+        let Some(value) = value.filter(|value| !value.is_null()) else {
+            continue;
+        };
+        let mut given = value
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(kind, _)| kind);
+        let is_known = given
+            .next()
+            .is_some_and(|kind| kinds.contains(&kind.as_str()));
+        if !is_known || given.next().is_some() {
             return refuse(format!(
-                "`{at}` cannot be sent yet, because the SDK has another form of it than the service takes"
+                "`{at}` needs an object with exactly one of {}, such as `{such_as}`",
+                spell_all(kinds.iter().copied(), "or")
             ));
         }
     }

@@ -1,5 +1,5 @@
 //! `objects hip-objects` and `hip-profiles`. The items come from the vendor's specification, which a real tenant
-//! followed (2026-12-28), and the SDK has other types for some of their fields.
+//! followed (2026-12-28).
 
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
@@ -42,7 +42,7 @@ fn object() -> Value {
         "patch_management": {
             "criteria": {
                 "is_installed": true, "is_enabled": "yes",
-                "missing_patches": {"check": "has-none", "patches": ["KB1"]},
+                "missing_patches": {"check": "has-none", "severity": {"greater_equal": 3}, "patches": ["KB1"]},
             },
             "vendor": vendor, "exclude_vendor": false,
         },
@@ -55,7 +55,7 @@ fn object() -> Value {
         "disk_backup": {"criteria": {"last_backup_time": {"not_available": {}}}},
         "disk_encryption": {"criteria": {
             "is_installed": true,
-            "encrypted_locations": [{"name": "C:\\", "encryption_state": {"is": "encrypted"}}],
+            "encrypted_locations": [{"name": "C:\\", "encryption_state": {"is": "encrypted"}}, {"name": "D:\\"}],
         }},
         "custom_checks": {"criteria": {
             "process_list": [{"name": "guard.exe", "running": true}],
@@ -71,6 +71,7 @@ fn object() -> Value {
             "imei": {"contains": "35"}, "tag": {"is": "staff"},
             "applications": {
                 "has_unmanaged_app": false,
+                "has_malware": {"yes": {"excludes": [{"name": "games", "package": "com.example.games"}]}},
                 "includes": [{"name": "mail", "package": "com.example.mail", "hash": "0a1b"}],
             },
         }},
@@ -178,16 +179,18 @@ fn both_domains_change_export_and_import_a_hip_object() {
     world.done();
 }
 
-/// The service refuses these forms, so an answer with one is most unlikely, but the SDK could read it.
+/// The service refuses this form, so an answer with it is most unlikely, but the SDK could read it.
 #[test]
 fn a_change_never_takes_out_what_scm_cannot_send_back() {
     let world = done(World::new(4));
     let mut there = object();
-    there["patch_management"]["criteria"]["missing_patches"]["severity"] = json!(3);
+    there["patch_management"]["criteria"]["missing_patches"]["severity"] =
+        json!({"is": 3, "greater_equal": 3});
     let mut without = object();
     without["description"] = "Other".into();
     let objects = "firewalls objects hip-objects";
-    let says = "`patch_management.criteria.missing_patches.severity` cannot be sent";
+    let says =
+        "`patch_management.criteria.missing_patches.severity` needs an object with exactly one of";
     for (words, file) in [
         (format!("update {} --description Other", id(1)), ""),
         (format!("replace {} --file -", id(1)), &*without.to_string()),
@@ -219,11 +222,11 @@ fn the_deletion_of_a_hip_object_that_create_refuses_warns() {
     for (at, value) in [
         (
             "/patch_management/criteria/missing_patches/severity",
-            json!(3),
+            json!({}),
         ),
         (
             "/mobile_device/criteria/applications/has_malware",
-            json!(true),
+            json!({"no": {}, "yes": {}}),
         ),
         (
             "/mobile_device/criteria/last_checkin_time",
@@ -269,7 +272,7 @@ fn a_misspelled_category_is_an_error() {
 }
 
 #[test]
-fn help_of_hip_objects_says_what_needs_a_file_and_what_cannot_be_sent() {
+fn help_of_hip_objects_says_what_needs_a_file_and_the_form_of_a_criterion() {
     let world = done(World::new(0));
     let objects = "firewalls objects hip-objects";
     for (verb, says) in [
@@ -278,11 +281,8 @@ fn help_of_hip_objects_says_what_needs_a_file_and_what_cannot_be_sent() {
             "`list`, `get`, `create` and `delete` worked with one real tenant",
         ),
         (" list", "not yet from `update`, `replace` or `import`"),
-        (" create", "`severity` of missing patches and `has_malware`"),
-        (
-            " replace",
-            "`severity` of missing patches and `has_malware`",
-        ),
+        (" create", "`{\"greater_equal\": 3}`"),
+        (" replace", "`{\"yes\": {}}`"),
         (" update", "The criteria come from a file"),
         (" delete", "`--force` leaves out the warning"),
         (" delete", "does not check which HIP profiles still name it"),
@@ -299,21 +299,23 @@ fn help_of_hip_objects_says_what_needs_a_file_and_what_cannot_be_sent() {
     world.done();
 }
 
-/// The SDK could not send some of these, and others only in a form that the service refuses.
+/// The SDK could not send some of these, and the service refuses the others.
 #[test]
-fn a_criterion_in_a_disputed_form_is_refused_before_anything_is_sent() {
+fn a_criterion_in_a_wrong_form_is_refused_before_anything_is_sent() {
     let world = done(World::new(0));
-    let severity = "`patch_management.criteria.missing_patches.severity` cannot be sent";
-    let malware = "`mobile_device.criteria.applications.has_malware` cannot be sent";
+    let severity = "`patch_management.criteria.missing_patches.severity` needs an object with exactly one of \
+                    `greater_equal`, ";
+    let malware = "`mobile_device.criteria.applications.has_malware` needs an object with exactly one of `no` or `yes`";
     let checkin =
         "`mobile_device.criteria.last_checkin_time` needs exactly one of `within` or `not_within`";
     let patches = "/patch_management/criteria/missing_patches";
     let mobile = "/mobile_device/criteria";
     let apps = "/mobile_device/criteria/applications";
     for (at, field, value, says) in [
-        (patches, "severity", json!({"greater_equal": 3}), severity),
+        (patches, "severity", json!({"at_least": 3}), severity),
+        (patches, "severity", json!({"is": 3, "is_not": 4}), severity),
         (patches, "severity", json!(3), severity),
-        (apps, "has_malware", json!({"yes": {}}), malware),
+        (apps, "has_malware", json!({}), malware),
         (apps, "has_malware", json!(true), malware),
         (mobile, "last_checkin_time", json!({"days": 3}), checkin),
         (
@@ -330,9 +332,9 @@ fn a_criterion_in_a_disputed_form_is_refused_before_anything_is_sent() {
         ),
         (
             "/disk_encryption/criteria/encrypted_locations/0",
-            "encryption_state",
+            "name",
             Value::Null,
-            "each entry in `disk_encryption.criteria.encrypted_locations` needs `name` and `encryption_state`",
+            "each entry in `disk_encryption.criteria.encrypted_locations` needs `name`",
         ),
         (
             "/custom_checks/criteria/process_list/0",
@@ -353,10 +355,11 @@ fn a_criterion_in_a_disputed_form_is_refused_before_anything_is_sent() {
 #[test]
 fn a_list_that_the_sdk_cannot_read_is_an_error_that_names_the_causes() {
     let world = done(World::new(4));
-    let mut severe = object();
-    severe["patch_management"]["criteria"]["missing_patches"]["severity"] = json!({"is": 3});
+    let mut bare = object();
+    bare["firewall"] = json!({"vendor": []});
+    bare["certificate"]["criteria"]["certificate_attributes"][0] = json!({"name": "subject"});
     for (path, item, cause) in [
-        (OBJECTS, severe, "`severity`"),
+        (OBJECTS, bare.clone(), "without a `value`"),
         (OBJECTS, sent(&object()), "without an ID"),
         (PROFILES, sent(&profile()), "without an ID"),
     ] {
@@ -366,11 +369,9 @@ fn a_list_that_the_sdk_cannot_read_is_an_error_that_names_the_causes() {
         let error = failure(&list, 1);
         assert!(error.contains(cause), "{resource}: {error}");
     }
-    let mut malware = object();
-    malware["mobile_device"]["criteria"]["applications"]["has_malware"] = json!({"no": {}});
-    world.expect(one(OBJECTS), malware);
+    world.expect(one(OBJECTS), bare);
     let get = world.run(&format!("firewalls objects hip-objects get {}", id(1)));
-    assert!(failure(&get, 1).contains("`has_malware`"));
+    assert!(failure(&get, 1).contains("without a `value`"));
     world.done();
 }
 
