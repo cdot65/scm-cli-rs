@@ -323,11 +323,7 @@ const FLAGS: &[(&[&str], &str, &str)] = &[
     ),
     // Only quarantined devices had it.
     (&["--host-id"], "create list", "is now `--name`"),
-    (
-        &["--on-conflict"],
-        "import",
-        "is gone, because an item that is there is always changed; look first with `--dry-run`",
-    ),
+    (&["--on-conflict"], "import", super::IF_EXISTS),
     (
         &[
             "--exact-match",

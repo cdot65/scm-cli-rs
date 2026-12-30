@@ -120,7 +120,7 @@ targets list --all --max 5 | airs redteam targets list --limit` | targets list -
 targets ls --max=5 | airs redteam targets list --limit` | targets ls --limit 5
 targets probe --config F | airs redteam targets probe --file` | targets probe --file -
 targets restore --file F --dry-run --validate | airs redteam targets import` | targets import --file - --dry-run --validate
-targets restore --file F --overwrite --force --allow-other-tenant | airs redteam targets import` ; `--overwrite` is gone, because `import` always changes the targets that are there ; `--force` is gone, because `import` does not ask ; `--allow-other-tenant` is gone, because `import` takes a file from any tenant | targets import --file -
+targets restore --file F --overwrite --force --allow-other-tenant | airs redteam targets import` ; `--overwrite` is gone, because `import` changes the targets that are there ; `--force` is gone, because `import` does not ask ; `--allow-other-tenant` is gone, because `import` takes a file from any tenant | targets import --file -
 targets templates | airs redteam targets starter-file --provider` | targets starter-file --provider rest
 targets update pilot --config F --validate | airs redteam targets import --file` | targets import --file - --validate
 targets update-profile pilot --config F | airs redteam targets update-profile --file` | targets update-profile pilot --file -

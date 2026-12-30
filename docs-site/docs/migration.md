@@ -359,7 +359,7 @@ These flags changed for all of `airs strata`:
 | `--format` | `backup` | `--output json`, or nothing for YAML |
 | `--file` | `update` | `--file` of `replace` or `import`, where the resource has them |
 | `--host-id` | `list`, `create` | `--name` |
-| `--on-conflict` | `load` | None: an item that is there is always changed. Look first with `--dry-run` |
+| `--on-conflict` | `load` | [`--if-exists`](shared-configuration.md#leave-out-what-is-there-or-stop-at-it), with `fail` for `error`, which was the default. Without the flag, an item that is there and differs is changed |
 | `--exact-match`, `--exclude-folder`, `--exclude-snippet`, `--exclude-device` | `list` | None: they had no effect |
 | `--destination`, `--destination-rule`, `--where`, `--anchor` | `move` | `--top`, `--bottom`, `--before` or `--after` |
 | `--set`, `--set-string` | `create`, `update` | None: use the flag of the field, or a file |
@@ -531,7 +531,7 @@ For [`ztna`](ztna.md):
 | `--file <resource>=<path>` | None: put the file into the folder. For a single file, use `import --file` of its resource |
 | `--folder`, `--snippet`, `--device` | The same, but only for items that name none. With `--retarget`, for all |
 | `--position pre` or `post` | None: the name of the file says it, such as `security/rules.pre.yaml` or `security/rules.post.yaml` |
-| `--on-conflict` | None: what is there and differs is always updated. `--dry-run` shows it before |
+| `--on-conflict` | [`--if-exists`](deploy.md#leave-out-what-is-there-or-stop-at-it), with `fail` for `error`, which was the default. Without the flag, what is there and differs is updated |
 | `--commit` | The same, and it now needs `--commit-folder` and `--description` |
 | `--commit-folder <a>,<b>` | `--commit-folder <a> --commit-folder <b>` |
 | `--description <text>` | The same, and needed with `--commit` |
@@ -770,8 +770,9 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `profiles delete --force --updated-by <email>` | `profiles delete --force`, which only means that `scm` does not ask |
 | `profiles backup [<name>] --output-file <path> --file-format json` | `profiles export [<name or ID>] --to-file <path> --output json` |
 | `profiles backup --all`, `--max-pages` | None: `export` takes every profile unless you name one |
-| `profiles restore <path>` | `profiles import --file <path>`, with a file of `profiles export`. It always changes the profiles that are there, so look at `--dry-run` first |
-| `profiles restore` with `--on-conflict`, `--force`, `--expect-tsg` or `--allow-other-tenant` | None: `import` does not ask, and takes a file from any tenant |
+| `profiles restore <path>` | `profiles import --file <path>`, with a file of `profiles export`. It changes the profiles that are there, unless you add `--if-exists skip` or `fail`, so look at `--dry-run` first |
+| `profiles restore --on-conflict` | `profiles import --if-exists`, with `fail` for `error`. There is nothing for `verify` |
+| `profiles restore` with `--force`, `--expect-tsg` or `--allow-other-tenant` | None: `import` does not ask, and takes a file from any tenant |
 | `profiles restore` with `--name-prefix`, `--dlp-map`, `--on-missing-dlp` or `--max-pages` | None: change the names and the DLP profiles in the file |
 | `profiles list --all-versions` | `profiles revisions <name>`, for one profile at a time |
 | `profiles get --all-versions` or `--revision <n>` | `profiles revisions <name> --output json`, which shows every revision with its policy |
@@ -856,7 +857,8 @@ These are the flags of `airs runtime dlp`.
 | `dictionaries` with `--keywords` or `--include-keywords` | None: `get --output json` always has them, and `list` never does |
 | `backup --output-file <path> --file-format json` | `export --to-file <path> --output json` |
 | `backup` with `--resources`, `--max-pages` or `--skip-unsupported` | None: each resource has a file of its own, and `export` says what it leaves out |
-| `restore` with `--force`, `--expect-tsg`, `--allow-other-tenant` or `--on-conflict` | None: `import` does not ask, takes a file from any tenant and always changes what is there. Look at `--dry-run` first |
+| `restore --on-conflict` | `import --if-exists`, with `fail` for `error`. There is nothing for `verify` and `reconcile`. Without the flag, `import` changes what is there, so look at `--dry-run` first |
+| `restore` with `--force`, `--expect-tsg` or `--allow-other-tenant` | None: `import` does not ask, and takes a file from any tenant |
 | `restore` with `--name-prefix`, `--pattern-map`, `--skip-unresolved` or `--max-pages` | None: change the names in the file, and in one of data profiles the IDs and versions of the patterns |
 | `profiles create` or `replace` with `--name`, `--description` or `--granular` | `--file <path>`, with the whole profile |
 | `profiles create` or `replace` with `--pattern-id`, `--combinator` or `--confidence` | `--file <path>`, with `detection_rules` |
@@ -927,7 +929,7 @@ These are the flags of `airs browser`, which is now [`scm browser`](browser.md).
 | `targets validate-auth --target-id <id>` | `targets validate-auth <name-or-id>`, without a file |
 | `targets backup --output-dir <dir> --name <name>`, a file in a form of its own, and `--file-format <format>` | `targets export [<name-or-id>] --to-file <file>`, YAML, or JSON with `--output json`, with the fields of the API. Every secret is `[redacted]` |
 | `targets restore --file <backup>` | `targets import --file <file>`, with a file of `targets export` in which you have put the secrets |
-| `targets restore`, which left a target that is there as it was unless `--overwrite` was given | `targets import` always changes it to what is in the file. Look at `--dry-run` first |
+| `targets restore`, which left a target that is there as it was unless `--overwrite` was given | `targets import --if-exists skip` leaves it too. Without the flag, it becomes what is in the file. Look at `--dry-run` first |
 | `targets restore --force`, `--allow-other-tenant` | None: `import` does not ask, and takes a file from any tenant |
 | `targets error-logs --offset`, `--search` | None: the service cannot do either |
 | `adapter` with an ID | `adapters`, also by name |

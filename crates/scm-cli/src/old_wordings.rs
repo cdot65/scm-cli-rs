@@ -92,6 +92,10 @@ const ALSO_DROPPED: &[(&[&str], &str)] = &[
     ),
 ];
 
+/// What became of `--on-conflict`. The old default was `error`.
+const IF_EXISTS: &str = "is now `--if-exists`, with `fail` for `error`, which is no longer the default: without the flag, \
+                         what is there and differs is changed";
+
 /// What became of a flag of a command in [`MOVED`], if the new command does not have it like that. The error says
 /// it for each one that was typed, after the command as it is there.
 const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
@@ -109,11 +113,7 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
         "is gone, because the name of the file says it, such as `security/rules.pre.yaml` or \
          `security/rules.post.yaml`",
     ),
-    (
-        STRATA_DEPLOY,
-        "--on-conflict",
-        "is gone, because what is there and differs is always updated; `--dry-run` shows it before",
-    ),
+    (STRATA_DEPLOY, "--on-conflict", IF_EXISTS),
     (
         STRATA_DEPLOY,
         "--commit",
@@ -171,11 +171,7 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
         "is gone, because `export` takes every profile unless you name one",
     ),
     (PROFILES_BACKUP, "--max-pages", NO_BOUND),
-    (
-        PROFILES_RESTORE,
-        "--on-conflict",
-        "is gone, because `import` always changes the profiles that are there",
-    ),
+    (PROFILES_RESTORE, "--on-conflict", IF_EXISTS),
     (
         PROFILES_RESTORE,
         "--force",
@@ -345,7 +341,7 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     (
         RESTORE,
         "--overwrite",
-        "is gone, because `import` always changes the targets that are there",
+        "is gone, because `import` changes the targets that are there, unless `--if-exists skip` leaves them",
     ),
     (RESTORE, "--force", "is gone, because `import` does not ask"),
     (
@@ -653,11 +649,7 @@ const FLAGS_OF_MOVED_EVERYWHERE: &[(&[&str], &str, &str)] = &[
         "--name-prefix",
         "is gone: change the names in the file",
     ),
-    (
-        DLP_RESTORE,
-        "--on-conflict",
-        "is gone, because `import` always changes what is there",
-    ),
+    (DLP_RESTORE, "--on-conflict", IF_EXISTS),
     (DLP_RESTORE, "--pattern-map", NO_MAPPING),
     (DLP_RESTORE, "--skip-unresolved", NO_MAPPING),
     (DLP_RESTORE, "--max-pages", NO_BOUND),
