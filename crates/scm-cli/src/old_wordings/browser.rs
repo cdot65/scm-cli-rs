@@ -85,6 +85,12 @@ const FLAGS: Flags = &[
     ("--content-type", "is gone"),
 ];
 
+/// The same for a command that can show what is published.
+const VERSION: (&str, &str) = (
+    "--config-version",
+    "is now `--published` for `active`; `scm` reads the draft by itself",
+);
+
 #[rustfmt::skip]
 const ENTRIES: &[Entry] = &[
     entry("users list", "users list", &[("--include-deleted", "is now `--with-deleted`"), ("--email", "is now `--name`, which wants the whole address"), ("--name", "is now `--search`, because the name of a user is the email address"), ("--group-id", "is now `--user-group-id`")]),
@@ -204,7 +210,15 @@ pub(super) fn find(
         .filter(|(flag, _)| !entry.flags.iter().any(|(own, _)| own == flag));
     let changed = entry.flags.iter().chain(common);
     let changed = changed.filter(|(flag, _)| flags.contains(flag) && !is_there(flag));
+    let has_versions = forms.iter().all(|form| {
+        let now = command_of(root, form);
+        now.is_some_and(|now| now.get_arguments().any(|flag| flag.get_id() == "published"))
+    });
     let changed: String = changed
+        .map(|known| match known.0 == VERSION.0 && has_versions {
+            true => &VERSION,
+            false => known,
+        })
         .map(|(flag, now)| format!("; `{flag}` {now}"))
         .collect();
     if now.is_some() && changed.is_empty() {
@@ -296,6 +310,23 @@ mod tests {
                     assert!(has(flag), "`{form}` has no {flag}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_version_has_a_new_flag_only_where_there_are_two() {
+        let root = crate::command();
+        for (words, has_two) in [
+            (&["application-groups", "list"][..], true),
+            (&["policy", "sign-in", "overview"], true),
+            (&["policy", "security", "sections", "get"], true),
+            (&["users", "list"], false),
+            (&["config", "pending-changes"], false),
+        ] {
+            let error = find(Program::Scm, &root, words, &["--config-version"], true);
+            let error = error.unwrap_or_default();
+            assert_eq!(error.contains("`--published`"), has_two, "{error}");
+            assert!(error.contains("reads the draft"), "{error}");
         }
     }
 
