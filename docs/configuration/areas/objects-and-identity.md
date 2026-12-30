@@ -273,7 +273,7 @@ The old CLI had 172 commands here: 24 times seven, and four for quarantined devi
 | `backup --format yaml\|json` | YAML, or `--output json` |
 | `backup --force`, `delete --force` | The same |
 | `backup`: inherited items too | Only what lives in the container |
-| `load --on-conflict error` (the old default), `skip`, `update` | None: `import` always changes what differs. Look first with `--dry-run` |
+| `load --on-conflict error` (the old default), `skip`, `update` | `--if-exists` (#363), with `fail` for `error`. Without it, `import` updates what differs |
 | `load --dry-run` | The same. New for `create`, `update`, `replace`, `delete` |
 | A backup file, with a key such as `address_groups:` around the list | A list without the key: section 8, decision 5 |
 

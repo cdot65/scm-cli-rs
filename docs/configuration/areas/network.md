@@ -299,7 +299,7 @@ This holds for all 27: `ike-crypto-profiles`, `ike-gateways`, `ipsec-crypto-prof
 | `backup --force` | `export --force` | |
 | `load --file` | `import --file` | An old file has its items in an object such as `ike_gateways:`. `import` takes a list (D6) |
 | `load --dry-run` | `import --dry-run` | Reads what is there and says what would happen |
-| `load --on-conflict error\|skip\|update` | None | `import` always updates what differs and leaves alone what is equal. The old default was to stop at the first item that was there |
+| `load --on-conflict error\|skip\|update` | `import --if-exists fail\|skip\|update` (#363) | Without the flag, `import` updates what differs and leaves alone what is equal. The old default was to stop at the first item that was there |
 
 Changes also have `--dry-run` now, which the old CLI had only for `load`.
 

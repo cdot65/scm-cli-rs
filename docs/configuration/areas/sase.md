@@ -252,7 +252,7 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 |---|---|
 | `list`, `get`, `create`, `update`, `delete` | The same |
 | `backup --file <PATH> --format yaml\|json` | `export --to-file <PATH>`, with `--output json` for JSON |
-| `load --file <PATH> --on-conflict error\|skip\|update` | `import --file <PATH>`, which always changes an item that is there |
+| `load --file <PATH> --on-conflict error\|skip\|update` | `import --file <PATH> --if-exists fail\|skip\|update` (#363). Without the flag, it changes an item that is there |
 | `create --file` with flags beside it | One of the two |
 | `update --file` | `replace --file` for a whole item, `import --file` for the changes |
 | `--set`, `--set-string`, `--clear`, all `--clear-…`, `--add-…`, `--remove-…` | None: `export`, edit, and `replace --file` |

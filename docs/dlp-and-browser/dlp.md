@@ -233,7 +233,8 @@ All start with `airs runtime dlp`, new ones with `scm dlp`. `MOVED` in `old_word
 | `peripherals --peripheral-type` | `--type`, repeated |
 | `incidents --time-range`, `--filter`, `--token`, `--page-size`, `--max-rows`, `--sort-by`, `--sort-order`, `--include-data-profiles` | `--days` or `--start` and `--end`; the filter flags; `--cursor`; `--limit`; the last three none |
 | `backup --output-file`, `restore --dry-run` | `--to-file`, `--dry-run` |
-| `backup --resources`, `--max-pages`, `--skip-unsupported`, `--file-format`; `restore --expect-tsg`, `--allow-other-tenant`, `--name-prefix`, `--on-conflict`, `--pattern-map`, `--skip-unresolved` | None: change the file |
+| `backup --resources`, `--max-pages`, `--skip-unsupported`, `--file-format`; `restore --expect-tsg`, `--allow-other-tenant`, `--name-prefix`, `--pattern-map`, `--skip-unresolved` | None: change the file |
+| `restore --on-conflict` | `import --if-exists` (#363), without `verify` and `reconcile` |
 
 `dictionaries --file` had another meaning, so its error needs words of its own: a keyword file after `create --file` is no definition. An old backup file is not read by `import`.
 

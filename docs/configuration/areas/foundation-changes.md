@@ -231,7 +231,7 @@ What `scm` says now (`scm:old_wordings.rs:439-467`), tried with the program of t
 | `--position` | 41 | `--rulebase`, and required |
 | `--file` of `backup` | about 87 | `--to-file` |
 | `--format` of `backup` | about 87 | `--output json`, or YAML without it |
-| `--on-conflict` | 83 | None. `import` updates what differs; `--dry-run` shows it first |
+| `--on-conflict` | 83 | `--if-exists` (#363), with `fail` for `error`. Without it, `import` updates what differs |
 | `--exact-match`, `--exclude-…` | 83 | None. They had no effect |
 | `--set`, `--set-string`, `--clear` | 187 | None. A flag of the field, or `export`, edit, and `replace` |
 | `--destination`, `--destination-rule` | the `move` commands | The flags of `move` |
@@ -291,7 +291,7 @@ scm workflows deploy --dir <PATH> [--folder <FOLDER> | --snippet <SNIPPET> | --d
 | `--file <resource=path>` | None: put the file into the folder | One way to say which file is for what. A single file is `import --file` |
 | `--folder`, `--snippet`, `--device` | The same, for items that name no container, or with `--retarget` | The old flag won over the file without a word (F1). `strataDefaultFolder` is gone |
 | `--position pre\|post` | None: `rules.pre.yaml` and `rules.post.yaml` | One run can have both, and no rulebase is assumed. It was `pre` if left out |
-| `--on-conflict error\|skip\|update` | None | `import` updates what differs. `--dry-run` shows it first |
+| `--on-conflict error\|skip\|update` | `--if-exists fail\|skip\|update` (#363) | `update` is the default. It was `error` |
 | `--commit` | The same | |
 | `--commit-folder` | The same, now required with `--commit`, and once for each folder | The old one worked the folders out if none was given. It also split at commas |
 | `--description` | The same, now required with `--commit` | The old one sent a text of its own (`old:src/commands/workflows/strata_deploy.rs:444-447`) |
@@ -312,7 +312,7 @@ Only what no document settles. The areas have decisions of their own.
 |---|---|---|---|
 | F1 | How does an import go into another folder than the file says? | A flag `--retarget` beside `--folder`, `--snippet` or `--device`. Without it, the error of today, which then names the flag | In the old CLI the flag always won. Silently, that puts the items of one folder into another by mistake. Without any way, everybody edits files by hand |
 | F2 | May a release be built for size? | Yes: `strip = "symbols"` and `opt-level = "s"` now. LTO only if the size still matters, after a try on the CI runner | From 102 to 59 MB with 64 more resources, and no longer build. Fat LTO saves another 14 MB, and took more than twice as long. `scm` waits for the network, so speed matters little |
-| F3 | Is `workflows deploy` an `import` of many files? | Yes, as in section 8: no `--on-conflict`, containers from the files, `--dry-run` reads the tenant | One set of rules to learn, and running it again is safe. What is lost: a run that refuses because something is there already. `--dry-run` shows that first |
+| F3 | Is `workflows deploy` an `import` of many files? | Yes, as in section 8: no `--on-conflict`, containers from the files, `--dry-run` reads the tenant | One set of rules to learn, and running it again is safe. What was lost at first, a run that refuses because something is there already, came back as `--if-exists fail` (#363) |
 | F4 | Does `deploy` push? | Only with `--commit`, and then `--commit-folder` and `--description` are required. `--admin` and the flags for waiting are those of `commit` | The old one worked the folders out from what was loaded. A push reaches live firewalls, and no folder is ever assumed |
 | F5 | Does the first pull request of the step wait for the live read of section 10? | Yes, for `export` and `import`. `list`, `get` and `create` can come first | Every rule about inherited items rests on it. If the service marks them in another way, an export has the items of the parent in it, and an import changes the parent |
 

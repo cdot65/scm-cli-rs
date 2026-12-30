@@ -355,7 +355,7 @@ Flags:
 | `--format yaml\|json` | backup | YAML, or `--output json` |
 | `--file`, `--force` | backup | `--to-file` and `--force`. A file that is there is replaced only after a question or with `--force` (DESIGN section 3) |
 | `--dry-run` | load | the same, and new for create, update, replace, delete, associate, disassociate and commit |
-| `--on-conflict error\|skip\|update` | load | none. `import` creates what is missing and updates what differs. **The old default was `error`**: a name that was there stopped the whole load |
+| `--on-conflict error\|skip\|update` | load | `--if-exists fail\|skip\|update` of `import` (#363). Without it, `import` creates what is missing and updates what differs. **The old default was `error`**: a name that was there stopped the whole load |
 | `--force` | delete | the same |
 | `--admin` | commit | the same, once for each. See decision 1 for what happens without it |
 | `--wait` | commit, device questions | none: they wait. `--no-wait` is new |

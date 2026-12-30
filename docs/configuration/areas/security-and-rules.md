@@ -252,7 +252,7 @@ Every command starts with `airs strata` and becomes `scm firewalls` or `scm sase
 | `--output` of `backup` | Global | It did nothing there |
 | `--file <path>` of `backup` | `--to-file <path>` | |
 | `--format yaml\|json` of `backup` | `--output json`, or YAML if left out | |
-| `--on-conflict error\|skip\|update` of `load` | Gone | `error` was the default and stopped before anything was sent if one name was there (`old/src/strata/rulebase.rs:575`-`588`). `import` always updates what differs. `import --dry-run` shows it first |
+| `--on-conflict error\|skip\|update` of `load` | `--if-exists fail\|skip\|update` of `import` (#363) | `error` was the default and stopped before anything was sent if one name was there (`old/src/strata/rulebase.rs:575`-`588`). Without the flag, `import` updates what differs |
 | `--dry-run` of `load` | `--dry-run` | Now also for `create`, `update`, `replace`, `delete` and `move` |
 | `--force` of `delete` | `--force` | The same |
 | `rules --action` | `--action` | The same values |
