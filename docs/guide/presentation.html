@@ -1096,9 +1096,9 @@ security/rules.pre.yaml  allow-web  unchanged     -</i></pre></div>
       <ul class="list">
         <li><strong>Without <code>--commit</code> nothing is pushed.</strong> With it, nothing takes the push back. Run the same line with <code>--dry-run</code> first.</li>
         <li>It deletes nothing and does not put rules in order.</li>
-        <li>Nothing else may be in the folder, not even a <code>README.md</code>.</li>
+        <li>No other file may be there, not even <code>README.md</code>.</li>
         <li>It takes no folders, snippets, labels or variables, and nothing of <code>ztna</code>.</li>
-        <li>The first file with a failure ends it. Correct the cause and run the same command again. After <code>--if-exists fail</code>, use <code>--if-exists skip</code> the second time.</li>
+        <li>The first file with a failure ends it. Correct the cause and run it again (<code>--if-exists fail</code>: with <code>skip</code>).</li>
         <li>Where the files come from: <a href="#task-git">Save objects in Git</a></li>
       </ul>
     </div>
