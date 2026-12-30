@@ -27,6 +27,7 @@ This is what it does not protect:
 So:
 
 - Never put signing keys, notarisation credentials, tenant credentials or other secrets on this host where `scm-ci` can read them, and never give the `macos` job a secret. Do not sign or publish what it builds.
+- The same Mac may also [make releases](RELEASING.md#the-release-mac), as a third user whose home folder `scm-ci` cannot open. Check that again after changing either user: `sudo -u scm-ci ls <its home folder>` has to be refused.
 - Run the workflow of a pull request from someone outside the project only after reading it, the scripts and the build scripts of new dependencies.
 - After a job you do not trust, run the setup script with `--uninstall`, delete the runner in Forgejo, and set it up again. Deleting it in Forgejo matters because the job may have copied the token.
 

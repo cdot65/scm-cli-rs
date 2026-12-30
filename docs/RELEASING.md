@@ -20,7 +20,57 @@ Each archive has one folder with `scm`, `README.md`, `LICENSE`, `NOTICE` and `TH
 
 A macOS program that is not signed is never released. If signing is not possible, release with `--linux-only`. Files cannot be added to that release with the script later: macOS then comes with the next version.
 
+## The release Mac
+
+A full release is normally made on a Mac that is set up for it, over SSH and with nobody at its screen. `release-mac` starts it from the maintainer's Linux computer, and an agent there can do that too:
+
+```sh
+release-mac scm-cli-rs <version> --dry-run
+release-mac scm-cli-rs <version>
+```
+
+**Every release needs the maintainer's explicit OK, for this version.** That an agent can sign is no permission to release. An OK for one version is none for the next, and a dry run that passed or a merged pull request is no OK either.
+
+`release-mac` and the scripts that set the Mac up are in a private repository of the maintainer, because this one is public. Its README has the names and paths that are missing here. This is how it works:
+
+- A user of its own makes the releases. It is no administrator, no job of CI ever runs as it, and nobody else on that Mac can open its home folder. It is let in with one SSH key only.
+- It has a keychain of its own, with the certificate, the notary login, the token and the SSH key for `origin`. The password of the keychain is not on that Mac.
+- `release-mac` unlocks the keychain, clones `main` afresh, sets the [variables](#set-up-once), runs `scripts/release.sh`, and locks the keychain again however the run ends.
+- It has no login for GitHub. `--github` runs [on another computer](#put-it-on-github).
+
+During a run, the build scripts of all dependencies run as that user while its keychain is open. That is the same on any Mac that builds and signs, and one more reason to look at new dependencies.
+
+| Command | What it does |
+|---|---|
+| `release-mac --status` | Shows the last run, and every real run that failed or was cut off and that nobody has looked at. It exits with 1 if there is one |
+| `release-mac --follow` | Shows a run from its start until it ends. A run goes on when the connection is lost |
+| `release-mac --log <run>` | Prints the log of a run |
+| `release-mac --stop` | Ends the run, as Ctrl-C ends the script |
+| `release-mac --acknowledge <run>` | Says that somebody has [cleaned up](#when-it-stops) after a real run. Before that, no other real run starts |
+| `release-mac --self-test` | Signs a small program, has Apple notarise it and checks it. It releases nothing |
+
+### Keep it working
+
+Run `release-mac --self-test` after each of these, and then a dry run.
+
+| What | When | How |
+|---|---|---|
+| The certificate | Before it ends. The self-test and a dry run fail when it has ended. The one of 2026-12-30 ends on 2027-02-01 | `setup/renew-certificate.sh` in the private repository. The account holder uploads the request that it makes to Apple, and gives it the certificate. Do not revoke the old one: that breaks programs that people already have |
+| The notary login | When Apple refuses it. It is an App Store Connect API key, which has no end date | Make a team key with the role Developer in App Store Connect, store it, and run `bin/load-credentials.py notary` |
+| The token | When Forgejo refuses it | `setup/setup.sh --token`, then `bin/load-credentials.py forgejo-token` |
+| Rust | When `RUST_VERSION` in `ci.yml` changes. `release-mac` then says which version is missing | `bin/deploy.sh <that version>` |
+
+### Remove it
+
+`setup/setup.sh --uninstall` in the private repository removes the user, its home folder with the keychain, and its rule for SSH. Then delete its deploy key and its token in Forgejo, and the password of the keychain where it is stored. Do not revoke the certificate.
+
+### The fallback
+
+The maintainer's own Mac can still make releases, as before. It is set up as the next section says, and nothing on it depends on the release Mac. Use only one of the two for a version.
+
 ## Set up once
+
+This is for a computer on which you run `scripts/release.sh` yourself: the fallback, or Linux with `--linux-only`. The release Mac has all of it already.
 
 A full release needs an Apple Silicon Mac. A release with `--linux-only` works there and on Linux x86_64, without the two rows about Apple.
 
@@ -62,7 +112,7 @@ A dry run checks that the account can write, but it cannot see whether the token
 
 Only the account holder of an Apple developer team can make a "Developer ID Application" certificate: in Xcode under Settings, Accounts, Manage Certificates, or on Apple's developer site. Another kind, such as "Apple Development", is refused. Keep a copy of the certificate with its private key in a safe place.
 
-The Mac may also be the [build host of CI](macos-build-host.md). Its jobs run as another user, who must never be able to read your keychain.
+The Mac may also be the [build host of CI](macos-build-host.md). Its jobs run as another user, who must never be able to read the keychain with the certificate.
 
 ### The notary login
 
@@ -78,9 +128,9 @@ It asks for the Apple account, the team and an app-specific password, and keeps 
 2. Write the section `## <version>` in `CHANGELOG.md`. The text up to the next `## ` becomes the release notes. Put the date behind the version, as in `## 0.1.0 (2027-01-31)`. The script does not notice if it is missing.
 3. Run `cargo run --locked --package scm-cli-licences -- --check`. If the dependencies have changed, look at `NOTICE` too.
 4. Merge that through a pull request, and wait until CI has passed **for the push to `main`**. The run of the pull request does not count, because it may have used a cache.
-5. Run `git switch main && git pull --ff-only`. `git status` has to be clean, also of files that git does not know.
-6. Run `scripts/release.sh <version> --dry-run`. It has to end with `The dry run found no problem`.
-7. Run `scripts/release.sh <version>`. It builds everything again. Apple usually answers in a few minutes, but can take longer.
+5. Only on the fallback: run `git switch main && git pull --ff-only`. `git status` has to be clean, also of files that git does not know.
+6. Run `release-mac scm-cli-rs <version> --dry-run`, or `scripts/release.sh <version> --dry-run` on the fallback. It has to end with `The dry run found no problem`.
+7. With the maintainer's OK for this version, run the same without `--dry-run`. It builds everything again. Apple usually answers in a few minutes, but can take longer.
 8. [Test the archives](#test-an-archive), downloaded from the release and not taken from your disk.
 9. [Put it on GitHub](#put-it-on-github).
 10. Do what is under [After a release](#after-a-release).
@@ -124,6 +174,8 @@ It never changes a release that is there, and never replaces a file.
 An arm64 Linux program cannot run on x86_64, and no Linux program can run on a Mac. If `qemu-aarch64-static` is there, the script on Linux uses it. Otherwise it reads the architecture, the linking and the version from the file, and nobody has run the program: do that [before you tell others](#test-an-archive).
 
 ## When it stops
+
+On the release Mac, `release-mac --status` shows a real run that failed, and `release-mac --log <run>` its last lines. The clone that this page calls your checkout is there in the folder of the run, and goes away with the next run, so there is no tag in it to delete. After cleaning up on Forgejo, run `release-mac --acknowledge <run>`.
 
 The last lines say in which step it stopped, what is left, and how to go on. The script never deletes a release, and never moves or deletes a tag. The rule is: as long as the tag is not on `origin`, delete what is left and start again. Once it is there, the release is probably public, and the version is used up.
 
@@ -226,7 +278,7 @@ codesign --display --verbose=4 scm      # Authority is Developer ID Application,
 
 1. Raise the version in `Cargo.toml` to the next one, such as `0.1.1`, run `cargo check`, and merge that as the next pull request. Otherwise a build from source calls itself like the release, and nobody can tell the two apart.
 2. Put the new version into the pages that name the last one: `git grep -n -F <old version> -- README.md docs docs-site skills`.
-3. Keep `target/release-archives/<version>` until the download is tested. `cargo clean` deletes it.
+3. Keep `target/release-archives/<version>` until the download is tested. `cargo clean` deletes it. On the release Mac it stays until the next run of this project.
 
 ## The same archives again
 

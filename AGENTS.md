@@ -237,7 +237,7 @@ It runs directly on the Mac, not in a container. Read [docs/macos-build-host.md]
 
 CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's. The docs job uses the Node.js and pnpm versions in `scripts/ci/install-node.sh`.
 
-- [scripts/release.sh](scripts/release.sh) makes a release, and only the maintainer runs it ([docs/RELEASING.md](docs/RELEASING.md)). It takes the Rust version from `RUST_VERSION` in `ci.yml`. It and its test have to work with bash 3.2.
+- [scripts/release.sh](scripts/release.sh) makes a release ([docs/RELEASING.md](docs/RELEASING.md)). An agent may start it on the [release Mac](docs/RELEASING.md#the-release-mac), but without `--dry-run` only after the maintainer's explicit OK for that version. It takes the Rust version from `RUST_VERSION` in `ci.yml`. It and its test have to work with bash 3.2.
 - [.github/workflows/docs.yml](.github/workflows/docs.yml) builds the docs site as the `docs` job does and publishes it at <https://cdot65.github.io/scm-cli-rs/>. It runs only on GitHub, on each push of the mirror to `main`. Forgejo ignores that folder because `.forgejo/workflows` is there.
 - What users read (README, changelog, docs site, skill, errors) links to files on GitHub and to pages of the docs site, never to Forgejo. An issue is only its number there, as code, because GitHub makes a link to an issue of its own from `#1`.
 - Actions are pinned to commit SHAs, and downloads to versions and checksums. Workflows get no secrets.
