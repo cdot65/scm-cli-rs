@@ -61,7 +61,8 @@ is wrong, nothing changes. `--dry-run` stops there. It cannot know whether a nam
 file. If a location of the mobile users goes away, or with `--commit`, the command asks before the first change.\n\n\
 The first file with a failure ends it, and nothing is pushed. The report has every item, also those that were not \
 tried. Run the same command again when the cause is gone: what is done is then `unchanged`, but an item with a secret \
-can be updated again, because scm cannot always compare it.\n\n\
+can be updated again, because scm cannot always compare it. After `--if-exists fail`, take `--if-exists skip` for that, \
+because `fail` would stop at what is done: that is then `skipped`.\n\n\
 Without `--commit` nothing is pushed, and the last message has the command for it. With it, `--commit-folder` names \
 the folders to push, each only once, and the push is that of `scm firewalls commit`, whose help says what it may reach.\n\n\
 On 2026-12-26, this worked with one real tenant, with files of every area, most of them in a snippet, and with files of \

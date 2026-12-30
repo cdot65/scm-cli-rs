@@ -532,6 +532,7 @@ scm firewalls objects addresses import --file addresses.yaml --if-exists fail
 - **Every `import` that can create items has it,** not only that of shared configuration, and so does [`workflows deploy`](deploy.md#leave-out-what-is-there-or-stop-at-it).
 - **An item counts as there** if one in the same folder, snippet or device has its name. With `--retarget`, that is the one you name. One that the folder only inherits does not count. Where items have no names, the ID counts.
 - **`--dry-run` shows the same** as the import would do. With `fail` it ends with the same error.
+- **If an import with `fail` stops half way,** correct the cause and go on with `--if-exists skip`. `fail` would stop at what the first run created.
 - **Somebody can add an item while the import runs.** `scm` reads what is there once, before the first change. With `skip` and `fail` it never changes an item that comes later, but still asks the service for a new one. Most likely the service refuses the name, and the report says `failed`. Where names need not be unique, there can be two.
 
 ### Import into another folder

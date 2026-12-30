@@ -213,6 +213,8 @@ error: 1 of 2 items failed
 ```
 
 The other items are done. Correct the cause and run the same command again: what is done is then `unchanged`.
+After `--if-exists fail`, use `--if-exists skip` the second time, because `fail` would stop at what is done. That is then
+`skipped`.
 
 `workflows deploy` stops after the first file with a failure and pushes nothing. Items that it did not reach are
 `not tried`.

@@ -1098,7 +1098,7 @@ security/rules.pre.yaml  allow-web  unchanged     -</i></pre></div>
         <li>It deletes nothing and does not put rules in order.</li>
         <li>Nothing else may be in the folder, not even a <code>README.md</code>.</li>
         <li>It takes no folders, snippets, labels or variables, and nothing of <code>ztna</code>.</li>
-        <li>The first file with a failure ends it. Correct the cause and run the same command again.</li>
+        <li>The first file with a failure ends it. Correct the cause and run the same command again. After <code>--if-exists fail</code>, use <code>--if-exists skip</code> the second time.</li>
         <li>Where the files come from: <a href="#task-git">Save objects in Git</a></li>
       </ul>
     </div>

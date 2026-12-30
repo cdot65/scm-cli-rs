@@ -89,7 +89,7 @@ scm workflows deploy --dir config --if-exists fail
 
 The other items of that file are still tried, unless the next would fail in the same way: no sign-in, no connection, too many requests or a service that is not available. No later file is started, because it may name what is missing. Nothing is pushed, the exit code is 1, and the report has a line for every item: what was done, what `failed`, and what was `not tried`. No request is sent twice.
 
-Look for the cause, and run the same command again, but with `--if-exists skip` in the place of `fail`. What is done is then `unchanged`, but an item with a secret can be updated again, because `scm` cannot always compare it.
+Look for the cause, and run the same command again. What is done is then `unchanged`, but an item with a secret can be updated again, because `scm` cannot always compare it. If you used `--if-exists fail`, take `--if-exists skip` this time. What is done is then `skipped`.
 
 ## Push the changes
 

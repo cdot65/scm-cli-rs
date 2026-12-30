@@ -339,8 +339,8 @@ The file is YAML, or JSON with `--output json`. Only you can read it. Each item 
   - web
 ```
 
-`import` reports each item as `created`, `updated`, `unchanged` or `failed`, and exits with 1 if one failed. With
-`--dry-run` the words are `would create` and `would update`. The whole file is checked before the first change.
+`import` reports each item as `created`, `updated`, `unchanged`, `skipped` or `failed`, and exits with 1 if one
+failed. With `--dry-run` the words are `would create` and `would update`. The whole file is checked before the first change.
 
 **To add only what is missing,** use `--if-exists skip`: an item that is there stays as it is and is `skipped`. With
 `--if-exists fail`, nothing is imported if one is there. `workflows deploy` has the flag too
@@ -494,7 +494,8 @@ security/rules.pre.yaml  allow-web  unchanged     -
   expect. It pushes also if every item was `unchanged`.
 - **A failure does not undo the items before it.** They stay in the candidate configuration, and nothing is pushed. After
   an error of the push itself, look at `scm firewalls jobs list --all` before you run it again.
-- **The first file with a failure ends it.** Correct the cause and run the same command again.
+- **The first file with a failure ends it.** Correct the cause and run the same command again. After
+  `--if-exists fail`, use `--if-exists skip` the second time.
 
 More: [Deploy a folder of files](../../docs-site/docs/deploy.md).
 
