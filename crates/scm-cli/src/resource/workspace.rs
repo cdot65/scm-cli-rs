@@ -29,7 +29,7 @@ pub(crate) const WITHOUT_THE_FLAG: &str =
 /// The workspace that a command acts in.
 #[derive(Clone)]
 pub(crate) struct Workspace {
-    /// What the calls take. Nothing in it means that they are not told: [`WorkspaceForm::ScopeName(_)`].
+    /// What the calls take. Nothing in it means that they are not told: [`WorkspaceForm::ScopeName`].
     pub(crate) value: String,
     /// What to call it in a sentence, such as `the workspace web (ID 7)`.
     pub(crate) label: String,
