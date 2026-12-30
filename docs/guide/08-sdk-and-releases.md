@@ -138,7 +138,8 @@ A release is made in Forgejo first. Then the same archives are put on the
 | 0.1.0, the first preview, tag `v0.1.0` | Since 2026-12-28, for Linux and macOS | Only the tag |
 | 0.1.1, tag `v0.1.1` | Since 2026-12-29, for Linux and macOS | The same files, since 2026-12-29 |
 | 0.1.2, tag `v0.1.2` | Since 2026-12-29, for Linux and macOS | The same files, since 2026-12-29 |
-| 0.1.3 | Not released. It is the version in `Cargo.toml`, so a build from source says `0.1.3` | Not released |
+| 0.1.3, tag `v0.1.3` | Since 2026-12-30, for Linux and macOS | The same files, since 2026-12-30 |
+| 0.1.4 | Not released. It is the version in `Cargo.toml`, so a build from source says `0.1.4` | Not released |
 
 **The second step ran for the first time with 0.1.1.** Its files were downloaded without being signed in, and are the same
 as those on Forgejo. Begin with `--dry-run` each time.
