@@ -14,6 +14,39 @@ Before it came shared configuration, with the domains `firewalls` and `sase`. It
 
 The `airs` domain is done. Its documents are in [docs/airs/](docs/airs/).
 
+## Using scm
+
+This is for running the program, for the user or to try a change. [skills/scm-cli/SKILL.md](skills/scm-cli/SKILL.md) has the rules for each domain: read it before the first command that changes something. `--help` works at every level and needs no tenant, so look a flag up there and never guess one.
+
+**Which program.** prisma-airs-cli and `pan-scm-cli` install a `scm` too. Ours answers `scm --version` with a bare number that begins with `0.`. In a checkout, build and run your own with `cargo build --package scm-cli` and `target/debug/scm`.
+
+**Try a build in an empty home,** or it uses the registered tenants of the user:
+
+```sh
+H=$(mktemp -d)
+env -i PATH=/usr/bin HOME="$H" target/debug/scm --help
+```
+
+**The form of a command** is `scm <domain> [<area>] <resource> <verb> [<item>] [flags]`. The everyday verbs are `list`, `get`, `create`, `update`, `replace`, `delete`, `export` and `import`. Shared configuration is under `firewalls` and under `sase`, and the folder decides what a command touches, not the domain.
+
+```sh
+scm tenant list --output json                       # which tenants are registered here
+scm doctor --tenant lab --output json               # does this one work? Changes nothing
+scm firewalls setup folders list --all --output json --tenant lab
+scm firewalls objects addresses list --folder Texas --all --output json --tenant lab
+scm firewalls objects addresses create --folder Texas --name www --fqdn www.example.com --dry-run --tenant lab
+scm firewalls commit --folder Texas --description "ticket 4711" --dry-run --tenant lab
+```
+
+- **Read, then `--dry-run`, then change, then push.** Show the user what the dry run says. A change in `firewalls` and `sase` waits for `commit`, and one in `browser` for `publish`. Most others, such as those of `iam` and `airs`, hold at once.
+- **Nothing can undo a push or `scm browser publish`.** Run either, a deletion or anything with `--force` only after the user agreed to just that.
+- **Work with a real tenant only if the user asked for it,** and name it with `--tenant` in every command: the selected one can change in another shell.
+- **Never put a secret on the command line,** and never open a tenant file. Let the user run `scm tenant add` in their own terminal, where it asks for the secret.
+- Read `--output json` from standard output, and messages and errors from standard error. Without `--all`, a list stops at 100 items.
+- After an error, read its whole line: it often has the next command. Exit code `2` means that the command was wrong and nothing was sent. If the error says that the service `may already have acted`, look before you repeat anything.
+
+What to do for each error is in [docs/guide/04-when-something-fails.md](docs/guide/04-when-something-fails.md). For people, the [presentation](https://cdot65.github.io/scm-cli-rs/guide/) has setup, commands and source code as three parts.
+
 ## Clean room
 
 No code, tests, CI or docs come from prisma-airs-cli ([ADR 0004](docs/adr/0004-clean-room-rebuild.md)). You may read it to learn how an API behaves, then write your own version against `scm-sdk`.
@@ -35,7 +68,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 ## Making a change
 
 1. Write a failing test, then the code. Test what a user sees by running the built binary through the test harness, as `crates/scm-cli/tests/version.rs` does.
-2. Update the docs in the same change: DESIGN, the site in `docs-site/`, the skill in `skills/scm-cli/`, and what the [guide for new teammates](docs/guide/README.md) says about it, on its page and in `presentation.html`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` or `docs/guide/10-supported-commands.md` by hand. Put the name of a new resource into the command reference of `presentation.html` yourself. The tests fail while any of them is out of date.
+2. Update the docs in the same change: DESIGN, the site in `docs-site/`, the skill in `skills/scm-cli/`, and what the [guide for new teammates](docs/guide/README.md) says about it, on its page and in `presentation.html`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` or `docs/guide/10-supported-commands.md` by hand. Put the name of a new resource into the command reference of `presentation.html` yourself. The tests fail while any of them is out of date. The docs site publishes `presentation.html` under `/guide/`, whole and as one file for each of its three parts, which `docs-site/scripts/presentation.mjs` makes when the site is built. So give a new slide the `data-section` of its part, never commit `docs-site/static/guide/`, and link from a slide to GitHub or the docs site, never to Forgejo.
 3. Run the required checks.
 
 `scm-sdk` is pinned to an exact version in the root `Cargo.toml`, with default features off. Turn on an SDK feature only in the change that first calls it. Commit `Cargo.lock`.
