@@ -75,7 +75,7 @@ fn active() -> Vec<(String, String)> {
     vec![("configurationVersion".to_owned(), version)]
 }
 
-/// Most answers say of which version they are. Not each `get` was tried with a real tenant, and one that ignores the
+/// Most answers say of which version they are. A `get` that ignores the
 /// version would show the draft as if the users had it.
 fn refuse_draft(answer: &Value) -> Result<(), Failure> {
     if answer["metadata"]["configurationVersion"]["status"] == "draft" {

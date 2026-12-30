@@ -50,7 +50,9 @@ The SDK's types read and wrote all these answers without a loss.
 
 - `list` of application groups, tags, applications and device groups, and of the `access-and-data` and `security` policies, take `draft` and `active`. So does `get` of an application group and of an application. Another word is HTTP 400.
 - A tag that was only in the draft: `list` and `get` had it with `draft`. With `active` it was not in the list, and `get` was HTTP 404. The tag was deleted again, and nothing was published.
-- Not tried: `get` of rules, sections and device groups, the `customization` and `sign-in` policies, and an item that is in both versions with different fields.
+- Then with `scm` and `--published`: `list` of all twelve resources, and `get` of a rule of each policy, an application and an application group. A rule names its version in `metadata.configurationVersion.status`, `active` or `draft`. An application group and an application do not with `active`.
+- A new tag, application group, device group and a section of each policy: not in the published lists, and `get --published` says that only the draft has them, by name and by ID. All were deleted, and the draft was empty again.
+- Not tried: an item that is in both versions with different fields, and `get --published` of a tag, a device group or a section that is published. The tenant had none.
 
 ## DLP: changes (2026-12-28, with test items of its own)
 

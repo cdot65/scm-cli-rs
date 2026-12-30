@@ -54,7 +54,7 @@ scm browser application-groups get "Finance" --published --output json
 
 :::note[What was tried]
 
-The service was asked for the published version in a real tenant on 2026-12-30, before `scm` had the flag. It gave every one of these lists but those of `customization` and `sign-in`, and single application groups and applications. It did not find a tag that was only in the draft. **Nobody has tried** the flag itself with a real tenant, nor what the service says to `get` of rules, sections and device groups, these two policies, and an item that is published and has another content in the draft. Of a rule or section, `scm` stops if the answer calls itself the draft. An answer with a device group does not say its version.
+Every one of these lists was tried with `--published` in a real tenant on 2026-12-30, and so was `get` of rules of all four policies, an application and an application group. A new tag, application group, device group and section were only in the draft: the published lists did not have them, and `get --published` said so. **Nobody has tried** an item that is published and has another content in the draft, and `get --published` of a tag, a device group or a section that is published, because the tenant had none. Of a rule or section, `scm` stops if the answer calls itself the draft. An answer with a device group does not say its version.
 
 :::
 
