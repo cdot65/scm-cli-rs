@@ -786,6 +786,7 @@ Options:
       --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
@@ -1135,6 +1136,7 @@ Options:
       --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
@@ -2811,13 +2813,14 @@ Create and update guardrails of the whole tenant from a file
 Usage: scm airs gateway admin-guardrails import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 It is not proven that the service keeps what a change leaves out, so scm sends back all checks and actions that the service shows, with the secrets in them.
 
@@ -3292,6 +3295,7 @@ Options:
       --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
@@ -3728,13 +3732,14 @@ Create and update egress allowlist entries, the domains that the AI Gateway may 
 Usage: scm airs gateway egress-allowlist import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 ```
 
 ## `scm airs gateway guardrail-checks`
@@ -3982,6 +3987,7 @@ Options:
       --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
@@ -4273,13 +4279,14 @@ Create and update integrations from a file
 Usage: scm airs gateway integrations import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The service never shows `key`, so a change that does not name it leaves it out. The service keeps the key then. To be sure, scm looks at `masked_key` before and after, and fails if that is not the same. An integration without a `masked_key` gives no sign of it.
 
@@ -4656,13 +4663,14 @@ Create and update MCP integrations from a file
 Usage: scm airs gateway mcp-integrations import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 It is not proven that the service keeps what a change leaves out, so scm sends back all that it can read, and refuses a change that could lose a secret which the service does not show.
 
@@ -4969,6 +4977,7 @@ Options:
       --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
@@ -5529,6 +5538,7 @@ Options:
       --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
@@ -5738,6 +5748,7 @@ Options:
       --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
@@ -5937,13 +5948,14 @@ Create and update secret references to vaults of AWS, Azure and HashiCorp from a
 Usage: scm airs gateway secret-references import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 It is not proven that the service keeps what a change leaves out, so scm sends back all that it can read, and refuses a change that could lose the sign-in or the workspaces.
 
@@ -6396,6 +6408,7 @@ Options:
       --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
@@ -6981,14 +6994,15 @@ Create and update targets of attacks from a file
 Usage: scm airs redteam targets import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --validate         Let the service test it before it saves it; see below
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --validate            Let the service test it before it saves it; see below
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
 ```
@@ -7338,14 +7352,15 @@ Create and update adapters of targets from a file
 Usage: scm airs redteam adapters import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --draft            Save it as a draft, without the run described below
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --draft               Save it as a draft, without the run described below
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
 
@@ -7513,13 +7528,14 @@ Create and update channels of the network broker from a file
 Usage: scm airs redteam channels import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 ```
 
 ## `scm airs redteam channels show-stats`
@@ -7723,13 +7739,14 @@ Create and update prompt sets of your own for red team scans from a file
 Usage: scm airs redteam prompt-sets import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The prompts of a set are not in the file, so a set that `import` creates from it has none.
 ```
@@ -10646,11 +10663,12 @@ Create and update workspaces from a file
 Usage: scm airs workspaces import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 ```

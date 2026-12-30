@@ -34,6 +34,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::snippet(),
         flags::device(),
         flags::retarget(),
+        flags::if_exists(),
         flags::region(),
         flags::rulebase(),
         flags::validate(),
@@ -233,6 +234,10 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         }
         if !is_singleton && !spec.containers.is_empty() {
             command = command.arg(flags::retarget().requires(CONTAINER));
+        }
+        // Without an item that it could create, there is nothing to choose.
+        if !is_singleton && spec.shown_once("create").is_empty() {
+            command = command.arg(flags::if_exists());
         }
         commands.push(command);
     }

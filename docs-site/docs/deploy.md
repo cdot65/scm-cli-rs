@@ -71,11 +71,25 @@ scm workflows deploy --dir config --folder Austin --retarget --dry-run
 
 Settings of the whole tenant, and items that can only be in one folder, stay where they are.
 
+## Leave out what is there, or stop at it
+
+What is there and differs is updated. `--if-exists` changes that, as for [a single `import`](shared-configuration.md#leave-out-what-is-there-or-stop-at-it):
+
+```sh
+scm workflows deploy --dir config --if-exists skip --dry-run
+scm workflows deploy --dir config --if-exists fail
+```
+
+- **`skip` only adds what is missing.** The report says `skipped` for the rest.
+- **`fail` changes nothing if one item of any file is there.** It looks at all files first, and the error names what it found in each.
+- **Settings that are always there,** such as `deployment/bgp-routing.yaml`, count as there: `skip` leaves them as they are, and `fail` refuses the folder. The old command changed them all the same.
+- **If somebody adds such an item after the look,** `fail` stops at that file. The files before it are imported by then. Go on with `--if-exists skip`, also after any other failure: `fail` would stop at what the first run created.
+
 ## If something fails
 
 The other items of that file are still tried, unless the next would fail in the same way: no sign-in, no connection, too many requests or a service that is not available. No later file is started, because it may name what is missing. Nothing is pushed, the exit code is 1, and the report has a line for every item: what was done, what `failed`, and what was `not tried`. No request is sent twice.
 
-Look for the cause, and run the same command again. What is done is then `unchanged`, but an item with a secret can be updated again, because `scm` cannot always compare it.
+Look for the cause, and run the same command again, but with `--if-exists skip` in the place of `fail`. What is done is then `unchanged`, but an item with a secret can be updated again, because `scm` cannot always compare it.
 
 ## Push the changes
 

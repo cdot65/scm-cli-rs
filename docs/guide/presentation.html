@@ -1213,7 +1213,7 @@ done</pre></div>
   --folder <b>Ohio</b> --retarget</pre></div>
         <div class="cmd"><pre>scm firewalls objects addresses import \
   --file <b>config/objects/addresses.yaml</b> --folder <b>Ohio</b> --retarget</pre></div>
-        <p>Tags first, because the service refuses an address with an unknown tag. <code>--retarget</code> is needed because the files name the old folder. An item that is in <code>Ohio</code> already and has the same name is changed. Try both with <code>--dry-run</code> before. Then push the folder <code>Ohio</code>: <a href="#task-push">Push</a>.</p>
+        <p>Tags first, because the service refuses an address with an unknown tag. <code>--retarget</code> is needed because the files name the old folder. An item that is in <code>Ohio</code> already and has the same name is changed, unless you add <code>--if-exists skip</code>. Try both with <code>--dry-run</code> before. Then push the folder <code>Ohio</code>: <a href="#task-push">Push</a>.</p>
       </section>
       <section class="entry" id="task-rule" data-group="Rules and firewalls" data-short="Add a rule above another"><h3>Add a security rule above another one</h3>
         <div class="cmd"><pre>scm firewalls security rules create --name <b>allow-web</b> --action allow \

@@ -246,17 +246,18 @@ Create and update IKE crypto profiles for the first phase of a VPN tunnel from a
 Usage: scm firewalls network ike-crypto-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls network ike-crypto-profiles import`, `scm sase network ike-crypto-profiles import`.
 The folder decides what it touches, not the domain.
@@ -518,17 +519,18 @@ Create and update IKE gateways for VPN tunnels from a file
 Usage: scm firewalls network ike-gateways import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the pre-shared key, and with another address of the other side a change needs it again too. A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
 
@@ -782,17 +784,18 @@ Create and update IPsec crypto profiles for the second phase of a VPN tunnel fro
 Usage: scm firewalls network ipsec-crypto-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls network ipsec-crypto-profiles import`, `scm sase network ipsec-crypto-profiles import`.
 The folder decides what it touches, not the domain.
@@ -1051,17 +1054,18 @@ Create and update IPsec tunnels to other sites from a file
 Usage: scm firewalls network ipsec-tunnels import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A tunnel names IKE gateways and an IPsec crypto profile, and its monitoring a proxy ID. scm does not check whether they are there.
 
@@ -1293,17 +1297,18 @@ Create and update QoS profiles for sharing out bandwidth from a file
 Usage: scm firewalls network qos-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls network qos-profiles import`, `scm sase network qos-profiles import`.
 The folder decides what it touches, not the domain.
@@ -1923,6 +1928,12 @@ Options:
       --retarget
           Put every item into the folder, snippet or device given, whatever the file says
 
+      --if-exists <ACTION>
+          Change an item that is there already, leave it as it is, or import nothing at all if one is there
+          
+          [default: update]
+          [possible values: update, skip, fail]
+
   -h, --help
           Print help (see a summary with '-h')
 
@@ -2249,17 +2260,18 @@ Create and update zones for rules from a file
 Usage: scm firewalls network zones import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off traffic once it is pushed: that of an interface that is no longer in the zone, and what rules let pass by a name that the zone no longer has. scm does not check whether the interfaces and profiles are there.
 

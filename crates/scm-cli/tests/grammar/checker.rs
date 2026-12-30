@@ -718,6 +718,7 @@ pub fn common_flags() -> Vec<Arg> {
         flags::snippet(),
         flags::device(),
         flags::retarget(),
+        flags::if_exists(),
         flags::region(),
         flags::rulebase(),
         flags::validate(),

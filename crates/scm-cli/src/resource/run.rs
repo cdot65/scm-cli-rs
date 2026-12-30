@@ -1948,6 +1948,11 @@ impl<'a> Call<'a> {
         is_on.then(|| self.container()).flatten()
     }
 
+    /// Whether `--if-exists` has this value. Without the flag, `import` changes what is there.
+    pub(super) fn if_exists_is(&self, value: &str) -> bool {
+        self.text(flags::IF_EXISTS) == Some(value)
+    }
+
     pub(super) fn require_container(&self) -> Result<(), Error> {
         if self.spec.containers.is_empty() || self.container().is_some() {
             return Ok(());

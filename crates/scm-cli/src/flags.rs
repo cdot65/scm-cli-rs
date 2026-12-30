@@ -17,6 +17,11 @@ pub(crate) const OUTPUT: &str = "output";
 pub(crate) const QUIET: &str = "quiet";
 pub(crate) const DEBUG: &str = "debug";
 pub(crate) const TENANT: &str = "tenant";
+pub(crate) const IF_EXISTS: &str = "if-exists";
+/// A value of [`if_exists`].
+pub(crate) const SKIP: &str = "skip";
+/// The same.
+pub(crate) const FAIL: &str = "fail";
 
 /// The one item a command acts on. It is the command's first argument.
 #[must_use]
@@ -273,6 +278,15 @@ fn repeated(flag: Arg, help: &str) -> Arg {
 pub fn retarget() -> Arg {
     switch("retarget")
         .help("Put every item into the folder, snippet or device given, whatever the file says")
+}
+
+/// Only an `import` that can create items has it, and `workflows deploy`.
+#[must_use]
+pub fn if_exists() -> Arg {
+    value(IF_EXISTS, "ACTION")
+        .value_parser(["update", SKIP, FAIL])
+        .default_value("update")
+        .help("Change an item that is there already, leave it as it is, or import nothing at all if one is there")
 }
 
 /// The SDK refuses a blank name too, but its error does not say which value is wrong.

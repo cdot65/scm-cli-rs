@@ -68,6 +68,7 @@ fn domains() -> [Area; 5] {
             .resource(badges())
             .resource(visits())
             .resource(tours())
+            .resource(stamps())
             .resource(lockers())
             .resource(safes())
             .resource(charts())
@@ -1395,6 +1396,33 @@ fn tours() -> Resource<Client> {
         client.send_json::<JsonValue>(request, None).await
     })
     .if_lost("create", "look for the tour with `tours list` first")
+}
+
+/// Has an `import` of items that have only an ID.
+fn stamps() -> Resource<Client> {
+    Resource::new(
+        Names {
+            name: "stamps",
+            one: "stamp",
+            about: "Stamps",
+        },
+        Identity::id(IdForm::Any, "/id"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .fields([Field::text("color", "Color of the stamp").in_list()])
+    .list(async |client, _| {
+        let request = RawRequest::read("/stamps");
+        client.send_json::<Vec<Value>>(request, None).await
+    })
+    .create(async |client, body: Value| {
+        let request = with_body(Method::POST, "/stamps", &body)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .update(async |client, found, body: Value| {
+        let request = with_body(Method::PATCH, "/stamps", &body)?.segment(&found.id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
 }
 
 /// Has a window in days next to a filter of the API, items that only their ID and their name together tell apart, and a command with code

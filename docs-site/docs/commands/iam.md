@@ -261,13 +261,14 @@ Create and update custom roles from a file
 Usage: scm iam custom-roles import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 ```
 
 ## `scm iam permissions`
@@ -963,13 +964,14 @@ Create and update scopes from a file
 Usage: scm iam scopes import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 ```
 
 ## `scm iam user-info`

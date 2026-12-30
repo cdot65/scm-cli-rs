@@ -510,9 +510,29 @@ scm firewalls objects addresses import --file addresses.yaml
 
 - **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, for a new variable whose `value` is empty, or for a new item without a field that it needs, and names the first such item. Correct it in the file, or `import` refuses the whole file, or that item if it is new.
 - **`import` puts each item where the file says.** `--folder`, `--snippet` or `--device` is for items that say nothing. If an item names another place than the command, nothing is imported, unless you add [`--retarget`](#import-into-another-folder). The same goes for an item that names a snippet and a folder, as `list` shows some: give `--snippet` if you mean the snippet, or remove one of the two. `create --file` does the same.
-- **It creates what is missing and updates what differs,** by name, and deletes nothing. An inherited item of the same name does not count, and is not changed. Whether the service then takes a second item of that name is not known.
+- **It creates what is missing and updates what differs,** by name, and deletes nothing. [`--if-exists`](#leave-out-what-is-there-or-stop-at-it) leaves alone what is there. An inherited item of the same name does not count, and is not changed. Whether the service then takes a second item of that name is not known.
 - Import tags before the addresses and services that use them. The service refuses one with an unknown tag.
 - Backup files of prisma-airs-cli do not work. Make a new export.
+
+### Leave out what is there, or stop at it
+
+`import` changes an item that is there already and differs. If you only want to add what is missing, say so with `--if-exists`:
+
+```sh
+scm firewalls objects addresses import --file addresses.yaml --if-exists skip --dry-run
+scm firewalls objects addresses import --file addresses.yaml --if-exists fail
+```
+
+| `--if-exists` | An item that is there already |
+|---|---|
+| `update` | Is changed if it differs. This is what happens without the flag |
+| `skip` | Stays as it is, also if it differs. The report says `skipped`. Missing items are created |
+| `fail` | Stops everything: nothing is imported, and the error names what is there, up to 20 items |
+
+- **Every `import` that can create items has it,** not only that of shared configuration, and so does [`workflows deploy`](deploy.md#leave-out-what-is-there-or-stop-at-it).
+- **An item counts as there** if one in the same folder, snippet or device has its name. With `--retarget`, that is the one you name. One that the folder only inherits does not count. Where items have no names, the ID counts.
+- **`--dry-run` shows the same** as the import would do. With `fail` it ends with the same error.
+- **Somebody can add an item while the import runs.** `scm` reads what is there once, before the first change. With `skip` and `fail` it never changes an item that comes later, but still asks the service for a new one. Most likely the service refuses the name, and the report says `failed`. Where names need not be unique, there can be two.
 
 ### Import into another folder
 

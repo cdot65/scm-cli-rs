@@ -353,13 +353,14 @@ Create and update user groups from a file
 Usage: scm browser user-groups import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The export has the members by their IDs, and their email addresses in `names`. For another tenant, put the email addresses into `userIds`.
 ```
@@ -752,13 +753,14 @@ Create and update device groups from a file
 Usage: scm browser device-groups import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 `replace` turns off every attribute that its file leaves out. `import` leaves those of a group that is there as they are.
 ```
@@ -973,13 +975,14 @@ Create and update applications from a file
 Usage: scm browser applications import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 `import` takes only applications of your own. For one of the catalog use `update`.
 
@@ -1195,13 +1198,14 @@ Create and update application groups from a file
 Usage: scm browser application-groups import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The export names the applications by their IDs. Another tenant has other IDs for its own applications.
 ```
@@ -1366,13 +1370,14 @@ Create and update tags of applications from a file
 Usage: scm browser application-tags import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 ```
 
 ## `scm browser policy`

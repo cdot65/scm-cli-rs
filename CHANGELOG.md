@@ -4,6 +4,10 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 <!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. The number of an issue is code, because GitHub would make a link to another one from it. -->
 
+## 0.1.3
+
+- **`--if-exists skip` or `fail` for every `import` that can create items, and for `workflows deploy`** (`#363`). `skip` leaves an item that is there as it is and creates the rest, and `fail` imports nothing at all if one is there. Without the flag, all is as before: what is there and differs is changed.
+
 ## 0.1.2 (2026-12-29)
 
 - `firewalls setup devices update --description=""` clears the description of a firewall. 0.1.1 said that it did, but the service kept the old one. The change of a description was now tried with a real firewall, that of the display name not.

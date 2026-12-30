@@ -113,7 +113,8 @@ checked either.
 | `another item in the file has the same name` | Two folders in one file, often with `--retarget` | Rename or remove one |
 | ``must be text; put it in quotes`` | YAML read `443` as a number | Write `"443"` |
 
-If the text has `nothing was imported`, the whole file was refused before the first change.
+If the text has `nothing was imported`, the whole file was refused before the first change. With `--if-exists fail` that
+is so if something in it is there already: `skip` imports the rest.
 
 ## The item was not found
 

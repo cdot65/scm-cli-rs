@@ -272,17 +272,18 @@ Create and update address groups for rules from a file
 Usage: scm firewalls objects address-groups import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects address-groups import`, `scm sase objects address-groups import`.
 The folder decides what it touches, not the domain.
@@ -518,17 +519,18 @@ Create and update addresses for rules and address groups from a file
 Usage: scm firewalls objects addresses import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects addresses import`, `scm sase objects addresses import`.
 The folder decides what it touches, not the domain.
@@ -840,16 +842,17 @@ Create and update application filters for rules from a file
 Usage: scm firewalls objects application-filters import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --dry-run            Show what would change without changing anything
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-      --tenant <NAME>      Use this registered tenant for this command
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --tenant <NAME>       Use this registered tenant for this command
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 In a file, the subcategories are in `subcategory`, and the tags in `tagging`, such as `tagging: {tag: [web]}`, or `tagging: {no_tag: true}` for applications without one. Any field that scm does not know is an error, because the service could ignore it without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
 
@@ -1079,17 +1082,18 @@ Create and update application groups for rules from a file
 Usage: scm firewalls objects application-groups import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects application-groups import`, `scm sase objects application-groups import`.
 The folder decides what it touches, not the domain.
@@ -1389,16 +1393,17 @@ Create and update applications for rules from a file
 Usage: scm firewalls objects applications import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --dry-run            Show what would change without changing anything
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-      --tenant <NAME>      Use this registered tenant for this command
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --tenant <NAME>       Use this registered tenant for this command
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 In a file, the ports are in `default.port`, and the switches have the names of the service, such as `evasive_behavior` for `--evasive`: `--output json` shows them. Only a file has the timeouts, `parent_app`, `signature` and a `default` without ports. Any field that scm does not know is an error, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
 
@@ -1628,17 +1633,18 @@ Create and update dynamic user groups for rules from a file
 Usage: scm firewalls objects dynamic-user-groups import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects dynamic-user-groups import`, `scm sase objects dynamic-user-groups import`.
 The folder decides what it touches, not the domain.
@@ -1873,17 +1879,18 @@ Create and update external dynamic lists for rules from a file
 Usage: scm firewalls objects external-dynamic-lists import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A file with another `url`, another `certificate_profile` or another kind needs the password too. Null for `auth` says that the list is to sign in no more, and a file for `replace` without `auth` is refused.
 
@@ -2123,17 +2130,18 @@ Create and update HIP objects for HIP profiles from a file
 Usage: scm firewalls objects hip-objects import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The criteria are only in the file, and a category that scm does not know is an error. `severity` of missing patches is an object with one comparison, such as `{"greater_equal": 3}`, and `has_malware` of a mobile device is `{"no": {}}` or `{"yes": {}}`: the service refuses a number and a boolean there.
 
@@ -2371,17 +2379,18 @@ Create and update HIP profiles for rules from a file
 Usage: scm firewalls objects hip-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The match is one text with the names of HIP objects in double quotes, and `and`, `or` and `not`. Put single quotes around it, so that the shell keeps the double ones: `--match '"is-encrypted" and not "is-jailbroken"'`. In a YAML file it looks the same after `match: `. scm does not check the text, or whether the HIP objects are there: create them first.
 
@@ -2621,17 +2630,18 @@ Create and update HTTP profiles for sending logs from a file
 Usage: scm firewalls objects http-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is only so for the password of a server, which goes by its name in a file. A new or renamed server, and one with another address, port, protocol, `tls_version` or `certificate_profile`, needs its password, or null where there is none. So does each server without one if another signs in.
 
@@ -2867,17 +2877,18 @@ Create and update log forwarding profiles for rules from a file
 Usage: scm firewalls objects log-forwarding-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first. Put `send_to_panorama` in each match: the service sets it to true in a new one without it, and a change without it takes that away.
 
@@ -3212,17 +3223,18 @@ Create and update regions for rules from a file
 Usage: scm firewalls objects regions import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The service keeps no `description` and takes no `tag` for a region, so scm refuses both in a file.
 
@@ -3447,17 +3459,18 @@ Create and update schedules for rules from a file
 Usage: scm firewalls objects schedules import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects schedules import`, `scm sase objects schedules import`.
 The folder decides what it touches, not the domain.
@@ -3687,17 +3700,18 @@ Create and update service groups for rules from a file
 Usage: scm firewalls objects service-groups import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects service-groups import`, `scm sase objects service-groups import`.
 The folder decides what it touches, not the domain.
@@ -3927,17 +3941,18 @@ Create and update services for rules and service groups from a file
 Usage: scm firewalls objects services import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects services import`, `scm sase objects services import`.
 The folder decides what it touches, not the domain.
@@ -4160,17 +4175,18 @@ Create and update syslog profiles for sending logs from a file
 Usage: scm firewalls objects syslog-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects syslog-profiles import`, `scm sase objects syslog-profiles import`.
 The folder decides what it touches, not the domain.
@@ -4396,17 +4412,18 @@ Create and update tags for other objects and rules from a file
 Usage: scm firewalls objects tags import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls objects tags import`, `scm sase objects tags import`.
 The folder decides what it touches, not the domain.

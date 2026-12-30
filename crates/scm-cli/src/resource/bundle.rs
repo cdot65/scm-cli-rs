@@ -3,7 +3,7 @@
 
 use std::ffi::OsString;
 
-use clap::{ArgMatches, Command};
+use clap::{Arg, ArgMatches, Command};
 use serde_json::Value;
 
 use super::api::Api;
@@ -12,6 +12,7 @@ use super::{Spec, command, import};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
+use crate::flags;
 use crate::output::Column;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
@@ -34,7 +35,13 @@ impl<'a> Importer<'a> {
     fn command(&self) -> Command {
         let all = command::build(self.spec, self.api.offers());
         let import = all.find_subcommand("import");
-        import.cloned().unwrap_or_default()
+        let import = import.cloned().unwrap_or_default();
+        let has = |flag: &Arg| flag.get_id() == flags::IF_EXISTS;
+        if import.get_arguments().any(has) {
+            return import;
+        }
+        // Among many files, one with settings that are always there must not be changed either.
+        import.arg(flags::if_exists())
     }
 
     /// Whether `import` has this flag.
@@ -92,8 +99,9 @@ impl Import<'_> {
         Ok(())
     }
 
-    /// Finds out what [`change`](Self::change) would do, as a dry run does. The report then says that.
-    pub(crate) async fn look(&mut self, connection: &Connection) -> Result<(), Error> {
+    /// Finds out what [`change`](Self::change) would do, as a dry run does. The report then says that. Returns what
+    /// `--if-exists fail` finds there already, for [`import::refuse_there`]: then nothing may be changed, in no file.
+    pub(crate) async fn look(&mut self, connection: &Connection) -> Result<Vec<String>, Error> {
         self.call.only_looks.set(true);
         self.run(connection).await
     }
@@ -116,18 +124,20 @@ impl Import<'_> {
     /// report. What is there is read again, because a question and other files may have come after the look.
     pub(crate) async fn change(&mut self, connection: &Connection) -> Result<(), Error> {
         self.call.only_looks.set(false);
-        self.run(connection).await
+        import::refuse_there(&self.run(connection).await?)
     }
 
-    async fn run(&mut self, connection: &Connection) -> Result<(), Error> {
+    async fn run(&mut self, connection: &Connection) -> Result<Vec<String>, Error> {
         self.forget_look();
         let Some(file) = &self.file else {
-            return Ok(());
+            return Ok(Vec::new());
         };
         let link = self.call.own_link(connection).await?;
         let looked = import::look(&self.call, &link, file).await?;
-        import::change(&self.call, &link, file, &looked).await;
-        Ok(())
+        if looked.refused.is_empty() {
+            import::change(&self.call, &link, file, &looked).await;
+        }
+        Ok(looked.refused)
     }
 
     pub(crate) fn count(&self) -> usize {

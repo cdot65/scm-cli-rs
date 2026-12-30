@@ -295,17 +295,18 @@ Create and update BGP authentication profiles from a file
 Usage: scm firewalls network bgp-auth-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again.
 ```
@@ -884,6 +885,12 @@ Options:
       --retarget
           Put every item into the folder, snippet or device given, whatever the file says
 
+      --if-exists <ACTION>
+          Change an item that is there already, leave it as it is, or import nothing at all if one is there
+          
+          [default: update]
+          [possible values: update, skip, fail]
+
   -h, --help
           Print help (see a summary with '-h')
 
@@ -1106,17 +1113,18 @@ Create and update OSPF authentication profiles from a file
 Usage: scm firewalls network ospf-auth-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. An MD5 key in a file goes by its `name`, and a new one needs its `key`.
 ```
@@ -1361,17 +1369,18 @@ Create and update PBF rules, which forward traffic past the routing table from a
 Usage: scm firewalls network pbf-rules import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off or misdirect traffic once it is pushed.
 
@@ -1616,17 +1625,18 @@ Create and update ethernet interfaces from a file
 Usage: scm firewalls network ethernet-interfaces import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 
@@ -1849,17 +1859,18 @@ Create and update aggregate interfaces, which join several Ethernet interfaces f
 Usage: scm firewalls network aggregate-interfaces import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
@@ -2080,17 +2091,18 @@ Create and update DHCP servers and relays on interfaces from a file
 Usage: scm firewalls network dhcp-interfaces import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off the devices on the interface, which then get no address, once it is pushed. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
@@ -2364,17 +2376,18 @@ Create and update which services a firewall offers on an interface, and to whom 
 Usage: scm firewalls network interface-management-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The addresses that may use the services come only from a file, such as `permitted_ip: [{name: 192.0.2.0/24}]`. Without them, the profile limits nobody. Any field that scm does not know is an error, because the service could ignore it without an error. A profile that has such a field already cannot be changed. An interface may no longer answer to HTTPS, SSH or ping after a change, which can be the way to the firewall itself.
 ```
@@ -2654,17 +2667,18 @@ Create and update DNS proxies on the interfaces of a firewall from a file
 Usage: scm firewalls network dns-proxies import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 Put the name of an interface that begins with `$` in single quotes, as in `--interface '$lan'`. The servers for single domains and the static entries come only from a file, such as `domain_servers: [{name: own, domain_name: [example.com], primary: 192.0.2.4}]` and `static_entries: [{name: www, domain: www.example.com, address: [192.0.2.5]}]`. Any field that scm does not know is an error, because the service could ignore it without an error. A DNS proxy that has such a field already cannot be changed.
 ```
@@ -2879,17 +2893,18 @@ Create and update layer 2 subinterfaces from a file
 Usage: scm firewalls network layer2-subinterfaces import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
@@ -3110,17 +3125,18 @@ Create and update layer 3 subinterfaces from a file
 Usage: scm firewalls network layer3-subinterfaces import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
@@ -3341,17 +3357,18 @@ Create and update loopback interfaces from a file
 Usage: scm firewalls network loopback-interfaces import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
@@ -3570,17 +3587,18 @@ Create and update tunnel interfaces for VPN tunnels from a file
 Usage: scm firewalls network tunnel-interfaces import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
@@ -3801,17 +3819,18 @@ Create and update VLAN interfaces from a file
 Usage: scm firewalls network vlan-interfaces import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
@@ -4151,17 +4170,18 @@ Create and update zone protection profiles against floods and scans from a file
 Usage: scm firewalls network zone-protection-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 It holds in every zone that names the profile, and can cut off good traffic there once it is pushed: look at the rates and at what is dropped.
 ```
@@ -4370,17 +4390,18 @@ Create and update profiles for what BGP peers tell each other from a file
 Usage: scm firewalls network bgp-address-family-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 scm does not check whether the route maps and lists that a profile names are there.
 ```
@@ -4603,17 +4624,18 @@ Create and update profiles for which routes BGP takes and passes on from a file
 Usage: scm firewalls network bgp-filtering-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 scm does not check whether the route maps and lists that a profile names are there.
 ```
@@ -4821,17 +4843,18 @@ Create and update profiles for which static, OSPF and connected routes BGP passe
 Usage: scm firewalls network bgp-redistribution-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 scm does not check whether the route maps and lists that a profile names are there.
 ```
@@ -5042,17 +5065,18 @@ Create and update maps for routes that go from one protocol to another from a fi
 Usage: scm firewalls network bgp-route-map-redistributions import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 On 2026-12-29, every command here worked with one real tenant in a snippet: for routes from `ospf` and `connected_static` to `bgp`, and from `bgp` to `ospf` and `rib`. The three other ways were tried only with raw requests, and nothing was pushed. In a file, the entries are in `route_map` below where the routes come from and where they go, such as `{"connected_static": {"bgp": {"route_map": [{"name": 10, "action": "permit", "set": {"aspath_prepend": [65001]}}]}}}`. It has one of `bgp`, `ospf` and `connected_static`, and one target in it. `match` has the prefix lists in `ipv4`, such as `{"ipv4": {"address": {"prefix_list": "branches"}}}`, but for routes from OSPF without `ipv4` around them. The service gives `aspath_prepend` back as texts, which is no change. Any field that scm does not know there is an error, because the service could ignore it without an error. A redistribution that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
@@ -5265,17 +5289,18 @@ Create and update maps that choose and change BGP routes from a file
 Usage: scm firewalls network bgp-route-maps import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 On 2026-12-29, every command here worked with one real tenant in a snippet, though not with every flag, and nothing was pushed. In a file, the entries are in `route_map`, such as `{"name": 10, "action": "permit", "match": {"ipv4": {"address": {"prefix_list": "branches"}}}, "set": {"aspath_prepend": [65001]}}`. `name` is the place in the order, a whole number. Any field that scm does not know is an error, because the service could ignore it without an error. A map that has such a field already cannot be changed. A change can move or cut off traffic once it is pushed, and it does not ask.
 ```
@@ -5492,17 +5517,18 @@ Create and update logical routers with their routes, BGP and OSPF from a file
 Usage: scm firewalls network logical-routers import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 A change can take the firewall off the network once it is pushed, and with it the firewall's own way to the management service. It does not ask, so look first with `--dry-run`. A list in a file, such as the static routes, takes the place of the whole old one. On 2026-12-29, every command here worked with one real tenant in a snippet, for a router with a BGP peer and OSPF, but `export` and `import` for one with a static route. Nothing was pushed. In a file, everything is in `vrf`, such as `{"name": "default", "interface": ["$inside"], "routing_table": {"ip": {"static_route": [{"name": "out", "destination": "0.0.0.0/0", "nexthop": {"ip_address": "192.0.2.1"}}]}}}`. `hold_time` and `keep_alive_interval` of a BGP peer are whole numbers. Any field that scm does not know is an error, because the service could ignore it without an error. The service keeps no `description` for a logical router, so scm refuses one in a file. A router that has such a field already cannot be changed.
 
@@ -5715,17 +5741,18 @@ Create and update lists of addresses whose routes are taken or refused from a fi
 Usage: scm firewalls network route-access-lists import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 In a file, `source_address` is `{"address": "any"}`, or for an address with its wildcard `{"entry": {"address": "192.0.2.0", "wildcard": "0.0.0.255"}}`. The service refuses the two side by side without `entry`.
 ```
@@ -5936,17 +5963,18 @@ Create and update lists of networks that a route may lead to from a file
 Usage: scm firewalls network route-prefix-lists import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 In a file, the entries are in `type.ipv4.ipv4_entry`, such as `{"name": 10, "action": "permit", "prefix": {"entry": {"network": "192.0.2.0/24", "less_than_or_equal": 28}}}`. `name` is the place in the order, a whole number, and `prefix` is `{"network": "any"}` for every network. Any field that scm does not know is an error, because the service could ignore it without an error. A list that has such a field already cannot be changed.
 ```

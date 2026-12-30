@@ -82,6 +82,7 @@ pub use describe::{
     Container, ContainerKind, Entries, Field, IdForm, Identity, Names, Need, Shows, WhenUnchanged,
     WorkspaceForm,
 };
+pub(crate) use import::refuse_there;
 
 pub(crate) use command::with_note;
 pub(crate) use describe::{MOST_DIGITS, spell_all};

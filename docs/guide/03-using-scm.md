@@ -152,7 +152,7 @@ A small domain leaves parts out: `scm tenant list`, `scm iam roles list`, `scm f
 | `replace` | Puts a whole new definition in its place | What the file leaves out is gone |
 | `delete` (`rm`) | Deletes one | Asks first |
 | `export` | Writes items to a file or standard output | Only what lives in the folder, and no secrets |
-| `import` | Creates what is missing, updates what differs | Finds items by name. Never deletes |
+| `import` | Creates what is missing, updates what differs, or leaves it with `--if-exists skip` | Finds items by name. Never deletes |
 
 Not every resource has all of them. Some have actions of their own in the same place, such as `move`, `scan` and `wait`.
 On your own machine the words are `add` and `remove`, not `create` and `delete`.
@@ -341,6 +341,10 @@ The file is YAML, or JSON with `--output json`. Only you can read it. Each item 
 
 `import` reports each item as `created`, `updated`, `unchanged` or `failed`, and exits with 1 if one failed. With
 `--dry-run` the words are `would create` and `would update`. The whole file is checked before the first change.
+
+**To add only what is missing,** use `--if-exists skip`: an item that is there stays as it is and is `skipped`. With
+`--if-exists fail`, nothing is imported if one is there. `workflows deploy` has the flag too
+([source](../../docs-site/docs/shared-configuration.md#leave-out-what-is-there-or-stop-at-it)).
 
 **To another folder** you need `--retarget`, because the file names the old one. **An item that lives there already and has
 the same name is changed to what the file says.** So first export the items of the other folder to a file of their own.

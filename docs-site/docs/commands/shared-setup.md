@@ -225,13 +225,14 @@ Create and update folders for configuration from a file
 Usage: scm firewalls setup folders import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 A new `parent` moves the folder with everything below it, folders and firewalls. They then inherit from the new place and no longer from the old one, which can change the rules that apply to them.
 
@@ -452,13 +453,14 @@ Create and update snippets of configuration from a file
 Usage: scm firewalls setup snippets import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 A change reaches every folder that has the snippet.
 
@@ -718,13 +720,14 @@ Create and update labels for folders, snippets and devices from a file
 Usage: scm firewalls setup labels import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The same command: `scm firewalls setup labels import`, `scm sase setup labels import`.
 What it touches does not depend on the domain.
@@ -958,17 +961,18 @@ Create and update variables for other configuration from a file
 Usage: scm firewalls setup variables import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls setup variables import`, `scm sase setup variables import`.
 The folder decides what it touches, not the domain.

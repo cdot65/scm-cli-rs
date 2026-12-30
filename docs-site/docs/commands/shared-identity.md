@@ -259,17 +259,18 @@ Create and update authentication profiles for signing in users from a file
 Usage: scm firewalls identity auth-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls identity auth-profiles import`, `scm sase identity auth-profiles import`.
 The folder decides what it touches, not the domain.
@@ -496,17 +497,18 @@ Create and update server profiles for Kerberos from a file
 Usage: scm firewalls identity kerberos-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls identity kerberos-profiles import`, `scm sase identity kerberos-profiles import`.
 The folder decides what it touches, not the domain.
@@ -767,17 +769,18 @@ Create and update server profiles for LDAP from a file
 Usage: scm firewalls identity ldap-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. The bind password goes to every server, so a file with a new address or port for one needs it too. So does another value of `ssl` or `verify_server_certificate`.
 
@@ -1012,17 +1015,18 @@ Create and update server profiles for RADIUS from a file
 Usage: scm firewalls identity radius-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its secret, or null where there is none.
 
@@ -1303,17 +1307,18 @@ Create and update server profiles for SAML from a file
 Usage: scm firewalls identity saml-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 The same command: `scm firewalls identity saml-profiles import`, `scm sase identity saml-profiles import`.
 The folder decides what it touches, not the domain.
@@ -1560,17 +1565,18 @@ Create and update server profiles for TACACS+ from a file
 Usage: scm firewalls identity tacacs-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>    Act in this folder
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --snippet <SNIPPET>  Act in this snippet
-      --device <DEVICE>    Act on this device
-      --quiet              Print only data and errors, not status messages
-      --debug              Write a redacted debug trace to a private file and print its path
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-      --retarget           Put every item into the folder, snippet or device given, whatever the file says
-  -h, --help               Print help
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. A server in a file goes by its name. A new or renamed one, and one with another address or port, needs its secret, or null where there is none.
 

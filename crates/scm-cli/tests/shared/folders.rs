@@ -633,3 +633,29 @@ fn help_says_what_a_move_and_a_deletion_reach() {
     }
     world.done();
 }
+
+/// A folder that is skipped stays where it is, so it is no reason to refuse the file.
+#[test]
+fn an_import_that_skips_what_is_there_takes_the_tree_as_it_is() {
+    let world = done(World::new(2));
+    let import = "firewalls setup folders import --file - --output json";
+    // As a change, this would put Texas below a folder that comes only after it.
+    let file = "[{name: Texas, parent: Utah}, {name: Utah, parent: Texas}]";
+    world.read_all();
+    let error = failure(&world.run_with(import, file), 1);
+    assert!(error.contains("nothing was imported"), "{error}");
+
+    world.read_all();
+    let utah = json!({"name": "Utah", "parent": "Texas"});
+    let mut made = utah.clone();
+    made["id"] = id(6).into();
+    world.expect(Expect::post(PATH).json(utah), made);
+    let run = world.run_with(&format!("{import} --if-exists skip"), file);
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    let expected = [("Texas", "skipped"), ("Utah", "created")];
+    assert_eq!(
+        report(&run),
+        expected.map(|(name, result)| (name.to_owned(), result.to_owned()))
+    );
+    world.done();
+}

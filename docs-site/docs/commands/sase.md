@@ -1058,13 +1058,14 @@ Create and update bandwidth allocations for remote networks, by compute region f
 Usage: scm sase deployment bandwidth-allocations import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The termination nodes stay if a file does not name any. Remote networks use them, so taking one away can cut off sites, and a message says which ones go.
 ```
@@ -1396,13 +1397,14 @@ Create and update internal DNS servers, for domains of your own from a file
 Usage: scm sase deployment internal-dns-servers import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 ```
 
 ## `scm sase deployment locations`
@@ -1681,15 +1683,16 @@ Create and update remote networks from a file
 Usage: scm sase deployment remote-networks import [OPTIONS] --file <PATH>
 
 Options:
-      --folder <FOLDER>  Act in this folder
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run          Show what would change without changing anything
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --retarget         Put every item into the folder, snippet or device given, whatever the file says
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --folder <FOLDER>     Act in this folder
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run             Show what would change without changing anything
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --retarget            Put every item into the folder, snippet or device given, whatever the file says
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 A change can cut off the site. A message names what changes.
 ```
@@ -1909,13 +1912,14 @@ Create and update service connections from a file
 Usage: scm sase deployment service-connections import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 A change can cut off what is behind the service connection. A message names what changes.
 ```
@@ -2486,13 +2490,14 @@ Create and update agent profiles for mobile users from a file
 Usage: scm sase mobile-agent agent-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 If nothing is said of a secret, scm sends back the encrypted text that the service shows for it, which begins with `-AQ==`. One real tenant kept the secret then, but nobody has checked a sign-in with a real server after a push. If the service shows anything else, the change needs the secret again. That is so for the passcode and the uninstall password in `agent_ui`, and null in a file removes one. If the profile has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
 
@@ -2791,13 +2796,14 @@ Create and update authentication settings for mobile users from a file
 Usage: scm sase mobile-agent auth-settings import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 A wrong value can keep mobile users from signing in. scm does not look whether the authentication profile is there.
 
@@ -3038,13 +3044,14 @@ Create and update destinations for the rules of forwarding profiles from a file
 Usage: scm sase mobile-agent forwarding-destinations import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
 ```
@@ -3236,13 +3243,14 @@ Create and update forwarding profiles for mobile users from a file
 Usage: scm sase mobile-agent forwarding-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The rules decide which traffic of mobile users goes through the tunnel. A file has the whole list of them, in their order.
 ```
@@ -3438,13 +3446,14 @@ Create and update regional and custom proxies for the rules of forwarding profil
 Usage: scm sase mobile-agent forwarding-proxies import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
 ```
@@ -3630,13 +3639,14 @@ Create and update source applications for the rules of forwarding profiles from 
 Usage: scm sase mobile-agent forwarding-source-apps import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
 ```
@@ -3824,13 +3834,14 @@ Create and update user locations for the rules of forwarding profiles from a fil
 Usage: scm sase mobile-agent forwarding-user-locations import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
 ```
@@ -4414,13 +4425,14 @@ Create and update tunnel profiles for mobile users from a file
 Usage: scm sase mobile-agent tunnel-profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 It decides which traffic of its mobile users goes through the tunnel. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
@@ -4670,14 +4682,15 @@ Create and update applications from a file
 Usage: scm sase ztna applications import [OPTIONS] --file <PATH>
 
 Options:
-      --region <REGION>  Act in this region
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run          Show what would change without changing anything
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --region <REGION>     Act in this region
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run             Show what would change without changing anything
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The vendor calls the FQDN read-only, so a file has to have the same FQDNs in `spec` as the application. Their ports and probes can change, only in a file. `--group` and `group` are the whole list.
 ```
@@ -5046,14 +5059,15 @@ Create and update connector groups from a file
 Usage: scm sase ztna connector-groups import [OPTIONS] --file <PATH>
 
 Options:
-      --region <REGION>  Act in this region
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run          Show what would change without changing anything
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --region <REGION>     Act in this region
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run             Show what would change without changing anything
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 Only the description and the DPA project can change. The vendor calls the name and the other fields read-only.
 
@@ -5450,14 +5464,15 @@ Create and update connectors from a file
 Usage: scm sase ztna connectors import [OPTIONS] --file <PATH>
 
 Options:
-      --region <REGION>  Act in this region
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run          Show what would change without changing anything
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --region <REGION>     Act in this region
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run             Show what would change without changing anything
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 Only the description can change. The vendor calls the name and the connector group read-only.
 
@@ -6002,14 +6017,15 @@ Create and update wildcards from a file
 Usage: scm sase ztna wildcards import [OPTIONS] --file <PATH>
 
 Options:
-      --region <REGION>  Act in this region
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run          Show what would change without changing anything
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --region <REGION>     Act in this region
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run             Show what would change without changing anything
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
 
 The vendor calls the FQDN read-only, so only `create` sets it. `--group` and `group` are the whole list.
 ```

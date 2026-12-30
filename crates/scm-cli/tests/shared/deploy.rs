@@ -915,3 +915,106 @@ fn a_file_with_the_place_of_a_snippet_among_the_rules_changes_nothing() {
         world.done();
     }
 }
+
+/// `skip` changes nothing that is there, also no settings that always are.
+#[test]
+fn if_exists_skip_only_adds_what_is_missing() {
+    for (more, first) in [(" --dry-run", "would create"), ("", "created")] {
+        // Once for the look, and once more for the import.
+        let looks = if more.is_empty() { 2 } else { 1 };
+        let world = on_sase(looks);
+        world.put_files(&[
+            ("objects/tags.yaml", TAG),
+            ("objects/addresses.yaml", ADDRESS),
+            ("mobile-agent/locations.yaml", &locations(&[]).to_string()),
+        ]);
+        world.mobile_users(true);
+        let mut other = address();
+        other["fqdn"] = "other.example".into();
+        for number in 1..=looks {
+            world.there(TAGS, &[]);
+            if number == 2 {
+                world.creates(TAGS, &tag());
+            }
+            world.there(ADDRESSES, std::slice::from_ref(&other));
+        }
+        let run = world.deploy(&format!("--if-exists skip --output json{more}"));
+        data(&run);
+        assert_eq!(
+            rows(&run),
+            [
+                ["objects/tags.yaml", "web", first],
+                ["objects/addresses.yaml", "www", "skipped"],
+                [
+                    "mobile-agent/locations.yaml",
+                    "locations of the mobile users",
+                    "skipped"
+                ],
+            ]
+        );
+        world.done();
+    }
+}
+
+/// The last file has something, so the first is not imported either, and the error has what is there of all.
+#[test]
+fn if_exists_fail_looks_at_every_file_before_the_first_change() {
+    for more in ["", " --dry-run", " --force"] {
+        let world = on_sase(1);
+        world.put_files(&[
+            ("objects/tags.yaml", TAG),
+            ("objects/addresses.yaml", ADDRESS),
+            ("objects/address-groups.yaml", GROUP),
+            ("mobile-agent/locations.yaml", &locations(&[]).to_string()),
+        ]);
+        world.mobile_users(true);
+        world.there(TAGS, &[]);
+        world.there(ADDRESSES, &[address()]);
+        world.there(GROUPS, &[group()]);
+        let error = failure(&world.deploy(&format!("--if-exists fail{more}")), 1);
+        assert_has(
+            &error,
+            &[
+                "nothing was imported",
+                "`--if-exists fail`",
+                "`objects/addresses.yaml`: item 1: the address www",
+                "`objects/address-groups.yaml`: item 1: the address group all",
+                "`mobile-agent/locations.yaml`: the locations of the mobile users",
+                "nothing changed",
+            ],
+        );
+        assert!(!error.contains("tags.yaml"), "{error}");
+        world.done();
+    }
+}
+
+/// By then the files before are imported, so the same command would only stop at them.
+#[test]
+fn if_exists_fail_stops_at_an_item_that_appears_after_the_look() {
+    let world = done(World::new(2));
+    world.put_files(&[
+        ("objects/tags.yaml", TAG),
+        ("objects/addresses.yaml", ADDRESS),
+        ("objects/address-groups.yaml", GROUP),
+    ]);
+    for path in [TAGS, ADDRESSES, GROUPS] {
+        world.there(path, &[]);
+    }
+    world.there(TAGS, &[]);
+    world.creates(TAGS, &tag());
+    world.there(ADDRESSES, &[address()]);
+    let run = world.deploy("--if-exists fail --output json");
+    assert_has(
+        &last(&run, 1),
+        &[
+            "`objects/addresses.yaml`: nothing was imported",
+            "item 1: the address www",
+            "the file after it was not started",
+            NOTHING_PUSHED,
+            "`--if-exists skip`",
+        ],
+    );
+    let results: Vec<String> = rows(&run).into_iter().map(|[.., it]| it).collect();
+    assert_eq!(results, ["created", "not tried", "not tried"]);
+    world.done();
+}

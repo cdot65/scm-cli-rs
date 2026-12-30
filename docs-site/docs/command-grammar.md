@@ -46,6 +46,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--updated-by <who>` | Tell the service who makes the change, where it asks; the client ID of the tenant unless given |
 | `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope. `--workspace` takes a [name, a UUID or a slug](#workspaces) |
 | `--retarget` | Let `import` put every item into the `--folder`, `--snippet` or `--device` given, [whatever the file says](shared-configuration.md#import-into-another-folder) |
+| `--if-exists update`, `skip` or `fail` | Let `import` and `workflows deploy` change an item that is there already, [leave it, or import nothing at all](shared-configuration.md#leave-out-what-is-there-or-stop-at-it) |
 | `--all-in-tenant` | Look at the whole tenant, not only at what the service account may use |
 | `--rulebase pre` or `post` | Choose the [rulebase](security-rules.md#say-which-rulebase); every command for rules that have one needs it |
 | `--validate` | Let the service test what it saves, where it can. The help of the command says what it contacts and sends |

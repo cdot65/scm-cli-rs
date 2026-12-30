@@ -134,6 +134,7 @@ Options:
       --device <DEVICE>         Act on this device
       --retarget                Put every item into the folder, snippet or device given, whatever the file says
       --tenant <NAME>           Use this registered tenant for this command
+      --if-exists <ACTION>      Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
       --commit                  Push the changes after everything was imported
       --commit-folder <FOLDER>  Push the changes in this folder; can be repeated, once for each
       --description <TEXT>      What the push is for, in at most 255 characters
@@ -146,7 +147,7 @@ Options:
 
 A file is what `export` writes, and has the name of its command: `scm firewalls objects addresses export` goes to `objects/addresses.yaml`. Rules have one file for each rulebase, such as `security/rules.pre.yaml` and `security/rules.post.yaml`. JSON works too, with `.json`. The folder has nothing else in it. It can have what `scm firewalls` and `scm sase` can import from `objects`, `identity`, `network`, `security`, `deployment` and `mobile-agent`. Folders, snippets, variables and labels of `setup` and everything of `ztna` are not taken.
 
-The files go in the order in which one names the other: tags, addresses and services, groups, server profiles, authentication profiles, network profiles, interfaces, tunnels, zones, security profiles, rules, and then Prisma Access. Each file goes as `import` takes it: what is there and differs is updated, what is missing is created, and nothing is deleted. Rules are not put in order: `move` does that.
+The files go in the order in which one names the other: tags, addresses and services, groups, server profiles, authentication profiles, network profiles, interfaces, tunnels, zones, security profiles, rules, and then Prisma Access. Each file goes as `import` takes it: what is there and differs is updated, what is missing is created, and nothing is deleted. With `--if-exists skip` all that is there stays as it is, also settings that are always there. With `--if-exists fail` nothing is imported if anything in the files is there. Rules are not put in order: `move` does that.
 
 Every item goes into the container that it names. `--folder`, `--snippet` or `--device` is for items that name none. An item that names another one is an error, unless `--retarget` puts all of them there. Settings of the whole tenant, and items with one fixed folder, stay out of that.
 

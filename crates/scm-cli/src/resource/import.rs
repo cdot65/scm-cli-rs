@@ -17,6 +17,7 @@ use super::item;
 use super::page::Want;
 use super::run::{Call, Needs, SendError};
 use crate::error::Error;
+use crate::flags::{FAIL, SKIP};
 use crate::output::Column;
 
 const REPORT: &[Column] = &[
@@ -39,6 +40,8 @@ pub(super) fn columns(is_retargeted: bool) -> &'static [Column] {
 }
 
 const FAILED: &str = "failed";
+/// It is there, and `--if-exists skip` leaves it as it is.
+const SKIPPED: &str = "skipped";
 
 /// The items that are there already, by container.
 type Known = BTreeMap<Option<Container>, Vec<Value>>;
@@ -57,8 +60,9 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
     } else {
         call.settle_workspaces(&mut file.items)?;
         call.online(async |link| {
-            let there = look(call, link, &file).await?;
-            change(call, link, &file, &there).await;
+            let looked = look(call, link, &file).await?;
+            refuse_there(&looked.refused)?;
+            change(call, link, &file, &looked).await;
             Ok(())
         })
     };
@@ -99,6 +103,8 @@ pub(super) struct Looked {
     known: Known,
     /// The items of the file, with an ID in the place of each name of another item.
     items: Vec<Value>,
+    /// What `--if-exists fail` finds there already, for [`refuse_there`]. Then nothing may be changed.
+    pub(super) refused: Vec<String>,
 }
 
 /// A file that was checked, and what became of its items so far.
@@ -199,6 +205,9 @@ pub(super) fn check(call: &Call<'_>, items: Vec<Value>) -> Result<File, Error> {
 
 /// A singleton is there already, so its file only changes it. Returns the row of the report.
 async fn change_the_one(call: &Call<'_>, link: &Link, item: &Value) -> Result<Value, SendError> {
+    if call.if_exists_is(SKIP) {
+        return Ok(json!({"item": call.spec.names.one, "result": SKIPPED, "detail": null}));
+    }
     let found = call.find(link).await.map_err(this_one)?;
     let (result, detail) = update(call, link, &found, item).await?;
     Ok(json!({"item": call.spec.names.one, "result": result, "detail": detail}))
@@ -255,7 +264,17 @@ fn check_all(call: &Call<'_>, items: Vec<Value>) -> Result<Vec<Value>, Error> {
 }
 
 /// Fails if there are `problems`, each about one item, before anything is sent.
-fn refuse_file(mut problems: Vec<String>) -> Result<(), Error> {
+fn refuse_file(problems: Vec<String>) -> Result<(), Error> {
+    refuse_all("the file is not right", problems)
+}
+
+/// Fails if `--if-exists fail` found something, which is [`Looked::refused`].
+pub(crate) fn refuse_there(there: &[String]) -> Result<(), Error> {
+    let why = "`--if-exists fail` is given and something is there already";
+    refuse_all(why, there.to_vec())
+}
+
+fn refuse_all(why: &str, mut problems: Vec<String>) -> Result<(), Error> {
     if problems.is_empty() {
         return Ok(());
     }
@@ -265,7 +284,7 @@ fn refuse_file(mut problems: Vec<String>) -> Result<(), Error> {
         problems.push(format!("and {} more", count - problems.len()));
     }
     Err(Error::Operational(format!(
-        "nothing was imported, because the file is not right: {}",
+        "nothing was imported, because {why}: {}",
         problems.join("; ")
     )))
 }
@@ -276,9 +295,12 @@ pub(super) async fn look(call: &Call<'_>, link: &Link, file: &File) -> Result<Lo
     let items = &file.items;
     if call.spec.identity.is_none() {
         // The change itself reads the one that is there.
+        let there = call.if_exists_is(FAIL);
+        let there = there.then(|| format!("the {}", call.spec.names.one));
         return Ok(Looked {
             known: Known::new(),
             items: items.clone(),
+            refused: there.into_iter().collect(),
         });
     }
     let mut known = Known::new();
@@ -296,15 +318,9 @@ pub(super) async fn look(call: &Call<'_>, link: &Link, file: &File) -> Result<Lo
         }
     }
     if let Some(why) = call.no_new_here() {
-        let is_there = |item: &Value| {
-            let there = known.get(&container(call, item)).into_iter().flatten();
-            let (name, id) = (key(call, item), call.id_of(item));
-            // One with the ID of another item is refused for that.
-            there
-                .into_iter()
-                .any(|known| key(call, known) == name || (id.is_some() && call.id_of(known) == id))
-        };
-        let new = items.iter().enumerate().filter(|(_, item)| !is_there(item));
+        // One with the ID of another item is refused for that.
+        let new = items.iter().enumerate();
+        let new = new.filter(|(_, item)| already(call, &known, item).is_none());
         let new = new.map(|(index, _)| format!("item {}: it is new, and {why}", index + 1));
         refuse_file(new.collect())?;
     }
@@ -315,6 +331,23 @@ pub(super) async fn look(call: &Call<'_>, link: &Link, file: &File) -> Result<Lo
         });
         refuse_file(problems.collect())?;
     }
+    if call.if_exists_is(FAIL) {
+        let refused: Vec<String> = items
+            .iter()
+            .enumerate()
+            .filter_map(|(index, item)| {
+                let there = already(call, &known, item)?;
+                Some(format!("item {}: {}", index + 1, call.label(there)))
+            })
+            .collect();
+        if !refused.is_empty() {
+            return Ok(Looked {
+                known,
+                items: items.clone(),
+                refused,
+            });
+        }
+    }
     let items = with_ids(call, link, items, &known).await?;
     let mut planned = all_there(call, &known);
     let checked = items.iter().enumerate().filter_map(|(index, item)| {
@@ -322,7 +355,21 @@ pub(super) async fn look(call: &Call<'_>, link: &Link, file: &File) -> Result<Lo
         Some(format!("item {}: {error}", index + 1))
     });
     refuse_file(checked.collect())?;
-    Ok(Looked { known, items })
+    Ok(Looked {
+        known,
+        items,
+        refused: Vec::new(),
+    })
+}
+
+/// The item in its container that has the name or the ID of `item`.
+fn already<'a>(call: &Call<'_>, known: &'a Known, item: &Value) -> Option<&'a Value> {
+    let (key_of_item, id) = (key(call, item), call.id_of(item));
+    let mut there = known.get(&container(call, item)).into_iter().flatten();
+    there.find(|known| {
+        (key_of_item.is_some() && key(call, known) == key_of_item)
+            || (id.is_some() && call.id_of(known) == id)
+    })
 }
 
 /// Fails if `item` is [no item](super::Resource::only_shown_are_no_items), as in an older export, or could change an
@@ -354,7 +401,7 @@ fn all_there(call: &Call<'_>, known: &Known) -> Vec<Value> {
 /// Creates and updates the items, or in a dry run finds out what it would do, and puts a row for each into the report.
 /// It stops after a failure that every other item would have too.
 pub(super) async fn change(call: &Call<'_>, link: &Link, file: &File, looked: &Looked) {
-    let Looked { known, items } = looked;
+    let Looked { known, items, .. } = looked;
     if call.spec.identity.is_none() {
         for item in items {
             let changed = change_the_one(call, link, item).await;
@@ -421,6 +468,9 @@ async fn with_ids(
         if same.len() > 1 {
             same.retain(|known| call.id_of(known) == id);
         }
+        if call.if_exists_is(SKIP) && !same.is_empty() {
+            continue;
+        }
         let before = same.first().map_or(&Value::Null, |before| *before);
         let settled = call.settle_lists(link, before, item).await;
         settled.map_err(|error| match error {
@@ -446,7 +496,7 @@ fn check_among(call: &Call<'_>, all: &mut Vec<Value>, item: &Value) -> Result<()
         .iter()
         .position(|known| same(&known) && (!is_shared || call.id_of(known) == id));
     let before = place.map(|place| &all[place]);
-    if before.is_some_and(|before| call.only_shown(before).is_some()) {
+    if before.is_some_and(|before| call.if_exists_is(SKIP) || call.only_shown(before).is_some()) {
         return Ok(());
     }
     let mut after = before.cloned().unwrap_or_else(|| json!({}));
@@ -538,6 +588,11 @@ async fn import_one(
             }),
         };
     };
+    if call.if_exists_is(SKIP) {
+        // It may be gone soon, and `skipped` would say that it is there.
+        call.refuse_deleted(found).map_err(this_one)?;
+        return Ok((SKIPPED, None));
+    }
     let version_given = call.spec.version.filter(|at| item::is_set(item, at));
     if !call.spec.change_needs_whole && call.change(found, item).map_err(this_one)?.is_none() {
         call.refuse_draft(found).map_err(this_one)?;

@@ -22,7 +22,7 @@ use crate::connection::Connection;
 use crate::error::Error;
 use crate::output::Output;
 use crate::prompt::confirm_after;
-use crate::resource::{Import, Importer, import_columns};
+use crate::resource::{Import, Importer, import_columns, refuse_there};
 use crate::shared::{Follower, Push, Typed, push_flags};
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
@@ -31,6 +31,11 @@ use crate::{firewalls, flags, runtime, sase};
 pub(super) const NAME: &str = "deploy";
 
 const NOTHING: &str = "nothing changed";
+
+const AGAIN: &str = "run the same command again";
+
+/// What was created is there by then.
+const AGAIN_WITH_SKIP: &str = "run it again with `--if-exists skip`";
 
 const PUSH_OF_MOBILE_USERS: &str = "\
 by the guide of prisma-airs-cli, a push of mobile users needs the folders `Mobile Users`, `Remote Networks` and \
@@ -46,7 +51,8 @@ A file is what `export` writes, and has the name of its command: `scm firewalls 
 The files go in the order in which one names the other: tags, addresses and services, groups, server profiles, \
 authentication profiles, network profiles, interfaces, tunnels, zones, security profiles, rules, and then Prisma Access. \
 Each file goes as `import` takes it: what is there and differs is updated, what is missing is created, and nothing is \
-deleted. Rules are not put in order: `move` does that.\n\n\
+deleted. With `--if-exists skip` all that is there stays as it is, also settings that are always there. With \
+`--if-exists fail` nothing is imported if anything in the files is there. Rules are not put in order: `move` does that.\n\n\
 Every item goes into the container that it names. `--folder`, `--snippet` or `--device` is for items that name none. \
 An item that names another one is an error, unless `--retarget` puts all of them there. Settings of the whole tenant, \
 and items with one fixed folder, stay out of that.\n\n\
@@ -79,6 +85,7 @@ pub(super) fn command() -> Command {
             flags::snippet(),
             flags::device(),
             flags::retarget().requires("container"),
+            flags::if_exists(),
             Arg::new("commit")
                 .long("commit")
                 .action(ArgAction::SetTrue)
@@ -154,6 +161,7 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         .iter()
         .any(|it| OF_MOBILE_USERS.contains(&it.resource));
     let mut plan = Vec::new();
+    let mut there = Vec::new();
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
         if has_mobile_users && !sase::has_mobile_users(&connection).await? {
@@ -167,8 +175,11 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         }
         for step in &mut steps {
             let looked = step.import.look(&connection).await;
-            looked.map_err(|error| in_file(step.source, error))?;
+            let refused = looked.map_err(|error| in_file(step.source, error))?;
+            let name = &step.source.name;
+            there.extend(refused.into_iter().map(|it| format!("`{name}`: {it}")));
         }
+        refuse_there(&there)?;
         if let Some(push) = push.as_ref().filter(|_| is_dry || !force) {
             plan = push.plan(&connection).await;
         }
@@ -232,10 +243,16 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     // Also when something failed: only this says what was changed.
     let shown = show(&steps);
     tell_notes(&output, &steps);
-    stopped(&steps, changed)?;
+    let how = matches.get_one::<String>(flags::IF_EXISTS);
+    let again = if how.is_some_and(|how| how == flags::FAIL) {
+        AGAIN_WITH_SKIP
+    } else {
+        AGAIN
+    };
+    stopped(&steps, changed, again)?;
     shown.map_err(|error| match error {
         Error::Operational(why) => Error::Operational(format!(
-            "{why}; all files were imported, but nothing was pushed; you can run the same command again"
+            "{why}; all files were imported, but nothing was pushed; you can {again}"
         )),
         other => other,
     })?;
@@ -289,6 +306,9 @@ fn flags_of<'a, 'b>(
         let mut file = OsString::from("--file=");
         file.push(&source.path);
         let mut words = vec![file];
+        if let Some(action) = matches.get_one::<String>(flags::IF_EXISTS) {
+            words.push(format!("--{}={action}", flags::IF_EXISTS).into());
+        }
         if let Some(rulebase) = source.rulebase {
             words.push(format!("--rulebase={rulebase}").into());
         }
@@ -393,8 +413,8 @@ fn tell_notes(output: &Output, steps: &[Step<'_>]) {
 }
 
 /// Fails if not every file was done, and says how to go on.
-fn stopped(steps: &[Step<'_>], result: Result<(), Error>) -> Result<(), Error> {
-    const GO_ON: &str = "nothing was pushed; run the same command again when the cause is gone";
+fn stopped(steps: &[Step<'_>], result: Result<(), Error>, again: &str) -> Result<(), Error> {
+    let go_on = format!("nothing was pushed; {again} when the cause is gone");
     let place = steps.iter().position(|step| step.problem().is_some());
     let left = place.map_or(0, |place| steps.len() - place - 1);
     let left = match left {
@@ -404,7 +424,7 @@ fn stopped(steps: &[Step<'_>], result: Result<(), Error>) -> Result<(), Error> {
     };
     let problem = place.and_then(|place| steps[place].problem());
     let explained =
-        |why: Option<String>| why.map_or(GO_ON.into(), |why| format!("{why}{left}; {GO_ON}"));
+        |why: Option<String>| why.map_or(go_on.clone(), |why| format!("{why}{left}; {go_on}"));
     match (result, problem) {
         (Ok(()), None) => Ok(()),
         (Ok(()), problem) => Err(Error::Operational(explained(problem))),
