@@ -55,7 +55,7 @@ Run `release-mac --self-test` after each of these, and then a dry run.
 
 | What | When | How |
 |---|---|---|
-| The certificate | Before it ends. The self-test and a dry run fail when it has ended. The one of 2026-12-30 ends on 2027-02-01 | `setup/renew-certificate.sh` in the private repository. The account holder uploads the request that it makes to Apple, and gives it the certificate. Do not revoke the old one: that breaks programs that people already have |
+| The certificate | Before it ends. The self-test and a dry run fail when it has ended. The one of 2026-12-30 ends on 2028-01-29 | `setup/renew-certificate.sh` in the private repository. The account holder uploads the request that it makes to Apple, and gives it the certificate. Do not revoke the old one: that breaks programs that people already have |
 | The notary login | When Apple refuses it. It is an App Store Connect API key, which has no end date | Make a team key with the role Developer in App Store Connect, store it, and run `bin/load-credentials.py notary` |
 | The token | When Forgejo refuses it | `setup/setup.sh --token`, then `bin/load-credentials.py forgejo-token` |
 | Rust | When `RUST_VERSION` in `ci.yml` changes. `release-mac` then says which version is missing | `bin/deploy.sh <that version>` |
