@@ -11,7 +11,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{HOST, connect, scan, to_json};
+use super::{HOST, WORKSPACE, connect, scan, to_json};
 use crate::airs::{goes_on, id_of_filter, known};
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
@@ -20,8 +20,8 @@ use crate::flags;
 use crate::output::{Column, Format, Output, write_data};
 use crate::redact::PRIVATE;
 use crate::resource::{
-    Entries, Field, Found, IdForm, Identity, More, Names, Query, Resource, Shows, WhenUnchanged,
-    hide_suspects,
+    Entries, Field, Found, IdForm, Identity, More, Names, Need, Query, Resource, Shows,
+    WITHOUT_THE_FLAG, WhenUnchanged, hide_suspects,
 };
 use crate::shortcut::Program;
 
@@ -79,6 +79,9 @@ pub(super) fn scans() -> Resource<RedTeamClient> {
         HOST,
         connect,
     )
+    .workspace(Need::Optional, WORKSPACE, |client, scope| {
+        client.with_workspace(&scope)
+    })
     .fields([
         Field::read_only("type").at("/job_type").in_list(),
         Field::read_only("status").in_list(),
@@ -181,8 +184,8 @@ pub(super) fn scans() -> Resource<RedTeamClient> {
     .hand_written(
         Command::new("report")
             .about("Show the report of one scan that has ended")
-            .arg(flags::item())
-            .after_help(REPORT_NOTE),
+            .args([flags::item(), flags::workspace()])
+            .after_help(format!("{REPORT_NOTE}\n\n{WITHOUT_THE_FLAG}")),
         report,
     )
     .hand_written(scan::wait_command(), scan::wait)

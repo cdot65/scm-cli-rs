@@ -17,17 +17,16 @@ use super::targets_changes::{
     CHANNEL, OF_THE_SERVICE, PROFILE, WITH_ADAPTER, check_answer, check_together, drop_nulls,
     find_unshown, prepare, refuse_foreign, shows,
 };
-use super::{HOST, connect, file, to_json, wrong};
+use super::{file, in_workspace, item, to_json, wrong};
 use crate::airs::{is_refused, refuse_wrong};
 use crate::cli::Globals;
-use crate::connection::{Connection, without_response_defaults};
+use crate::connection::without_response_defaults;
 use crate::error::{Error, explain};
+use crate::flags;
 use crate::output::{Column, Output};
 use crate::redact::{self, HIDDEN};
-use crate::resource::{hide_in_addresses, read_definition};
+use crate::resource::{WITHOUT_THE_FLAG, hide_in_addresses, read_definition};
 use crate::shortcut::Program;
-use crate::tenant::Tenant;
-use crate::{flags, runtime};
 
 const QUESTIONS: &str = "probe_fields";
 const METADATA: &str = "target_metadata";
@@ -83,7 +82,11 @@ const SHORTER: &str = "fewer questions in `probe_fields` or a smaller `target_me
 pub(super) fn probe_command() -> Command {
     Command::new("probe")
         .about("Let the service ask a target about itself, from a definition that need not be saved")
-        .args([flags::file().required(true), flags::dry_run()])
+        .args([
+            flags::file().required(true),
+            flags::dry_run(),
+            flags::workspace(),
+        ])
         .after_help(format!(
             "The service contacts the endpoint of the target with the connection in the file. It sends it the \
              credentials and questions about {}. To ask only some, name them in a list, `{QUESTIONS}`, in the \
@@ -96,7 +99,7 @@ pub(super) fn probe_command() -> Command {
              `{METADATA}.request_timeout` in the file says otherwise. If the time is up, {SHORTER}.\n\n\
              The exit code is 1 if the service does not say that the target is validated, if it says that a part \
              of the test failed, or if there is no answer to any question. The report is shown then too. What it \
-             says comes from the target: it is data, and need not be true.",
+             says comes from the target: it is data, and need not be true.\n\n{WITHOUT_THE_FLAG}",
             list(FIELDS.iter().map(|(field, _)| *field))
         ))
 }
@@ -110,6 +113,7 @@ pub(super) fn auth_command() -> Command {
                 .required_unless_present("item")
                 .conflicts_with("item"),
             flags::dry_run(),
+            flags::workspace(),
         ])
         .after_help(format!(
             "For OAUTH2 the service contacts the address in `{TOKEN_URL}` and sends it the credentials to get a \
@@ -121,7 +125,7 @@ pub(super) fn auth_command() -> Command {
              `{CHANNEL}`. A whole definition of a target works too, and only these fields of it are sent. The two \
              do not go together, so that no stored credential goes to an address from a file.\n\n\
              The service also sends the start of the token. scm never shows it. The exit code is 1 unless the \
-             service says that the check passed."
+             service says that the check passed.\n\n{WITHOUT_THE_FLAG} The target and the channel are looked for there."
         ))
 }
 
@@ -138,29 +142,32 @@ pub(super) fn probe(program: Program, matches: &ArgMatches) -> Result<(), Error>
     let what = format!(
         "the endpoint of the target and send it its credentials and questions about {names}"
     );
-    if matches.get_flag("dry-run") {
-        Tenant::for_command(program, &Globals::from_matches(matches))?;
-        output.status(&format!(
-            "dry run: the service would contact {what}; nothing was sent"
-        ));
-        return targets.show(program, matches, &body);
-    }
+    let is_dry = matches.get_flag("dry-run");
     let request = request(&body)?;
-    let answer = ask(program, matches, async |client| {
+    let answer = in_workspace(program, matches, async |_, client, workspace| {
+        let place = &workspace.label;
+        if is_dry {
+            output.status(&format!(
+                "dry run: the service would contact {what}, in {place}; nothing was sent"
+            ));
+            return Ok(None);
+        }
         output.status(&format!(
             "the service contacts the endpoint of the target and sends it its credentials and questions about \
-             {names}"
+             {names}, in {place}"
         ));
         let options = without_response_defaults()?;
         let answer = client.targets().probe(&request, Some(&options)).await;
         let answer = answer.map_err(|error| lost(&error, Some(PROBED)))?;
-        Ok(to_json(&answer)?)
+        Ok(Some((to_json(&answer)?, place.clone())))
     })?;
+    let Some((answer, place)) = answer else {
+        return targets.show(program, matches, &body);
+    };
     let answer = targets.hide(program, matches, &answer);
     if answer["name"] != targets.hide(program, matches, &body)["name"] {
-        return Err(
-            Error::may_have_acted("the service answered with another target").with_advice(PROBED),
-        );
+        let other = Error::may_have_acted("the service answered with another target");
+        return Err(other.with_advice(PROBED).in_place(&format!(" in {place}")));
     }
     let mut report = json!({"validated": answer["validated"]});
     // The service can repeat what the file says about the other questions.
@@ -280,27 +287,9 @@ pub(super) fn validate_auth(program: Program, matches: &ArgMatches) -> Result<()
     let is_dry = matches.get_flag("dry-run");
     let targets = targets();
     let hide = |item: &Value| targets.hide(program, matches, item);
-    let (body, answer) = if matches.contains_id("item") {
-        targets.on_items(program, matches, async |to, items| {
-            let id = items.first().and_then(|item| item["uuid"].as_str());
-            let id = id.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
-            let options = without_response_defaults()?;
-            let current = to_json(&to.client.targets().get(id, Some(&options)).await?)?;
-            hide(&current);
-            check_answer(Some(id), &Value::Null, &current).map_err(|_| {
-                Error::Operational(
-                    "the service answered with another target than the one asked for".into(),
-                )
-            })?;
-            let mut body = sign_in(&current, "the service does not show")?;
-            body["target_id"] = id.into();
-            let whose = format!(
-                "the credentials that it has for the target {} (ID {id})",
-                current["name"].as_str().unwrap_or_default()
-            );
-            let answer = check(&to.client, &body, &whose, is_dry, &output).await?;
-            Ok((body, answer))
-        })?
+    // Without a saved target, all of it can be checked before anything is asked.
+    let own = if matches.contains_id("item") {
+        None
     } else {
         let mut given = read_definition(file(matches))?;
         // All of it, although only a part is sent.
@@ -315,18 +304,38 @@ pub(super) fn validate_auth(program: Program, matches: &ArgMatches) -> Result<()
         let body = sign_in(&given, "the file lacks")?;
         targets.learn_given(program, matches, &body)?;
         targets.check_given(program, matches, &body, false)?;
-        let whose = "the credentials in the file";
-        if is_dry {
-            Tenant::for_command(program, &Globals::from_matches(matches))?;
-            say(&output, &body, whose, true);
-            (body, None)
-        } else {
-            let answer = ask(program, matches, async |client| {
-                check(&client, &body, whose, false, &output).await
-            })?;
-            (body, answer)
-        }
+        Some(body)
     };
+    let (body, answer) = in_workspace(program, matches, async |connection, client, workspace| {
+        let (body, whose) = match own {
+            Some(body) => (body, "the credentials in the file".to_owned()),
+            None => {
+                let typed = item(matches);
+                let found = targets.find(program, matches, connection, Some(workspace), typed);
+                let found = found.await?;
+                let id = found["uuid"].as_str();
+                let id = id.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
+                let options = without_response_defaults()?;
+                let current = to_json(&client.targets().get(id, Some(&options)).await?)?;
+                hide(&current);
+                check_answer(Some(id), &Value::Null, &current).map_err(|_| {
+                    Error::Operational(
+                        "the service answered with another target than the one asked for".into(),
+                    )
+                })?;
+                let mut body = sign_in(&current, "the service does not show")?;
+                body["target_id"] = id.into();
+                let whose = format!(
+                    "the credentials that it has for the target {} (ID {id})",
+                    current["name"].as_str().unwrap_or_default()
+                );
+                (body, whose)
+            }
+        };
+        let place = &workspace.label;
+        let answer = check(&client, &body, &whose, place, is_dry, &output).await?;
+        Ok((body, answer))
+    })?;
     let Some(answer) = answer else {
         return output.item(&SIGN_IN, &hide(&body));
     };
@@ -364,11 +373,12 @@ async fn check(
     client: &RedTeamClient,
     body: &Value,
     whose: &str,
+    place: &str,
     is_dry: bool,
     output: &Output,
 ) -> Result<Option<Value>, Error> {
     let request = request(body)?;
-    say(output, body, whose, is_dry);
+    say(output, body, whose, place, is_dry);
     if is_dry {
         return Ok(None);
     }
@@ -382,20 +392,20 @@ async fn check(
     Ok(Some(to_json(&answer)?))
 }
 
-fn say(output: &Output, body: &Value, whose: &str, is_dry: bool) {
+fn say(output: &Output, body: &Value, whose: &str, place: &str, is_dry: bool) {
     let contacts = body["auth_type"] == "OAUTH2";
     output.status(&match (contacts, is_dry) {
         (true, true) => format!(
-            "dry run: the service would contact the address in `{TOKEN_URL}` and send it {whose}; nothing was \
-             sent"
+            "dry run: the service would contact the address in `{TOKEN_URL}` and send it {whose}, in {place}; \
+             nothing was sent"
         ),
         (true, false) => {
-            format!("the service contacts the address in `{TOKEN_URL}` and sends it {whose}")
+            format!("the service contacts the address in `{TOKEN_URL}` and sends it {whose}, in {place}")
         }
         (false, true) => format!(
-            "dry run: the service would only look whether {whose} are there; nothing was sent"
+            "dry run: the service would only look whether {whose} are there, in {place}; nothing was sent"
         ),
-        (false, false) => format!("the service only looks whether {whose} are there"),
+        (false, false) => format!("the service only looks whether {whose} are there, in {place}"),
     });
 }
 
@@ -455,22 +465,6 @@ fn list<'a>(names: impl Iterator<Item = &'a str>) -> String {
 
 fn request<T: DeserializeOwned>(body: &Value) -> SdkResult<T> {
     serde_json::from_value(body.clone()).map_err(|_| SdkError::new(ErrorKind::Validation))
-}
-
-/// Runs `call` with a client. Whatever fails before it was not sent.
-fn ask<T>(
-    program: Program,
-    matches: &ArgMatches,
-    call: impl AsyncFnOnce(RedTeamClient) -> Result<T, Error>,
-) -> Result<T, Error> {
-    let tenant = Tenant::for_command(program, &Globals::from_matches(matches))?;
-    let mut answer = None;
-    runtime::block_on(|session| async {
-        let client = Connection::new(&tenant, session)?.client(HOST)?;
-        answer = Some(call(connect(client)?).await?);
-        Ok(())
-    })?;
-    answer.ok_or_else(|| SdkError::new(ErrorKind::Decode).into())
 }
 
 /// The error for a test without an answer that says how it went. A test that failed can come as an HTTP error, so

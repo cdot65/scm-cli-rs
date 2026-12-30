@@ -8,12 +8,12 @@ use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Map, Value};
 
 use super::prompt_sets::{prompt_sets, refused};
-use super::{HOST, connect, refuse_failure, to_json};
+use super::{HOST, WORKSPACE, connect, refuse_failure, to_json};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::redact;
-use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::resource::{Field, IdForm, Identity, Names, Need, Resource};
 
 /// The client, and the ID of the prompt set.
 type InSet = (RedTeamCustomAttacksClient, String);
@@ -35,6 +35,9 @@ pub(super) fn prompts() -> Resource<InSet> {
         HOST,
         |client| Ok((connect(client)?.custom_attacks(), String::new())),
     )
+    .workspace(Need::Optional, WORKSPACE, |(client, set), scope| {
+        Ok((client.with_workspace(&scope)?, set))
+    })
     .parent("prompt-set", prompt_sets(), |(client, _), set| Ok((client, set)))
     .parent_id_at("/prompt_set_id")
     .fields([

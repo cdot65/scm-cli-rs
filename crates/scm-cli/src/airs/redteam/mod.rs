@@ -27,14 +27,21 @@ use scm_sdk::{Client, Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::connection::under;
+use crate::cli::Globals;
+use crate::connection::{Connection, under};
 use crate::error::Error;
 use crate::output::Column;
-use crate::resource::Area;
-use crate::tenant::Service;
+use crate::resource::{Area, ToldBy, Workspace, WorkspaceForm};
+use crate::runtime;
+use crate::shortcut::Program;
+use crate::tenant::{Service, Tenant};
 
 /// The host of all three planes. The vendor's documents name `Sase`, and the SDK `Apps`.
 const HOST: Service = Service::Apps;
+
+/// What the header `x-workspace-id` takes. In a live check on 2026-12-30, only reading, anything else that a workspace
+/// is called got HTTP 404.
+const WORKSPACE: WorkspaceForm = WorkspaceForm::ScopeName(ToldBy::Sdk);
 
 /// What the service answers to a change that has no item to show.
 const ANSWER: &[Column] = &[
@@ -58,10 +65,16 @@ pub(super) fn area() -> Area {
         .resource(instances::instances())
         .areas([devices::area(), registry_credentials::area()])
         .resource(eula::eula())
+        .help_note(
+            "Targets, adapters, channels, prompt sets with their prompts and properties, and scans belong to a \
+             workspace, so their commands have `--workspace`. The rest belongs to none: `categories`, `languages`, \
+             `instances`, `devices`, `registry-credentials`, `eula`, `targets metadata` and `targets starter-file` do \
+             not have the flag.",
+        )
 }
 
-/// The clients of the three planes, for a client of [`HOST`]. They name no workspace, because the service
-/// took only `workspace_default` when it was tried. Without one, it uses the default one too.
+/// The clients of the three planes, for a client of [`HOST`]. They name no workspace, and the service then uses the
+/// default one.
 fn connect(client: Client) -> SdkResult<RedTeamClient> {
     let plane = |path: &str| under(&client, &format!("/ai-red-teaming{path}"));
     RedTeamClient::new(
@@ -69,6 +82,44 @@ fn connect(client: Client) -> SdkResult<RedTeamClient> {
         plane("/mgmt-plane")?.endpoint().clone(),
         plane("/data-plane/network-broker")?.endpoint().clone(),
     )
+}
+
+/// The same clients for what is in `workspace`. The SDK leaves it out of the requests that do not take it.
+fn connect_in(client: Client, workspace: &Workspace) -> SdkResult<RedTeamClient> {
+    let client = connect(client)?;
+    match workspace.value.as_str() {
+        "" => Ok(client),
+        scope => client.with_workspace(scope),
+    }
+}
+
+/// Runs `work` of a hand-written command in the workspace that was typed, or in the default one. An error that says
+/// that the service may have acted then says where.
+fn in_workspace<T>(
+    program: Program,
+    matches: &ArgMatches,
+    work: impl AsyncFnOnce(&Connection, RedTeamClient, &Workspace) -> Result<T, Error>,
+) -> Result<T, Error> {
+    let tenant = Tenant::for_command(program, &Globals::from_matches(matches))?;
+    let mut result = None;
+    runtime::block_on(|session| async {
+        let connection = Connection::new(&tenant, session)?;
+        // Every resource with a workspace finds the same one.
+        let workspace = scans::scans();
+        let workspace = workspace.find_workspace(program, matches, &connection);
+        let workspace = workspace.await?;
+        let client = connect_in(connection.client(HOST)?, &workspace)?;
+        let done = work(&connection, client, &workspace).await;
+        result = Some(done.map_err(|error| error.in_place(&format!(" in {}", workspace.label)))?);
+        Ok(())
+    })?;
+    result.ok_or_else(|| Error::Operational("the command did not finish".into()))
+}
+
+/// The item of a hand-written command. Clap requires it, or the command has looked whether it is there.
+fn item(matches: &ArgMatches) -> &str {
+    let item = matches.get_one::<String>("item");
+    item.map(String::as_str).unwrap_or_default()
 }
 
 /// What the SDK sends or has read.

@@ -20,7 +20,7 @@ const TABLES: &[(&str, usize, &str)] = &[
         154,
         include_str!("old_commands/model-security.txt"),
     ),
-    ("redteam", 125, include_str!("old_commands/redteam.txt")),
+    ("redteam", 128, include_str!("old_commands/redteam.txt")),
     ("runtime", 207, include_str!("old_commands/runtime.txt")),
     ("scopes", 25, include_str!("old_commands/scopes.txt")),
     (
@@ -324,45 +324,50 @@ fn no_old_command_and_no_old_flag_is_missing() {
     assert!(missing.is_empty(), "in no table:\n{}", missing.join("\n"));
 }
 
-/// Every command took it, also before its own words.
+/// Every command took it. It is still there for what belongs to a workspace, and else the error says why not.
 #[test]
-fn the_old_flag_for_a_workspace_of_redteam_says_why_there_is_none() {
+fn the_old_flag_for_a_workspace_of_redteam_works_or_says_why_there_is_none() {
     const WHY: &str =
-        "--workspace` was dropped, because nobody knows yet how the service names a workspace";
+        "--workspace` was dropped, because what this is about belongs to no workspace";
+    let belongs_to_none = |words: &str| {
+        let all = [
+            "categories",
+            "devices",
+            "eula",
+            "instances",
+            "languages",
+            "registry-credentials",
+            "targets init",
+            "targets metadata",
+            "targets templates",
+        ];
+        all.iter().any(|command| starts_with(words, command))
+    };
     let table = Table::of("redteam");
-    let mut kept = vec!["--workspace=W targets list".to_owned()];
-    kept.extend(
-        table
-            .kept
-            .iter()
-            .map(|words| format!("{words} --workspace W")),
-    );
-    nothing_wrong(&kept, |words| {
-        let run = typed("redteam", words, false);
+    nothing_wrong(&table.kept, |words| {
+        let with_flag = format!("{words} --workspace W");
+        if !belongs_to_none(words) {
+            return table.does_not_work(&with_flag);
+        }
+        let run = typed("redteam", &with_flag, false);
         let error = run.stderr_text();
         let is_right = run.code() == Some(2) && error.contains(WHY);
-        (!is_right)
-            .then(|| format!("{words}: {error}"))
-            .into_iter()
-            .collect()
+        let wrong = (!is_right).then(|| format!("{words}: {error}"));
+        wrong.into_iter().collect()
     });
-    nothing_wrong(&table.changed, |(words, says, _)| {
+    // One that has a new form says that first.
+    let changed = table.changed.iter();
+    let changed: Vec<_> = changed
+        .filter(|(words, _, _)| !words.starts_with("--workspace"))
+        .collect();
+    nothing_wrong(&changed, |(words, says, _)| {
         let run = typed("redteam", &format!("{words} --workspace W"), false);
         let error = run.stderr_text();
-        // An error about another flag, or about a command that is gone, says only that.
-        let about = error.split('`').nth(1).unwrap_or_default();
-        let is_other = about.contains(" --") || about == "redteam dashboard";
-        let (has_why, has_new) = (error.contains(WHY), error.contains(says[0]));
         let is_right = run.code() == Some(2)
-            && if is_other {
-                has_why || has_new
-            } else {
-                has_why && has_new
-            };
-        (!is_right)
-            .then(|| format!("{words}: {error}"))
-            .into_iter()
-            .collect()
+            && says.iter().all(|text| error.contains(text))
+            && (error.contains("`--workspace`") || error.contains(WHY)) == belongs_to_none(words);
+        let wrong = (!is_right).then(|| format!("{words}: {error}"));
+        wrong.into_iter().collect()
     });
 }
 

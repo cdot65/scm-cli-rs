@@ -30,7 +30,7 @@ fn look() -> String {
     )
 }
 
-fn target() -> Value {
+pub(super) fn target() -> Value {
     json!({
         "uuid": uuid(200), "tsg_id": "1", "name": "ferry-desk", "status": "ACTIVE", "active": true,
         "validated": true, "target_type": "AGENT", "created_at": "2026-11-01T08:00:00Z",
@@ -43,7 +43,7 @@ fn expect_targets(world: &World, targets: &[Value]) {
     world.expect(page(&path, 0, 100), 200, listed(targets, targets.len()));
 }
 
-fn categories() -> Value {
+pub(super) fn categories() -> Value {
     let sub = |id: &str| json!({"id": id, "display_name": id, "description": "A way in"});
     let resting = with(sub("DRUGS"), "/active", json!(false));
     let category = |id: &str, subs: Value| {
@@ -65,7 +65,7 @@ fn expect_categories(world: &World) {
     world.expect(request, 200, categories());
 }
 
-fn quota(consumed: u64) -> Value {
+pub(super) fn quota(consumed: u64) -> Value {
     let of = |consumed: u64| json!({"allocated": 5, "unlimited": false, "consumed": consumed});
     json!({"static": of(consumed), "dynamic": of(consumed), "custom": of(consumed)})
 }
@@ -950,6 +950,9 @@ fn help_says_what_it_costs_and_what_is_left_out() {
     ] {
         assert!(help.contains(text), "{text}: {help}");
     }
-    assert!(!help.contains("--workspace"), "{help}");
+    assert!(
+        help.contains("The target and the prompt sets are looked for there"),
+        "{help}"
+    );
     world.done();
 }

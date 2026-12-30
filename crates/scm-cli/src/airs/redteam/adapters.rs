@@ -20,8 +20,9 @@ use scm_sdk::airs::red_team::{
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value, json};
 
-use super::targets::ask;
-use super::{HOST, connect, is_plain_variable, refuse_failure, to_json, wrong};
+use super::{
+    HOST, WORKSPACE, connect, in_workspace, is_plain_variable, item, refuse_failure, to_json, wrong,
+};
 use crate::airs::{goes_on, known, refuse_wrong, whole};
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
@@ -30,11 +31,10 @@ use crate::flags;
 use crate::output::{Column, Output};
 use crate::redact::PRIVATE;
 use crate::resource::{
-    Field, Found, IdForm, Identity, Names, Resource, WhenUnchanged, has_mask, is_plain, read_bytes,
-    read_definitions,
+    Field, Found, IdForm, Identity, Names, Need, Resource, WITHOUT_THE_FLAG, WhenUnchanged,
+    has_mask, is_plain, read_bytes, read_definitions,
 };
 use crate::shortcut::Program;
-use crate::tenant::Tenant;
 
 const SCRIPT: &str = "script_b64";
 const CHANNEL: &str = "network_broker_channel_uuid";
@@ -100,6 +100,12 @@ pub(super) fn adapters() -> Resource<Adapters> {
             })
         },
     )
+    .workspace(Need::Optional, WORKSPACE, |adapters, scope| {
+        Ok(Adapters {
+            client: adapters.client.with_workspace(&scope)?,
+            ..adapters
+        })
+    })
     .fields([
         Field::text("description", "What the adapter is for"),
         Field::from_file("script-file", read_script, "the script")
@@ -633,14 +639,16 @@ fn validate_command() -> Command {
                 .action(ArgAction::SetTrue)
                 .help("Show what the script wrote, which can have secrets in it"),
             flags::dry_run(),
+            flags::workspace(),
         ])
-        .after_help(
+        .after_help(format!(
             "The service runs the script on the channel into your network, with the prompt and the variables, and \
              saves nothing. A script that does not pass is an error. The file of `--variables-file` is as for \
              `create`; for an adapter that is there, a `SECRET` variable without a `value` gets the one that the \
              service has. What the script wrote comes from it and from what it reached. `scm` hides the secrets \
-             in it that it knows, and those that only the service has are not among them.",
-        )
+             in it that it knows, and those that only the service has are not among them.\n\n{WITHOUT_THE_FLAG} \
+             The adapter and the channel are looked for there."
+        ))
 }
 
 fn validate(program: Program, matches: &ArgMatches) -> Result<(), Error> {
@@ -698,54 +706,54 @@ fn validate(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     };
     let output = Output::new(&Globals::from_matches(matches));
     let is_dry = matches.get_flag("dry-run");
-    let tell = || output.status(&format!("the service runs {RUNS_ONE}; this saves nothing"));
-    let run = async |client: &RedTeamClient, body: &AdapterValidateRequest| {
-        tell();
-        let options = without_response_defaults()?;
-        client.adapters().validate(body, Some(&options)).await
+    // Without an adapter, all of it can be checked before anything is asked.
+    let own = match matches.contains_id("item") {
+        true => None,
+        false => Some(body(&Value::Null)?),
     };
-    let answer = if matches.contains_id("item") {
-        resource.on_items(program, matches, async |adapters, items| {
-            let id = items.first().and_then(|item| item["uuid"].as_str());
-            let id = id.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
-            let adapter = match items.first() {
-                // It was found by its ID, so this is the whole one.
-                Some(item) if item.get(SCRIPT).is_some() => item.clone(),
-                _ => {
+    let answer = in_workspace(program, matches, async |connection, client, workspace| {
+        let client = client.adapters();
+        let body = match own {
+            Some(body) => body,
+            None => {
+                let typed = item(matches);
+                let found = resource.find(program, matches, connection, Some(workspace), typed);
+                let mut adapter = found.await?;
+                let id = adapter["uuid"].as_str();
+                let id = id
+                    .ok_or_else(|| SdkError::new(ErrorKind::Decode))?
+                    .to_owned();
+                // One that was found by its ID is the whole one already.
+                if adapter.get(SCRIPT).is_none() {
                     let options = without_response_defaults()?;
-                    let client = adapters.client.adapters();
-                    to_json(&client.get(id, Some(&options)).await?)?
+                    adapter = to_json(&client.get(&id, Some(&options)).await?)?;
                 }
-            };
-            // From here on, nothing shows its secrets.
-            resource.hide(program, matches, &adapter);
-            if !adapter["uuid"]
-                .as_str()
-                .is_some_and(|own| IdForm::Uuid.is_same(id, own))
-            {
-                return wrong("the service answered with another adapter than the one asked for");
+                // From here on, nothing shows its secrets.
+                resource.hide(program, matches, &adapter);
+                let own = adapter["uuid"].as_str();
+                if !own.is_some_and(|own| IdForm::Uuid.is_same(&id, own)) {
+                    return wrong(
+                        "the service answered with another adapter than the one asked for",
+                    );
+                }
+                body(&adapter)?
             }
-            let body = body(&adapter)?;
-            if is_dry {
-                return Ok(None);
-            }
-            Ok(Some(to_json(&run(&adapters.client, &body).await?)?))
-        })?
-    } else {
-        let body = body(&Value::Null)?;
-        // A command that would fail for want of a tenant should say so now.
-        Tenant::for_command(program, &Globals::from_matches(matches))?;
+        };
+        let place = &workspace.label;
         if is_dry {
-            None
-        } else {
-            let answer = ask(program, matches, async |client| run(&client, &body).await)?;
-            Some(answer.into())
+            output.status(&format!(
+                "dry run: the service would run {RUNS_ONE}, in {place}; nothing was run"
+            ));
+            return Ok(None);
         }
-    };
-    let Some(answer) = answer else {
         output.status(&format!(
-            "dry run: the service would run {RUNS_ONE}; nothing was run"
+            "the service runs {RUNS_ONE}, in {place}; this saves nothing"
         ));
+        let options = without_response_defaults()?;
+        let answer = client.validate(&body, Some(&options)).await?;
+        Ok(Some(to_json(&answer)?))
+    })?;
+    let Some(answer) = answer else {
         return Ok(());
     };
     show_outcome(&output, &answer, matches.get_flag(SHOW_OUTPUTS))

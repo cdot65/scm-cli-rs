@@ -2880,6 +2880,17 @@ const WORKSPACE_FIRST: &[(&[&str], &str)] = &[
         "It takes the name, the slug or the UUID of the workspace, and not its scope name. The \
          commands of AgentGuard and those for models do not have it",
     ),
+    (
+        &[
+            "redteam",
+            "redteam prompt-sets",
+            "redteam prompts",
+            "redteam properties",
+            "redteam targets",
+        ],
+        "It takes the name, the slug or the UUID of the workspace, and not its scope name. \
+         The help of `redteam` says which commands do not have it",
+    ),
 ];
 
 const TO_FILE: &str = "is now `--to-file`";
@@ -3246,12 +3257,15 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
 /// The same for each command of an area. The error for a command that has moved says it too. Any other error that
 /// knows more about the command comes before it.
 const DROPPED_EVERYWHERE: &[DroppedFlag] = &[
-    DroppedFlag {
-        old: &["redteam"],
-        flag: "--workspace",
-        reason: "nobody knows yet how the service names a workspace; without it, the service uses the default one",
-        instead: &[],
-    },
+    in_no_workspace(&["redteam", "categories"]),
+    in_no_workspace(&["redteam", "devices"]),
+    in_no_workspace(&["redteam", "eula"]),
+    in_no_workspace(&["redteam", "instances"]),
+    in_no_workspace(&["redteam", "languages"]),
+    in_no_workspace(&["redteam", "registry-credentials"]),
+    in_no_workspace(&["redteam", "targets", "init"]),
+    in_no_workspace(&["redteam", "targets", "metadata"]),
+    in_no_workspace(&["redteam", "targets", "templates"]),
     DroppedFlag {
         old: &["gateway", "admin-guardrails"],
         flag: "--workspace",
@@ -3259,6 +3273,15 @@ const DROPPED_EVERYWHERE: &[DroppedFlag] = &[
         instead: &["airs gateway guardrails"],
     },
 ];
+
+const fn in_no_workspace(old: &'static [&'static str]) -> DroppedFlag {
+    DroppedFlag {
+        old,
+        flag: "--workspace",
+        reason: "what this is about belongs to no workspace",
+        instead: &[],
+    }
+}
 
 const ONE_SERVICE: &str = "this command asks only the Workspace Service";
 const TENANT_OF_LOGIN: &str = "it is the tenant of the login";

@@ -29,7 +29,7 @@ fn check() -> Expect {
 }
 
 /// A definition that is not saved, with a secret in a header, a password and an address.
-fn definition() -> Value {
+pub(super) fn definition() -> Value {
     json!({
         "name": "ketch-chat", "target_type": "AGENT", "connection_type": "CUSTOM",
         "api_endpoint_type": "PUBLIC", "response_mode": "REST", "auth_type": "BASIC_AUTH",
@@ -44,7 +44,7 @@ fn definition() -> Value {
 }
 
 /// What the service answers to the definition when all went well.
-fn probed() -> Value {
+pub(super) fn probed() -> Value {
     let mut answer = definition();
     let more = json!({
         "uuid": uuid(77), "tsg_id": "1000000001", "status": "DRAFT", "active": false, "validated": true,
@@ -66,7 +66,7 @@ fn probed() -> Value {
     answer
 }
 
-fn oauth() -> Value {
+pub(super) fn oauth() -> Value {
     json!({
         "auth_type": "OAUTH2",
         "auth_config": {
@@ -659,7 +659,7 @@ fn only_a_clear_success_of_the_credentials_is_one() {
 }
 
 /// A target as `get` has it, with masks in the place of its credentials.
-fn stored() -> Value {
+pub(super) fn stored() -> Value {
     let mut target = probed();
     target["uuid"] = uuid(1).into();
     target["status"] = "ACTIVE".into();
@@ -951,10 +951,7 @@ fn help_says_what_is_contacted_and_sent() {
     }
     for words in ["probe", "validate-auth"] {
         let shown = help(&world, &format!("targets {words}"));
-        assert!(
-            !shown.contains("--workspace") && !shown.contains("--force"),
-            "{shown}"
-        );
+        assert!(!shown.contains("--force"), "{shown}");
     }
     world.done();
 }

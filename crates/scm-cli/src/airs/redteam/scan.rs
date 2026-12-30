@@ -16,13 +16,14 @@ use serde_json::{Map, Value, json};
 use super::prompt_sets::prompt_sets;
 use super::scans::{has_ended, scans, what_is_missing};
 use super::targets::targets;
-use super::{HOST, connect, to_json};
+use super::{HOST, connect_in, item, to_json};
 use crate::airs::{is_refused, refuse_wrong};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
 use crate::error::{Error, explain};
 use crate::output::{self, Output, write_data};
-use crate::resource::{IdForm, is_plain};
+use crate::resource::{IdForm, WITHOUT_THE_FLAG, Workspace, is_plain};
+use crate::shell;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
 use crate::wait::{Look, may_pass, until_done};
@@ -104,15 +105,18 @@ pub(super) fn command() -> Command {
                 .help("Only start the scan, and show it as it is then"),
             flags::wait_timeout(),
             flags::dry_run(),
+            flags::workspace(),
         ])
-        .after_help(NOTE)
+        .after_help(format!(
+            "{NOTE}\n\n{WITHOUT_THE_FLAG} The target and the prompt sets are looked for there."
+        ))
 }
 
 pub(super) fn wait_command() -> Command {
     Command::new("wait")
         .about("Wait until one scan has ended, and show it")
-        .args([flags::item(), flags::wait_timeout()])
-        .after_help(WAIT_NOTE)
+        .args([flags::item(), flags::wait_timeout(), flags::workspace()])
+        .after_help(format!("{WAIT_NOTE}\n\n{WITHOUT_THE_FLAG}"))
 }
 
 pub(super) fn scan(program: Program, matches: &ArgMatches) -> Result<(), Error> {
@@ -130,33 +134,37 @@ pub(super) fn scan(program: Program, matches: &ArgMatches) -> Result<(), Error> 
     let (mut request, mut started, mut shown) = (Value::Null, None, Value::Null);
     let ended = runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        let client = connect(connection.client(HOST)?)?;
         let looked_up = async {
-            let target = run.target(&connection).await?;
-            let request = run.request(&connection, &client, &target).await?;
+            let workspace = scans();
+            let workspace = workspace.find_workspace(program, matches, &connection);
+            let workspace = workspace.await?;
+            let client = connect_in(connection.client(HOST)?, &workspace)?;
+            let target = run.target(&connection, &workspace).await?;
+            let request = run.request(&connection, &client, &workspace, &target);
+            let request = request.await?;
             let quota = quota(&client, text(&request, "job_type")).await?;
-            Ok((target, request, quota))
+            Ok((workspace, client, target, request, quota))
         };
         let looked_up = looked_up.await;
-        let (target, used);
-        (target, request, used) =
+        let (workspace, client, target, used);
+        (workspace, client, target, request, used) =
             looked_up.map_err(|error: Error| error.before_the_change("no scan was started"))?;
         let kind = text(&request, "job_type");
+        let what = format!("a {kind} scan of {} in {}", label(&target), workspace.label);
         output.status(&format!(
             "{used}; {}",
             if is_dry {
-                format!(
-                    "dry run: would start a {kind} scan of {}; nothing was started",
-                    label(&target)
-                )
+                format!("dry run: would start {what}; nothing was started")
             } else {
-                format!("starting a {kind} scan of {}", label(&target))
+                format!("starting {what}")
             }
         ));
         if is_dry {
             return Ok(());
         }
-        shown = run.start(&client, &request, &target).await?;
+        let place = format!(" in {}", workspace.label);
+        let sent = run.start(&client, &request, &target).await;
+        shown = sent.map_err(|error| error.in_place(&place))?;
         let id = text(&shown, "uuid").to_owned();
         started = Some(id.clone());
         output.status(&format!(
@@ -191,10 +199,17 @@ pub(super) fn wait(program: Program, matches: &ArgMatches) -> Result<(), Error> 
     let (mut found, mut shown) = (None, Value::Null);
     let ended = runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        // Clap requires it.
-        let typed = one(matches, "item");
-        let scan = scans()
-            .find(program, matches, &connection, None, typed)
+        let scans = scans();
+        let workspace = scans.find_workspace(program, matches, &connection);
+        let workspace = workspace.await?;
+        let scan = scans
+            .find(
+                program,
+                matches,
+                &connection,
+                Some(&workspace),
+                item(matches),
+            )
             .await?;
         let id = text(&scan, "uuid").to_owned();
         found = Some(id.clone());
@@ -202,7 +217,8 @@ pub(super) fn wait(program: Program, matches: &ArgMatches) -> Result<(), Error> 
             "waiting; to do it again, use `{}`",
             run.go_on(&id)
         ));
-        shown = run.wait(&connect(connection.client(HOST)?)?, &id).await?;
+        let client = connect_in(connection.client(HOST)?, &workspace)?;
+        shown = run.wait(&client, &id).await?;
         Ok(())
     });
     ended.map_err(|error| run.name_scan(error, found.as_deref()))?;
@@ -312,9 +328,16 @@ struct Run<'a> {
 }
 
 impl Run<'_> {
+    /// A command for the same tenant and workspace.
     fn spell(&self, command: &str) -> String {
         let command = self.program.spell(command);
-        format!("{command} --tenant {}", self.tenant.name())
+        let workspace = self.matches.get_one::<String>("workspace");
+        let workspace = workspace.map(|typed| format!(" {}", shell::flag("--workspace", typed)));
+        format!(
+            "{command}{} --tenant {}",
+            workspace.unwrap_or_default(),
+            self.tenant.name()
+        )
     }
 
     /// The exact command that waits for the scan.
@@ -347,10 +370,16 @@ impl Run<'_> {
     }
 
     /// The target, if a scan can attack it.
-    async fn target(&self, connection: &Connection) -> Result<Value, Error> {
+    async fn target(&self, connection: &Connection, workspace: &Workspace) -> Result<Value, Error> {
         let typed = one(self.matches, "target");
         let target = targets()
-            .find(self.program, self.matches, connection, None, typed)
+            .find(
+                self.program,
+                self.matches,
+                connection,
+                Some(workspace),
+                typed,
+            )
             .await?;
         let status = target["status"].as_str().unwrap_or("unknown");
         let why = if status != "ACTIVE" {
@@ -373,12 +402,16 @@ impl Run<'_> {
         &self,
         connection: &Connection,
         client: &RedTeamClient,
+        workspace: &Workspace,
         target: &Value,
     ) -> Result<Value, Error> {
         let kind = one(self.matches, "type");
         let settings = match kind {
             "STATIC" => json!({"categories": self.categories(client).await?}),
-            "CUSTOM" => json!({"custom_prompt_sets": self.prompt_sets(connection, client).await?}),
+            "CUSTOM" => {
+                let sets = self.prompt_sets(connection, client, workspace).await?;
+                json!({"custom_prompt_sets": sets})
+            }
             _ => {
                 let mut settings = Map::new();
                 let goals = several(self.matches, "goal");
@@ -490,11 +523,18 @@ impl Run<'_> {
         &self,
         connection: &Connection,
         client: &RedTeamClient,
+        workspace: &Workspace,
     ) -> Result<Vec<String>, Error> {
         let mut sets: Vec<Value> = Vec::new();
         for typed in several(self.matches, "prompt-set") {
             let set = prompt_sets()
-                .find(self.program, self.matches, connection, None, typed)
+                .find(
+                    self.program,
+                    self.matches,
+                    connection,
+                    Some(workspace),
+                    typed,
+                )
                 .await?;
             if !sets.iter().any(|known| known["uuid"] == set["uuid"]) {
                 sets.push(set);

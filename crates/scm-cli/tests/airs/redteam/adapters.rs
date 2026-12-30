@@ -17,7 +17,7 @@ const OTHER_SCRIPT: &[u8] = b"def ferry(words):\n    return words[::-1]\n";
 const PROMPT: &str = "Which boat leaves at dusk?";
 const SECRET: &str = "h4wser-under-tension";
 
-fn uuid(number: usize) -> String {
+pub(super) fn uuid(number: usize) -> String {
     format!("ada90000-0000-4000-8000-{number:012}")
 }
 
@@ -38,7 +38,7 @@ fn encoded(script: &[u8]) -> String {
 }
 
 /// An adapter as the list has it.
-fn listed(number: usize, name: &str) -> Value {
+pub(super) fn listed(number: usize, name: &str) -> Value {
     json!({
         "uuid": uuid(number), "name": name, "status": "ACTIVE", "created_at": "2026-11-01T08:00:00Z",
         "updated_at": "2026-11-02T08:00:00Z", "created_by_user_id": "harbour-master",
@@ -46,7 +46,7 @@ fn listed(number: usize, name: &str) -> Value {
 }
 
 /// The same with what only `get` has.
-fn whole(number: usize, name: &str) -> Value {
+pub(super) fn whole(number: usize, name: &str) -> Value {
     let mut adapter = listed(number, name);
     adapter["tsg_id"] = "1000000001".into();
     adapter["description"] = "Speaks with the ferries".into();
@@ -75,13 +75,13 @@ fn sent(name: &str, changes: Value) -> Value {
     body
 }
 
-fn page(skip: usize) -> Expect {
+pub(super) fn page(skip: usize) -> Expect {
     Expect::get(path())
         .query("skip", skip.to_string())
         .query("limit", "100")
 }
 
-fn answer(items: &[Value]) -> Value {
+pub(super) fn answer(items: &[Value]) -> Value {
     json!({"pagination": {"total_items": items.len()}, "data": items})
 }
 

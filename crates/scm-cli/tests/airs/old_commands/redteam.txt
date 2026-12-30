@@ -126,3 +126,6 @@ targets update pilot --config F --validate | airs redteam targets import --file`
 targets update-profile pilot --config F | airs redteam targets update-profile --file` | targets update-profile pilot --file -
 targets validate-auth --auth-type HEADERS --config F | airs redteam targets validate-auth --file` | targets validate-auth --file -
 targets validate-auth --auth-type HEADERS --config F --target-id T | airs redteam targets validate-auth` | targets validate-auth pilot
+--workspace dock targets list | `redteam --workspace` from prisma-airs-cli now goes after the whole command ; not its scope name | targets list --workspace dock
+--workspace=dock scan --target ferry-desk | `redteam --workspace` from prisma-airs-cli now goes after the whole command | scans list --workspace dock
+targets --workspace dock list | `redteam targets --workspace` from prisma-airs-cli now goes after the whole command | targets list --workspace dock

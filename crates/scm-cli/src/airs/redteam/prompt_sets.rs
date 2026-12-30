@@ -11,12 +11,12 @@ use scm_sdk::data::Patch;
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Map, Value};
 
-use super::{HOST, connect, prompt_set_files, to_json};
+use super::{HOST, WORKSPACE, connect, prompt_set_files, to_json};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::flags;
-use crate::resource::{Field, Found, IdForm, Identity, Names, Resource, Shows, is_plain};
+use crate::resource::{Field, Found, IdForm, Identity, Names, Need, Resource, Shows, is_plain};
 
 const ONE: &str = "prompt set";
 const LONGEST_NAME: usize = 255;
@@ -46,6 +46,9 @@ pub(super) fn prompt_sets() -> Resource<RedTeamCustomAttacksClient> {
         HOST,
         |client| Ok(connect(client)?.custom_attacks()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, scope| {
+        client.with_workspace(&scope)
+    })
     .fields([
         Field::text("description", "What it is for").in_list(),
         Field::choice(

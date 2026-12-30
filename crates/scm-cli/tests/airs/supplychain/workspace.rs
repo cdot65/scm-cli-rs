@@ -11,17 +11,17 @@ use super::{Expect, Value, data, failure, help, json, listed, page, path, print,
 
 const SERVICE: &str = "/airs/workspace/v1/workspaces";
 const GATEWAY: &str = "/ai_gw/v2/workspaces";
-const HEADER: &str = "x-workspace-id";
+pub(crate) const HEADER: &str = "x-workspace-id";
 
 const SCANS: &str = "/aims/data/v1/artifact-scans";
 const GROUPS: &str = "/aims/mgmt/v1/supply-chain-security-groups";
 const OVERRIDES: &str = "/aims/mgmt/v1/artifact-overrides";
 
 const DOCK: &str = "7c0d0000-0000-4000-8000-00000000d0c0";
-const IN_DOCK: &str = "in the workspace dock (ID 7c0d0000-0000-4000-8000-00000000d0c0)";
+pub(crate) const IN_DOCK: &str = "in the workspace dock (ID 7c0d0000-0000-4000-8000-00000000d0c0)";
 
 /// The workspace `dock` as the Workspace Service has it. Its scope has a name of its own.
-pub(super) fn dock() -> Value {
+pub(crate) fn dock() -> Value {
     json!({
         "id": DOCK, "name": "dock", "description": null, "scope_name": "dock_scope_7", "is_default": false,
         "status": "active", "tsg_id": "1", "created_at": "2026-12-01T10:00:00Z", "updated_at": null,
@@ -30,7 +30,7 @@ pub(super) fn dock() -> Value {
 }
 
 /// Has the endpoint of the Workspace Service too.
-pub(super) fn world(sign_ins: usize) -> World {
+pub(crate) fn world(sign_ins: usize) -> World {
     done(World::new(&["apps", "sase"], sign_ins))
 }
 
@@ -41,7 +41,7 @@ fn with(field: &str, value: impl Into<Value>) -> Value {
 }
 
 /// Expects both requests for a word that is no UUID. The Workspace Service has `items` of that name.
-pub(super) fn looks_up(world: &World, typed: &str, items: &[Value]) {
+pub(crate) fn looks_up(world: &World, typed: &str, items: &[Value]) {
     let named = Expect::get(SERVICE)
         .query("limit", "100")
         .query("offset", "0")

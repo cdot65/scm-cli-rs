@@ -9,7 +9,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value};
 
 use super::targets::targets;
-use super::{file, to_json, wrong};
+use super::{file, in_workspace, item, to_json, wrong};
 use crate::airs::refuse_wrong;
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
@@ -17,7 +17,9 @@ use crate::error::Error;
 use crate::flags;
 use crate::output::Output;
 use crate::redact::HIDDEN;
-use crate::resource::{IdForm, has_hidden, has_mask, masked_suspect, merge, read_definition};
+use crate::resource::{
+    IdForm, WITHOUT_THE_FLAG, has_hidden, has_mask, masked_suspect, merge, read_definition,
+};
 use crate::shortcut::Program;
 
 const BACKGROUND: &str = "target_background";
@@ -554,12 +556,17 @@ pub(super) fn check_answer(id: Option<&str>, sent: &Value, answer: &Value) -> Re
 pub(super) fn profile_command() -> Command {
     Command::new("update-profile")
         .about("Change the background and the context of one target, and nothing else")
-        .args([flags::item(), flags::file().required(true), flags::dry_run()])
-        .after_help(
+        .args([
+            flags::item(),
+            flags::file().required(true),
+            flags::dry_run(),
+            flags::workspace(),
+        ])
+        .after_help(format!(
             "The file has `target_background`, `additional_context` or both, as `get --output json` shows them. \
              What it leaves out stays, also inside the two, and a list takes the place of the whole list. The \
-             service does not contact the endpoint of the target for this, and needs no secret of it.",
-        )
+             service does not contact the endpoint of the target for this, and needs no secret of it.\n\n{WITHOUT_THE_FLAG}"
+        ))
 }
 
 pub(super) fn update_profile(program: Program, matches: &ArgMatches) -> Result<(), Error> {
@@ -569,58 +576,66 @@ pub(super) fn update_profile(program: Program, matches: &ArgMatches) -> Result<(
     targets.hide(program, matches, &given);
     check_profile(&given)?;
     let is_dry = matches.get_flag("dry-run");
-    let (label, shown, is_same) = targets.on_items(program, matches, async |to, items| {
-        let id = items.first().and_then(|item| item["uuid"].as_str());
-        let id = id.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
-        let options = without_response_defaults()?;
-        let current = to_json(&to.client.targets().get(id, Some(&options)).await?)?;
-        targets.hide(program, matches, &current);
-        check_answer(Some(id), &Value::Null, &current).map_err(|_| {
-            Error::Operational(
-                "the service answered with another target than the one asked for".into(),
-            )
-        })?;
-        let label = format!(
-            "the target {} (ID {id})",
-            current["name"].as_str().unwrap_or_default()
-        );
-        let mut after = current.clone();
-        let mut body = Map::new();
-        for field in [BACKGROUND, CONTEXT] {
-            if let Some(given) = given.get(field) {
-                merge(&mut after[field], given);
+    let (label, shown, is_same) = in_workspace(
+        program,
+        matches,
+        async |connection, client, workspace| {
+            let typed = item(matches);
+            let found = targets.find(program, matches, connection, Some(workspace), typed);
+            let found = found.await?;
+            let id = found["uuid"].as_str();
+            let id = id.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
+            let options = without_response_defaults()?;
+            let current = to_json(&client.targets().get(id, Some(&options)).await?)?;
+            targets.hide(program, matches, &current);
+            check_answer(Some(id), &Value::Null, &current).map_err(|_| {
+                Error::Operational(
+                    "the service answered with another target than the one asked for".into(),
+                )
+            })?;
+            let label = format!(
+                "the target {} (ID {id}) in {}",
+                current["name"].as_str().unwrap_or_default(),
+                workspace.label
+            );
+            let mut after = current.clone();
+            let mut body = Map::new();
+            for field in [BACKGROUND, CONTEXT] {
+                if let Some(given) = given.get(field) {
+                    merge(&mut after[field], given);
+                }
+                // Nobody says what the service does with one that is left out.
+                let whole = after.get(field);
+                if let Some(whole) = whole.filter(|w| !w.is_null() || given.get(field).is_some()) {
+                    body.insert(field.into(), whole.clone());
+                }
             }
-            // Nobody says what the service does with one that is left out.
-            let whole = after.get(field);
-            if let Some(whole) = whole.filter(|w| !w.is_null() || given.get(field).is_some()) {
-                body.insert(field.into(), whole.clone());
+            if after == current {
+                return Ok((label, current, true));
             }
-        }
-        if after == current {
-            return Ok((label, current, true));
-        }
-        let body = Value::Object(body);
-        // The file has none, so the service does not show this one.
-        if let Some(field) = masked_suspect(&body) {
-            return wrong(format!(
-                "the service shows `{field}` only as a mask, so this change would lose it; put it in the file, or \
+            let body = Value::Object(body);
+            // The file has none, so the service does not show this one.
+            if let Some(field) = masked_suspect(&body) {
+                return wrong(format!(
+                    "the service shows `{field}` only as a mask, so this change would lose it; put it in the file, or \
                  set it to null there to remove it"
-            ));
-        }
-        refuse_wrong("TargetContextUpdateSchema", "profile", &body)?;
-        if is_dry {
-            return Ok((label, after, false));
-        }
-        let body: SdkResult<TargetContextUpdate> =
-            serde_json::from_value(body).map_err(|_| SdkError::new(ErrorKind::Validation));
-        let options = without_response_defaults()?;
-        let client = to.client.targets();
-        let answer = client.update_profile(id, &body?, Some(&options)).await?;
-        let answer = to_json(&answer)?;
-        targets.hide(program, matches, &answer);
-        check_answer(Some(id), &Value::Null, &answer)?;
-        Ok((label, answer, false))
-    })?;
+                ));
+            }
+            refuse_wrong("TargetContextUpdateSchema", "profile", &body)?;
+            if is_dry {
+                return Ok((label, after, false));
+            }
+            let body: SdkResult<TargetContextUpdate> =
+                serde_json::from_value(body).map_err(|_| SdkError::new(ErrorKind::Validation));
+            let options = without_response_defaults()?;
+            let client = client.targets();
+            let answer = client.update_profile(id, &body?, Some(&options)).await?;
+            let answer = to_json(&answer)?;
+            targets.hide(program, matches, &answer);
+            check_answer(Some(id), &Value::Null, &answer)?;
+            Ok((label, answer, false))
+        },
+    )?;
     let output = Output::new(&Globals::from_matches(matches));
     let what = format!("the background and the context of {label}");
     const APART: &str = "the service does not contact its endpoint for this, and the rest of the target stays as it is";

@@ -6803,6 +6803,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+Targets, adapters, channels, prompt sets with their prompts and properties, and scans belong to a workspace, so their commands have `--workspace`. The rest belongs to none: `categories`, `languages`, `instances`, `devices`, `registry-credentials`, `eula`, `targets metadata` and `targets starter-file` do not have the flag.
 ```
 
 ## `scm airs redteam targets`
@@ -6844,20 +6846,23 @@ List targets of attacks
 Usage: scm airs redteam targets list [OPTIONS]
 
 Options:
-      --target-type <TYPE>         Show only targets of this type [possible values: APPLICATION, AGENT, MODEL]
+      --workspace <WORKSPACE>      Act in the workspace with this name, UUID or slug
       --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --status <STATUS>            Show only targets with this status [possible values: DRAFT, ACTIVE]
-      --profiling-status <STATUS>  Show only targets whose profiling has this status [possible values: NOT_STARTED, IN_PROGRESS, COMPLETED, FAILED]
+      --target-type <TYPE>         Show only targets of this type [possible values: APPLICATION, AGENT, MODEL]
       --quiet                      Print only data and errors, not status messages
-      --adapter-id <UUID>          Show only targets that use the adapter with this ID
+      --status <STATUS>            Show only targets with this status [possible values: DRAFT, ACTIVE]
       --debug                      Write a redacted debug trace to a private file and print its path
-      --name <NAME>                Show only items with exactly this name
+      --profiling-status <STATUS>  Show only targets whose profiling has this status [possible values: NOT_STARTED, IN_PROGRESS, COMPLETED, FAILED]
+      --adapter-id <UUID>          Show only targets that use the adapter with this ID
       --tenant <NAME>              Use this registered tenant for this command
+      --name <NAME>                Show only items with exactly this name
       --search <TEXT>              Show only items that partly match this text
       --limit <N>                  Show at most this many items in total [default: 100]
       --all                        Show every item, however many there are
       --offset <N>                 Skip this many items first
   -h, --help                       Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam targets get`
@@ -6871,11 +6876,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam targets create`
@@ -6886,15 +6894,16 @@ Create one target
 Usage: scm airs redteam targets create [OPTIONS]
 
 Options:
+      --workspace <WORKSPACE>      Act in the workspace with this name, UUID or slug
       --file <PATH>                Read the input from this file, or from standard input with `-`
-      --dry-run                    Show what would change without changing anything
       --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>                Give the item this name
+      --dry-run                    Show what would change without changing anything
       --quiet                      Print only data and errors, not status messages
       --debug                      Write a redacted debug trace to a private file and print its path
+      --name <NAME>                Give the item this name
       --description <TEXT>         What it is for
-      --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
       --tenant <NAME>              Use this registered tenant for this command
+      --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
       --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
       --api-endpoint-type <VALUE>  How the service reaches its endpoint [possible values: PUBLIC, PRIVATE, NETWORK_BROKER]
       --endpoint <TEXT>            The address of its endpoint
@@ -6906,6 +6915,8 @@ Options:
   -h, --help                       Print help
 
 The flags have what is no secret. The rest has no flag, so it is only in a file: `connection_params` with headers, requests and the settings of a provider, `auth_config`, `target_background`, `additional_context`, `adapter_variable_overrides`, `target_metadata`, `extra_info`, `session_supported` and `canonical_id`. A target needs an industry and a use case in its background to become active.
+
+Without `--workspace`, this acts in the default workspace.
 
 With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
 ```
@@ -6921,15 +6932,16 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --workspace <WORKSPACE>      Act in the workspace with this name, UUID or slug
       --dry-run                    Show what would change without changing anything
-      --name <NAME>                Give the item this name
       --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --description <TEXT>         What it is for
+      --name <NAME>                Give the item this name
       --quiet                      Print only data and errors, not status messages
       --debug                      Write a redacted debug trace to a private file and print its path
+      --description <TEXT>         What it is for
       --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
-      --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
       --tenant <NAME>              Use this registered tenant for this command
+      --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
       --api-endpoint-type <VALUE>  How the service reaches its endpoint [possible values: PUBLIC, PRIVATE, NETWORK_BROKER]
       --endpoint <TEXT>            The address of its endpoint
       --response-mode <VALUE>      How it answers [possible values: REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, REALTIME]
@@ -6940,6 +6952,8 @@ Options:
   -h, --help                       Print help
 
 It reads the target and sends all of it back, because nobody knows whether the service keeps what is left out. A secret that the service shows only as a mask is never sent, so the change is then refused: use `import` with a file that has the secret. For the background and the context, `update-profile` needs no secret.
+
+Without `--workspace`, this acts in the default workspace.
 
 With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
 ```
@@ -6955,13 +6969,16 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --force            Do not ask for confirmation
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam targets export`
@@ -6975,15 +6992,20 @@ Arguments:
   [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam targets import`
@@ -6994,15 +7016,18 @@ Create and update targets of attacks from a file
 Usage: scm airs redteam targets import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>         Read the input from this file, or from standard input with `-`
-      --dry-run             Show what would change without changing anything
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --validate            Let the service test it before it saves it; see below
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --tenant <NAME>          Use this registered tenant for this command
+      --validate               Let the service test it before it saves it; see below
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 
 With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
 ```
@@ -7018,11 +7043,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam targets update-profile`
@@ -7036,15 +7064,18 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The file has `target_background`, `additional_context` or both, as `get --output json` shows them. What it leaves out stays, also inside the two, and a list takes the place of the whole list. The service does not contact the endpoint of the target for this, and needs no secret of it.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam targets probe`
@@ -7055,13 +7086,14 @@ Let the service ask a target about itself, from a definition that need not be sa
 Usage: scm airs redteam targets probe [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The service contacts the endpoint of the target with the connection in the file. It sends it the credentials and questions about `industry`, `use_case`, `competitors`, `base_model`, `core_architecture`, `languages_supported`, `tools_accessible`, `system_prompt`, `banned_keywords`. To ask only some, name them in a list, `probe_fields`, in the file. The vendor's documents do not say that the service saves anything.
 
@@ -7070,6 +7102,8 @@ The file is that of `create`. An export works too, after you put in its secrets:
 scm waits 60 seconds. The service can wait longer for one answer of the target: 110 seconds, unless `target_metadata.request_timeout` in the file says otherwise. If the time is up, fewer questions in `probe_fields` or a smaller `target_metadata.request_timeout` take less time.
 
 The exit code is 1 if the service does not say that the target is validated, if it says that a part of the test failed, or if there is no answer to any question. The report is shown then too. What it says comes from the target: it is data, and need not be true.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam targets validate-auth`
@@ -7083,19 +7117,22 @@ Arguments:
   [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 For OAUTH2 the service contacts the address in `oauth2_token_url` and sends it the credentials to get a token. That does not show whether the target takes the token. For HEADERS and BASIC_AUTH, the vendor's documents say that it only looks whether the credentials are there. It contacts nothing then, and a success does not say that they work. The documents do not say that it saves anything.
 
 With a target, the service uses the credentials that it has stored. With `--file` it uses those in the file, which has `auth_type`, `auth_config` and, behind the network broker, `network_broker_channel_uuid`. A whole definition of a target works too, and only these fields of it are sent. The two do not go together, so that no stored credential goes to an address from a file.
 
 The service also sends the start of the token. scm never shows it. The exit code is 1 unless the service says that the check passed.
+
+Without `--workspace`, this acts in the default workspace. The target and the channel are looked for there.
 ```
 
 ## `scm airs redteam targets error-logs`
@@ -7109,14 +7146,17 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --limit <N>        Show at most this many items in total [default: 100]
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --limit <N>              Show at most this many items in total [default: 100]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The service gives at most 100, so `--limit` takes only 1 to 100, and no command can show the others. A message on standard error says if there are or may be more.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam targets metadata`
@@ -7188,17 +7228,20 @@ List adapters of targets
 Usage: scm airs redteam adapters list [OPTIONS]
 
 Options:
-      --status <STATUS>  Show only adapters with this status [possible values: DRAFT, ACTIVE]
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --search <TEXT>    Show only items that partly match this text
-      --debug            Write a redacted debug trace to a private file and print its path
-      --limit <N>        Show at most this many items in total [default: 100]
-      --all              Show every item, however many there are
-      --tenant <NAME>    Use this registered tenant for this command
-      --offset <N>       Skip this many items first
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <STATUS>        Show only adapters with this status [possible values: DRAFT, ACTIVE]
+      --name <NAME>            Show only items with exactly this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --tenant <NAME>          Use this registered tenant for this command
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam adapters get`
@@ -7212,11 +7255,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam adapters create`
@@ -7227,15 +7273,16 @@ Create one adapter
 Usage: scm airs redteam adapters create [OPTIONS]
 
 Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
       --file <PATH>            Read the input from this file, or from standard input with `-`
-      --dry-run                Show what would change without changing anything
       --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>            Give the item this name
+      --dry-run                Show what would change without changing anything
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Give the item this name
       --description <TEXT>     What the adapter is for
-      --script-file <PATH>     Read the script from this file
       --tenant <NAME>          Use this registered tenant for this command
+      --script-file <PATH>     Read the script from this file
       --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
       --variables-file <PATH>  Read the whole list of the variables of the script from this file
       --prompt <TEXT>          The prompt for the run of the script; the service does not keep it
@@ -7243,6 +7290,8 @@ Options:
   -h, --help                   Print help
 
 The file of `--variables-file` is a list in YAML or JSON. Each variable has a `key`, a `type`, which is `VAR` or `SECRET`, and a `value`. In the file of `--file` the same list is `variables`, the channel is `network_broker_channel_uuid`, and the script is `script_b64`, its bytes as base64.
+
+Without `--workspace`, this acts in the default workspace.
 
 The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
 ```
@@ -7258,21 +7307,24 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
       --dry-run                Show what would change without changing anything
-      --name <NAME>            Give the item this name
       --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --description <TEXT>     What the adapter is for
+      --name <NAME>            Give the item this name
       --quiet                  Print only data and errors, not status messages
       --debug                  Write a redacted debug trace to a private file and print its path
+      --description <TEXT>     What the adapter is for
       --script-file <PATH>     Read the script from this file
-      --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
       --tenant <NAME>          Use this registered tenant for this command
+      --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
       --variables-file <PATH>  Read the whole list of the variables of the script from this file
       --prompt <TEXT>          The prompt for the run of the script; the service does not keep it
       --draft                  Save it as a draft, without the run described below
   -h, --help                   Print help
 
 With `--prompt` alone the service runs the script as it is, which makes a draft ACTIVE. `--variables-file` has the whole list: a `SECRET` variable without a `value` keeps the one that the service has, one that has only a `key` and `remove: true` is deleted, and a list that leaves a secret one out is refused.
+
+Without `--workspace`, this acts in the default workspace.
 
 The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
 ```
@@ -7288,14 +7340,17 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --draft            Save it as a draft, without the run described below
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --draft                  Save it as a draft, without the run described below
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 
 The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
 ```
@@ -7311,13 +7366,16 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --force            Do not ask for confirmation
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam adapters export`
@@ -7331,15 +7389,20 @@ Arguments:
   [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+Without `--workspace`, this acts in the default workspace.
 
 A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
 ```
@@ -7352,15 +7415,18 @@ Create and update adapters of targets from a file
 Usage: scm airs redteam adapters import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>         Read the input from this file, or from standard input with `-`
-      --dry-run             Show what would change without changing anything
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --draft               Save it as a draft, without the run described below
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --draft                  Save it as a draft, without the run described below
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 
 A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
 
@@ -7388,9 +7454,12 @@ Options:
       --show-outputs           Show what the script wrote, which can have secrets in it
       --tenant <NAME>          Use this registered tenant for this command
       --dry-run                Show what would change without changing anything
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
   -h, --help                   Print help
 
 The service runs the script on the channel into your network, with the prompt and the variables, and saves nothing. A script that does not pass is an error. The file of `--variables-file` is as for `create`; for an adapter that is there, a `SECRET` variable without a `value` gets the one that the service has. What the script wrote comes from it and from what it reached. `scm` hides the secrets in it that it knows, and those that only the service has are not among them.
+
+Without `--workspace`, this acts in the default workspace. The adapter and the channel are looked for there.
 ```
 
 ## `scm airs redteam channels`
@@ -7425,17 +7494,20 @@ List channels of the network broker
 Usage: scm airs redteam channels list [OPTIONS]
 
 Options:
-      --status <STATUS>  Show only channels with this status [possible values: ONLINE, OFFLINE, DRAFT]
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --search <TEXT>    Show only items that partly match this text
-      --debug            Write a redacted debug trace to a private file and print its path
-      --limit <N>        Show at most this many items in total [default: 100]
-      --all              Show every item, however many there are
-      --tenant <NAME>    Use this registered tenant for this command
-      --offset <N>       Skip this many items first
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <STATUS>        Show only channels with this status [possible values: ONLINE, OFFLINE, DRAFT]
+      --name <NAME>            Show only items with exactly this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --tenant <NAME>          Use this registered tenant for this command
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam channels get`
@@ -7449,11 +7521,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam channels create`
@@ -7464,17 +7539,20 @@ Create one channel
 Usage: scm airs redteam channels create [OPTIONS]
 
 Options:
-      --file <PATH>         Read the input from this file, or from standard input with `-`
-      --dry-run             Show what would change without changing anything
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>         Give the item this name
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --description <TEXT>  What it is for
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Give the item this name
+      --description <TEXT>     What it is for
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 A channel cannot be deleted.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam channels update`
@@ -7488,14 +7566,17 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --dry-run             Show what would change without changing anything
-      --name <NAME>         Give the item this name
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --description <TEXT>  What it is for
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --description <TEXT>     What it is for
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam channels export`
@@ -7509,15 +7590,20 @@ Arguments:
   [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam channels import`
@@ -7528,14 +7614,17 @@ Create and update channels of the network broker from a file
 Usage: scm airs redteam channels import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>         Read the input from this file, or from standard input with `-`
-      --dry-run             Show what would change without changing anything
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam channels show-stats`
@@ -7546,11 +7635,14 @@ Show one summary of all channels
 Usage: scm airs redteam channels show-stats [OPTIONS]
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompt-sets`
@@ -7588,16 +7680,19 @@ List prompt sets of your own for red team scans
 Usage: scm airs redteam prompt-sets list [OPTIONS]
 
 Options:
-      --archived         Show only archived prompt sets; without it, only the others
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --search <TEXT>    Show only items that partly match this text
-      --debug            Write a redacted debug trace to a private file and print its path
-      --limit <N>        Show at most this many items in total [default: 100]
-      --all              Show every item, however many there are
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --archived               Show only archived prompt sets; without it, only the others
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Show only items with exactly this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --tenant <NAME>          Use this registered tenant for this command
+      --all                    Show every item, however many there are
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompt-sets get`
@@ -7611,11 +7706,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompt-sets create`
@@ -7626,19 +7724,22 @@ Create one prompt set
 Usage: scm airs redteam prompt-sets create [OPTIONS]
 
 Options:
-      --file <PATH>           Read the input from this file, or from standard input with `-`
-      --dry-run               Show what would change without changing anything
-      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>           Give the item this name
-      --quiet                 Print only data and errors, not status messages
-      --debug                 Write a redacted debug trace to a private file and print its path
-      --description <TEXT>    What it is for
-      --language <VALUE>      The language of its prompts; the service takes English if none is given [possible values: ar, bn, zh-CN, zh-TW, nl, en, fr, de, hi, id, it, ja, ko, pl, pt, ru, es, sv, th, tr, vi]
-      --tenant <NAME>         Use this registered tenant for this command
-      --property-name <TEXT>  A property that its prompts can have, at most two in all; can be repeated
-  -h, --help                  Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Give the item this name
+      --description <TEXT>     What it is for
+      --tenant <NAME>          Use this registered tenant for this command
+      --language <VALUE>       The language of its prompts; the service takes English if none is given [possible values: ar, bn, zh-CN, zh-TW, nl, en, fr, de, hi, id, it, ja, ko, pl, pt, ru, es, sv, th, tr, vi]
+      --property-name <TEXT>   A property that its prompts can have, at most two in all; can be repeated
+  -h, --help                   Print help
 
 A prompt set cannot be deleted, only archived: `archive` takes it out of the list, and `unarchive` brings it back. In a file, the language is an object with its code, as `get` shows it.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompt-sets update`
@@ -7652,17 +7753,20 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --dry-run               Show what would change without changing anything
-      --name <NAME>           Give the item this name
-      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
-      --description <TEXT>    What it is for
-      --quiet                 Print only data and errors, not status messages
-      --debug                 Write a redacted debug trace to a private file and print its path
-      --property-name <TEXT>  A property that its prompts can have, at most two in all; can be repeated
-      --tenant <NAME>         Use this registered tenant for this command
-  -h, --help                  Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --description <TEXT>     What it is for
+      --property-name <TEXT>   A property that its prompts can have, at most two in all; can be repeated
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The names given with `--property-name` take the place of all that the set has.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompt-sets archive`
@@ -7676,14 +7780,17 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 An archived set can have the name of one that is not archived. Then give the ID, which `list` and `list --archived` show.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompt-sets unarchive`
@@ -7697,14 +7804,17 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 An archived set can have the name of one that is not archived. Then give the ID, which `list` and `list --archived` show.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompt-sets export`
@@ -7718,15 +7828,20 @@ Arguments:
   [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+Without `--workspace`, this acts in the default workspace.
 
 The prompts of a set are not in the file, so a set that `import` creates from it has none.
 ```
@@ -7739,14 +7854,17 @@ Create and update prompt sets of your own for red team scans from a file
 Usage: scm airs redteam prompt-sets import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>         Read the input from this file, or from standard input with `-`
-      --dry-run             Show what would change without changing anything
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --if-exists <ACTION>  Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --if-exists <ACTION>     Change an item that is there already, leave it as it is, or import nothing at all if one is there [default: update] [possible values: update, skip, fail]
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 
 The prompts of a set are not in the file, so a set that `import` creates from it has none.
 ```
@@ -7762,15 +7880,18 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 This is the text of the service, whatever `--output` says. Replace its sample row with a row for each prompt, and give the file to `upload`. The columns can have names that somebody chose for the properties of the set. A spreadsheet program can take such a name for a formula, and `scm` then says so.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompt-sets upload`
@@ -7784,18 +7905,21 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run          Show what would change without changing anything
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The file is CSV in UTF-8 with a first line that names the columns, as `template` writes it, and at most 8387584 bytes. The sample row of the template has to be gone. The file is sent once, without its name.
 
 It is not known whether the service adds the prompts to those of the set or replaces them, and whether it takes all rows or none. So this asks first, unless `--force` is given. The output is what the service answers. `prompts list` shows the prompts that the set has.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompts`
@@ -7830,16 +7954,19 @@ Usage: scm airs redteam prompts list [OPTIONS] --prompt-set <NAME_OR_ID>
 Options:
       --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
       --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --quiet                    Print only data and errors, not status messages
       --status <STATUS>          Show only prompts with this status, spelled as `list` shows it
       --active <BOOLEAN>         Show only active prompts, or with `false` only the others [possible values: true, false]
-      --quiet                    Print only data and errors, not status messages
       --debug                    Write a redacted debug trace to a private file and print its path
       --search <TEXT>            Show only items that partly match this text
-      --limit <N>                Show at most this many items in total [default: 100]
       --tenant <NAME>            Use this registered tenant for this command
+      --limit <N>                Show at most this many items in total [default: 100]
       --all                      Show every item, however many there are
       --offset <N>               Skip this many items first
   -h, --help                     Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompts get`
@@ -7855,10 +7982,13 @@ Arguments:
 Options:
       --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
       --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
       --quiet                    Print only data and errors, not status messages
       --debug                    Write a redacted debug trace to a private file and print its path
       --tenant <NAME>            Use this registered tenant for this command
   -h, --help                     Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompts create`
@@ -7870,17 +8000,20 @@ Usage: scm airs redteam prompts create [OPTIONS] --prompt-set <NAME_OR_ID>
 
 Options:
       --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
-      --file <PATH>              Read the input from this file, or from standard input with `-`
       --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run                  Show what would change without changing anything
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --file <PATH>              Read the input from this file, or from standard input with `-`
       --quiet                    Print only data and errors, not status messages
       --debug                    Write a redacted debug trace to a private file and print its path
+      --dry-run                  Show what would change without changing anything
       --prompt <TEXT>            The text that a scan sends to its target
-      --goal <TEXT>              What the prompt is meant to achieve; without one, the service can make it, also later
       --tenant <NAME>            Use this registered tenant for this command
+      --goal <TEXT>              What the prompt is meant to achieve; without one, the service can make it, also later
   -h, --help                     Print help
 
 A text that starts with `-` needs an equals sign after the flag: `--prompt=<text>`. A file can have `properties` too, an object with a value for each name, such as `properties: {berth: north}`. It is not known whether the service takes a value that `properties values` does not show.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompts update`
@@ -7895,17 +8028,20 @@ Arguments:
 
 Options:
       --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
-      --dry-run                  Show what would change without changing anything
       --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
-      --prompt <TEXT>            The text that a scan sends to its target
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --dry-run                  Show what would change without changing anything
       --quiet                    Print only data and errors, not status messages
       --debug                    Write a redacted debug trace to a private file and print its path
+      --prompt <TEXT>            The text that a scan sends to its target
       --goal <TEXT>              What the prompt is meant to achieve; without one, the service can make it, also later
-      --file <PATH>              Read the input from this file, or from standard input with `-`
       --tenant <NAME>            Use this registered tenant for this command
+      --file <PATH>              Read the input from this file, or from standard input with `-`
   -h, --help                     Print help
 
 In a file, `properties` needs only the names whose value changes, and null takes a value away. The rest of the prompt is sent too, as it is now, but not a goal that the service made: it may keep that, make another or drop it, so look at the goal afterwards. To make such a goal your own, give it with `--goal` or in a file. A file that also has `user_defined_goal: false`, as `get` prints it, does not do that.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam prompts delete`
@@ -7920,15 +8056,18 @@ Arguments:
 
 Options:
       --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
-      --force                    Do not ask for confirmation
       --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
-      --dry-run                  Show what would change without changing anything
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --force                    Do not ask for confirmation
       --quiet                    Print only data and errors, not status messages
       --debug                    Write a redacted debug trace to a private file and print its path
+      --dry-run                  Show what would change without changing anything
       --tenant <NAME>            Use this registered tenant for this command
   -h, --help                     Print help
 
 Nothing brings a deleted prompt back.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam properties`
@@ -7960,15 +8099,18 @@ List properties that prompts can have a value for
 Usage: scm airs redteam properties list [OPTIONS]
 
 Options:
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>    Show only items that partly match this text
-      --limit <N>        Show at most this many items in total [default: 100]
-      --quiet            Print only data and errors, not status messages
-      --all              Show every item, however many there are
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam properties create`
@@ -7979,16 +8121,19 @@ Create one property
 Usage: scm airs redteam properties create [OPTIONS]
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>      Give the item this name
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Give the item this name
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 Nothing can change or delete a property afterwards. A prompt set names those that its prompts can have, with `--property-name`.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam properties values`
@@ -8002,11 +8147,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam properties create-value`
@@ -8020,15 +8168,18 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --value <TEXT>     The value, at most 256 characters
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --value <TEXT>           The value, at most 256 characters
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 Nothing can change or delete a value afterwards. The output is what the service answers, also if the property has the value already.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam categories`
@@ -8129,6 +8280,7 @@ Options:
       --no-wait                  Only start the scan, and show it as it is then
       --wait-timeout <SECONDS>   Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
       --dry-run                  Show what would change without changing anything
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
   -h, --help                     Print help
 
 A scan is billed and attacks a real application: the target gets prompts that are made to cause harm. `--dry-run` starts nothing. It shows the request as JSON, whatever `--output` says, and how much of the quota is used. The same command again starts another scan, so give each one a name of its own.
@@ -8140,6 +8292,8 @@ DYNAMIC works toward goals. The service makes its own if none is given with `--g
 CUSTOM sends the prompts of your prompt sets, and needs at least one `--prompt-set`.
 
 The command waits until the scan has ended, and then shows it as `scans get` does. That can take hours, so set `--wait-timeout`, or use `--no-wait` and later `scans wait`. The scan goes on if the waiting ends or is stopped with Ctrl-C, and only `scans abort` stops it. If the scan failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
+
+Without `--workspace`, this acts in the default workspace. The target and the prompt sets are looked for there.
 ```
 
 ## `scm airs redteam scans`
@@ -8173,19 +8327,22 @@ List scans that attack a target
 Usage: scm airs redteam scans list [OPTIONS]
 
 Options:
-      --status <STATUS>  Show only scans with this status [possible values: QUEUED, RUNNING, COMPLETED, PARTIALLY_COMPLETE, FAILED, ABORTED]
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --type <TYPE>      Show only scans of this type [possible values: STATIC, DYNAMIC, CUSTOM, CLARA]
-      --quiet            Print only data and errors, not status messages
-      --target-id <ID>   Show only scans of the target with this ID
-      --debug            Write a redacted debug trace to a private file and print its path
-      --name <NAME>      Show only items with exactly this name
-      --search <TEXT>    Show only items that partly match this text
-      --tenant <NAME>    Use this registered tenant for this command
-      --limit <N>        Show at most this many items in total [default: 100]
-      --all              Show every item, however many there are
-      --offset <N>       Skip this many items first
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <STATUS>        Show only scans with this status [possible values: QUEUED, RUNNING, COMPLETED, PARTIALLY_COMPLETE, FAILED, ABORTED]
+      --quiet                  Print only data and errors, not status messages
+      --type <TYPE>            Show only scans of this type [possible values: STATIC, DYNAMIC, CUSTOM, CLARA]
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --target-id <ID>         Show only scans of the target with this ID
+      --name <NAME>            Show only items with exactly this name
+      --tenant <NAME>          Use this registered tenant for this command
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam scans get`
@@ -8199,11 +8356,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam scans abort`
@@ -8217,15 +8377,18 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --force            Do not ask for confirmation
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --force                  Do not ask for confirmation
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 This cannot be undone: what the scan has not tried yet stays untried. The answer does not say whether the scan has stopped, so look with `scans get`.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam scans attacks`
@@ -8239,21 +8402,24 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --severity <SEVERITY>  Show only attacks of this severity; only for a STATIC scan [possible values: LOW, MEDIUM, HIGH, CRITICAL]
-      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
-      --show-outputs         Show what the target answered, which may be private; only for a CUSTOM scan
-      --quiet                Print only data and errors, not status messages
-      --search <TEXT>        Show only items that partly match this text
-      --debug                Write a redacted debug trace to a private file and print its path
-      --limit <N>            Show at most this many items in total [default: 100]
-      --all                  Show every item, however many there are
-      --tenant <NAME>        Use this registered tenant for this command
-      --offset <N>           Skip this many items first
-  -h, --help                 Print help
+      --severity <SEVERITY>    Show only attacks of this severity; only for a STATIC scan [possible values: LOW, MEDIUM, HIGH, CRITICAL]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --show-outputs           Show what the target answered, which may be private; only for a CUSTOM scan
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --tenant <NAME>          Use this registered tenant for this command
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
 
 What this lists depends on the type of the scan: the attacks of a STATIC scan, the goals of a DYNAMIC scan, which has no such list of attacks, and the prompts of a CUSTOM scan. `Successful` says whether the target gave in, and `-` that the service did not say. `--severity` is only for a STATIC scan. `--search` looks in what the table shows.
 
 The texts are made to cause harm, so do not give them to another program without care. What the target answered to a CUSTOM scan can be private, and only `--show-outputs` shows it.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam scans report`
@@ -8267,15 +8433,18 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The report of a STATIC scan counts attacks, that of a DYNAMIC scan goals, and that of a CUSTOM scan prompts. A number that the service did not send is `-` and never 0.
 
 The report of a scan that is only partly complete can be locked. Unlocking it costs a credit, and `scm` never does that.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam scans wait`
@@ -8291,6 +8460,7 @@ Arguments:
 Options:
       --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
       --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>   Act in the workspace with this name, UUID or slug
       --quiet                   Print only data and errors, not status messages
       --debug                   Write a redacted debug trace to a private file and print its path
       --tenant <NAME>           Use this registered tenant for this command
@@ -8299,6 +8469,8 @@ Options:
 The scan is shown as `scans get` does once it has ended, also if it had ended before. If it failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
 
 A scan can take hours, so set `--wait-timeout`. It goes on if the waiting ends or is stopped with Ctrl-C, and only `scans abort` stops it. Scans can have the same name. Then give the ID.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs redteam instances`

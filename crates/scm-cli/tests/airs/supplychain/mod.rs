@@ -19,7 +19,7 @@ mod scan;
 mod skill_scan_parts;
 mod skill_scans;
 mod skills;
-mod workspace;
+pub(super) mod workspace;
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};

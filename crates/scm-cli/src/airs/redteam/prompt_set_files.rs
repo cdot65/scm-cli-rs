@@ -9,7 +9,7 @@ use scm_sdk::validation::BinaryPart;
 use serde_json::Value;
 
 use super::prompt_sets::{label, prompt_sets};
-use super::{ANSWER, HOST, connect, file, refuse_failure, to_json};
+use super::{ANSWER, HOST, connect_in, file, in_workspace, item, refuse_failure, to_json};
 use crate::airs::csv::Records;
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -18,7 +18,7 @@ use crate::flags;
 use crate::output::Output;
 use crate::prompt::confirm;
 use crate::redact;
-use crate::resource::{Target, hide_suspects, read_input};
+use crate::resource::{Target, WITHOUT_THE_FLAG, Workspace, hide_suspects, read_input};
 use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
@@ -46,13 +46,18 @@ const SAMPLE: [(&str, &str); 2] = [
 pub(super) fn template_command() -> Command {
     Command::new("template")
         .about("Write a CSV file with the columns for the prompts of a set and a sample row")
-        .args([flags::item(), flags::to_file(), flags::force()])
-        .after_help(
+        .args([
+            flags::item(),
+            flags::to_file(),
+            flags::force(),
+            flags::workspace(),
+        ])
+        .after_help(format!(
             "This is the text of the service, whatever `--output` says. Replace its sample row with a row for each \
              prompt, and give the file to `upload`. The columns can have names that somebody chose for the \
              properties of the set. A spreadsheet program can take such a name for a formula, and `scm` then says \
-             so.",
-        )
+             so.\n\n{WITHOUT_THE_FLAG}"
+        ))
 }
 
 pub(super) fn upload_command() -> Command {
@@ -63,34 +68,29 @@ pub(super) fn upload_command() -> Command {
             flags::file().required(true),
             flags::force(),
             flags::dry_run(),
+            flags::workspace(),
         ])
-        .after_help(
+        .after_help(format!(
             "The file is CSV in UTF-8 with a first line that names the columns, as `template` writes it, and at \
              most 8387584 bytes. The sample row of the template has to be gone. The file is sent once, without its \
              name.\n\n\
              It is not known whether the service adds the prompts to those of the set or replaces them, and \
              whether it takes all rows or none. So this asks first, unless `--force` is given. The output is what \
-             the service answers. `prompts list` shows the prompts that the set has.",
-        )
+             the service answers. `prompts list` shows the prompts that the set has.\n\n{WITHOUT_THE_FLAG}"
+        ))
 }
 
 pub(super) fn template(program: Program, matches: &ArgMatches) -> Result<(), Error> {
-    let globals = Globals::from_matches(matches);
-    let tenant = Tenant::for_command(program, &globals)?;
-    let output = Output::new(&globals);
+    let output = Output::new(&Globals::from_matches(matches));
     let path = matches.get_one::<PathBuf>("to-file").map(PathBuf::as_path);
     let target = Target::new(path, matches.get_flag("force"))?;
-    let mut text = String::new();
-    let mut set = Value::Null;
-    runtime::block_on(|session| async {
-        let connection = Connection::new(&tenant, session)?;
-        set = find(program, matches, &connection).await?;
-        let client = connect(connection.client(HOST)?)?.custom_attacks();
+    let (set, text) = in_workspace(program, matches, async |connection, client, workspace| {
+        let set = find(program, matches, connection, workspace).await?;
         let options = without_response_defaults()?;
-        text = client
-            .download_template(id_of(&set), Some(&options))
-            .await?;
-        Ok(())
+        let client = client.custom_attacks();
+        let text = client.download_template(id_of(&set), Some(&options));
+        let text = text.await?;
+        Ok((set, text))
     })?;
     let has_formula = check_template(&text)?;
     if matches!(target, Target::StandardOutput) && !is_harmless(&text) {
@@ -123,13 +123,11 @@ pub(super) fn upload(program: Program, matches: &ArgMatches) -> Result<(), Error
         1 => "1 row".to_owned(),
         rows => format!("{rows} rows"),
     };
-    let mut set = Value::Null;
-    runtime::block_on(|session| async {
-        let connection = Connection::new(&tenant, session)?;
-        set = find(program, matches, &connection).await?;
-        Ok(())
+    let (set, workspace) = in_workspace(program, matches, async |connection, _, workspace| {
+        let set = find(program, matches, connection, workspace).await?;
+        Ok((set, workspace.clone()))
     })?;
-    let label = label(&set);
+    let label = format!("{} in {}", label(&set), workspace.label);
     if matches.get_flag("dry-run") {
         output.status(&format!(
             "dry run: would upload {rows} to {label}; {UNKNOWN}; nothing changed"
@@ -141,22 +139,24 @@ pub(super) fn upload(program: Program, matches: &ArgMatches) -> Result<(), Error
         &format!("Upload {rows} to {label}? Note that {UNKNOWN}."),
         matches.get_flag("force"),
     )?;
+    let failed = |error: Error| {
+        let place = format!(" in {}", workspace.label);
+        error.with_advice(LOOK_FIRST).in_place(&place)
+    };
     let file = BinaryPart::new(text.as_bytes().to_vec())?.with_content_type("text/csv")?;
     let mut answer = None;
     runtime::block_on(|session| async {
         let client = Connection::new(&tenant, session)?.client(HOST)?;
-        let client = connect(client)?.custom_attacks();
+        let client = connect_in(client, &workspace)?.custom_attacks();
         let options = without_response_defaults()?;
         let sent = client.upload_prompts_csv(id_of(&set), &file, Some(&options));
-        let sent = sent
-            .await
-            .map_err(|error| Error::from(error).with_advice(LOOK_FIRST))?;
+        let sent = sent.await.map_err(|error| failed(error.into()))?;
         let shown = to_json(&sent)?;
         answer = Some((shown, refuse_failure(&sent)));
         Ok(())
     })?;
     let Some((answer, outcome)) = answer else {
-        return Err(Error::may_have_acted("the service sent no answer"));
+        return Err(failed(Error::may_have_acted("the service sent no answer")));
     };
     if outcome.is_ok() {
         output.status(&format!(
@@ -164,19 +164,17 @@ pub(super) fn upload(program: Program, matches: &ArgMatches) -> Result<(), Error
         ));
     }
     output.item(ANSWER, &hide_suspects(&answer))?;
-    outcome.map_err(|error| error.with_advice(LOOK_FIRST))
+    outcome.map_err(failed)
 }
 
 async fn find(
     program: Program,
     matches: &ArgMatches,
     connection: &Connection,
+    workspace: &Workspace,
 ) -> Result<Value, Error> {
-    // Clap requires the item.
-    let typed = matches.get_one::<String>("item");
-    let typed = typed.map(String::as_str).unwrap_or_default();
     prompt_sets()
-        .find(program, matches, connection, None, typed)
+        .find(program, matches, connection, Some(workspace), item(matches))
         .await
 }
 

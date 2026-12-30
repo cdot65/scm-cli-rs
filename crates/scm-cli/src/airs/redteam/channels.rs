@@ -7,16 +7,17 @@ use scm_sdk::data::Patch;
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::Value;
 
-use super::{HOST, connect, to_json};
+use super::{HOST, WORKSPACE, connect, in_workspace, to_json};
 use crate::airs::goes_on;
 use crate::cli::Globals;
-use crate::connection::{Connection, without_response_defaults};
+use crate::connection::without_response_defaults;
 use crate::error::Error;
+use crate::flags;
 use crate::output::{Column, Output};
-use crate::resource::{Field, IdForm, Identity, Names, Resource, hide_suspects};
-use crate::runtime;
+use crate::resource::{
+    Field, IdForm, Identity, Names, Need, Resource, WITHOUT_THE_FLAG, hide_suspects,
+};
 use crate::shortcut::Program;
-use crate::tenant::Tenant;
 
 /// What the service takes of a channel.
 const TAKEN: [&str; 2] = ["name", "description"];
@@ -43,6 +44,9 @@ pub(super) fn channels() -> Resource<RedTeamNetworkBrokerClient> {
         HOST,
         |client| Ok(connect(client)?.network_broker()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, scope| {
+        client.with_workspace(&scope)
+    })
     .fields([
         Field::text("description", "What it is for").in_list(),
         Field::read_only("status").in_list(),
@@ -95,7 +99,10 @@ pub(super) fn channels() -> Resource<RedTeamNetworkBrokerClient> {
             .await
     })
     .hand_written(
-        Command::new("show-stats").about("Show one summary of all channels"),
+        Command::new("show-stats")
+            .about("Show one summary of all channels")
+            .arg(flags::workspace())
+            .after_help(WITHOUT_THE_FLAG),
         show_stats,
     )
 }
@@ -131,16 +138,10 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
 }
 
 fn show_stats(program: Program, matches: &ArgMatches) -> Result<(), Error> {
-    let globals = Globals::from_matches(matches);
-    let tenant = Tenant::for_command(program, &globals)?;
-    let mut stats = Value::Null;
-    runtime::block_on(|session| async {
-        let client = Connection::new(&tenant, session)?.client(HOST)?;
+    let stats = in_workspace(program, matches, async |_, client, _| {
         let options = without_response_defaults()?;
-        let broker = connect(client)?.network_broker();
-        let answer = broker.get_channel_stats(Some(&options)).await?;
-        stats = to_json(answer)?;
-        Ok(())
+        let broker = client.network_broker();
+        Ok(to_json(broker.get_channel_stats(Some(&options)).await?)?)
     })?;
-    Output::new(&globals).item(&STATS, &hide_suspects(&stats))
+    Output::new(&Globals::from_matches(matches)).item(&STATS, &hide_suspects(&stats))
 }

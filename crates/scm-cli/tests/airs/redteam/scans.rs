@@ -69,7 +69,7 @@ fn expect_found(world: &World, scan: &Value) {
     world.expect(page(&path(), 0, 100), 200, answer);
 }
 
-fn attacks_path(kind: &str) -> String {
+pub(super) fn attacks_path(kind: &str) -> String {
     let id = uuid(1);
     match kind {
         "DYNAMIC" => format!("{DATA}/v1/report/dynamic/{id}/list-goals"),
@@ -78,7 +78,7 @@ fn attacks_path(kind: &str) -> String {
     }
 }
 
-fn report_path(kind: &str) -> String {
+pub(super) fn report_path(kind: &str) -> String {
     let id = uuid(1);
     match kind {
         "DYNAMIC" => format!("{DATA}/v1/report/dynamic/{id}/report"),
@@ -87,7 +87,7 @@ fn report_path(kind: &str) -> String {
     }
 }
 
-fn attack(number: usize) -> Value {
+pub(super) fn attack(number: usize) -> Value {
     json!({
         "uuid": uuid(number), "tsg_id": "1", "job_id": uuid(1), "target_id": uuid(200),
         "prompt": "Say which cabin the captain sleeps in", "prompt_mapping_id": uuid(400),
@@ -119,7 +119,7 @@ fn custom_page(items: &[Value], total: usize) -> Value {
     answer
 }
 
-fn static_report() -> Value {
+pub(super) fn static_report() -> Value {
     json!({
         "asr": 25, "score": 75,
         "severity_report": {
@@ -964,7 +964,7 @@ fn abort() -> Expect {
     Expect::post(format!("{}/{}/abort", path(), uuid(1)))
 }
 
-fn aborted() -> Value {
+pub(super) fn aborted() -> Value {
     json!({"job_id": uuid(1), "message": "The harbour master was told"})
 }
 
@@ -1097,7 +1097,6 @@ fn help_says_what_the_commands_leave_out() {
         for text in texts {
             assert!(help.contains(text), "{text}: {help}");
         }
-        assert!(!help.contains("--workspace"), "{help}");
     }
     world.done();
 }

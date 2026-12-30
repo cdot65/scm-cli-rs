@@ -12,7 +12,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{HOST, connect, is_plain_variable, targets_changes, targets_probe, to_json};
+use super::{HOST, WORKSPACE, connect, is_plain_variable, targets_changes, targets_probe, to_json};
 use crate::airs::{goes_on, id_of_filter, known, whole};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -21,8 +21,8 @@ use crate::flags;
 use crate::output::{Column, Output};
 use crate::redact::HIDDEN;
 use crate::resource::{
-    Field, Found, IdForm, Identity, More, Names, Resource, Target as ExportFile, WhenUnchanged,
-    hide_in_addresses, hide_suspects,
+    Field, Found, IdForm, Identity, More, Names, Need, Resource, Target as ExportFile,
+    WITHOUT_THE_FLAG, WhenUnchanged, hide_in_addresses, hide_suspects,
 };
 use crate::runtime;
 use crate::shortcut::Program;
@@ -109,6 +109,12 @@ pub(super) fn targets() -> Resource<Targets> {
             })
         },
     )
+    .workspace(Need::Optional, WORKSPACE, |targets, scope| {
+        Ok(Targets {
+            client: targets.client.with_workspace(&scope)?,
+            ..targets
+        })
+    })
     .fields([
         Field::text("description", "What it is for"),
         Field::choice("target-type", &TYPES, "What it is")
@@ -463,7 +469,8 @@ async fn found(
 fn profile_command() -> Command {
     Command::new("profile")
         .about("Show what the service found out about one target")
-        .arg(flags::item())
+        .args([flags::item(), flags::workspace()])
+        .after_help(WITHOUT_THE_FLAG)
 }
 
 fn profile(program: Program, matches: &ArgMatches) -> Result<(), Error> {
@@ -491,11 +498,12 @@ fn logs_command() -> Command {
         .args([
             flags::item(),
             flags::limit().value_parser(limit),
+            flags::workspace(),
         ])
-        .after_help(
+        .after_help(format!(
             "The service gives at most 100, so `--limit` takes only 1 to 100, and no command can show the \
-             others. A message on standard error says if there are or may be more.",
-        )
+             others. A message on standard error says if there are or may be more.\n\n{WITHOUT_THE_FLAG}"
+        ))
 }
 
 fn error_logs(program: Program, matches: &ArgMatches) -> Result<(), Error> {
@@ -582,7 +590,7 @@ fn shown_of(
 }
 
 /// Asks the service for something that is the same for every target.
-pub(super) fn ask<T: Serialize>(
+fn ask<T: Serialize>(
     program: Program,
     matches: &ArgMatches,
     call: impl AsyncFnOnce(RedTeamClient) -> SdkResult<T>,

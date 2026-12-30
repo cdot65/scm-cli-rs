@@ -10,12 +10,12 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Value, json};
 
 use super::prompt_sets::refused;
-use super::{ANSWER, HOST, connect, refuse_failure};
+use super::{ANSWER, HOST, WORKSPACE, connect, refuse_failure};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::flags;
 use crate::output::Column;
-use crate::resource::{Found, Identity, Names, Resource, Shows, is_plain};
+use crate::resource::{Found, Identity, Names, Need, Resource, Shows, is_plain};
 
 /// The most characters of a name and of a value.
 const LONGEST: usize = 256;
@@ -35,6 +35,9 @@ pub(super) fn properties() -> Resource<RedTeamCustomAttacksClient> {
         HOST,
         |client| Ok(connect(client)?.custom_attacks()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, scope| {
+        client.with_workspace(&scope)
+    })
     .create_note(
         "Nothing can change or delete a property afterwards. A prompt set names those that its prompts can have, \
          with `--property-name`.",

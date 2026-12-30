@@ -16,6 +16,7 @@ mod scans;
 mod targets;
 mod targets_changes;
 mod targets_probe;
+mod workspace;
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::json;
@@ -90,25 +91,6 @@ fn each_plane_has_its_path_on_the_one_host() {
             data(&run(&world, &format!("{words} --output json"))),
             json!([])
         );
-    }
-    // Nobody knows yet how the service wants a workspace to be named, so no request names one.
-    for request in world.fixture.requests() {
-        let headers = request.header_names();
-        assert!(!headers.iter().any(|name| name == "x-workspace-id"));
-    }
-    world.done();
-}
-
-#[test]
-fn no_list_takes_a_workspace() {
-    let world = world(0);
-    for words in [
-        "channels list",
-        "categories list",
-        "languages list",
-        "scans list",
-    ] {
-        assert!(!help(&world, words).contains("--workspace"));
     }
     world.done();
 }
