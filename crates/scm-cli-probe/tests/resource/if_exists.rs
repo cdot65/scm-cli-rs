@@ -181,6 +181,24 @@ fn items_without_a_name_count_by_their_ids() {
     }
 }
 
+/// `skipped` would say that it stays.
+#[test]
+fn skip_fails_for_an_item_that_is_marked_as_deleted() {
+    for dry_run in DRY {
+        let world = World::new(1);
+        let there =
+            json!([{"id": "s1", "color": "red", "gone": true}, {"id": "s2", "color": "red"}]);
+        world.expect(Expect::get("/stamps"), 200, there);
+        let words = [&args(STAMPS, &SKIP)[..], dry_run].concat();
+        let run = world.run_with(&words, "[{id: s1, color: blue}, {id: s2, color: blue}]");
+        assert_eq!(run.code(), Some(1), "{}", run.stderr_text());
+        assert_eq!(results(&run), [["s1", "failed"], ["s2", "skipped"]]);
+        let report = run.stdout_text();
+        assert!(report.contains("is marked as deleted"), "{report}");
+        world.done();
+    }
+}
+
 /// As without the flag, `skip` does not guess which one the file means. `fail` need not know.
 #[test]
 fn a_name_that_several_have() {

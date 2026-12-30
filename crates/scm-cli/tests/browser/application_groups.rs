@@ -150,3 +150,39 @@ fn an_import_takes_names_of_applications() {
     assert_eq!(data(&run)[0]["result"], "created");
     world.done();
 }
+
+/// `NoSuchApp` is not looked for, because the group that names it stays as it is.
+#[test]
+fn an_import_that_skips_a_group_does_not_look_for_its_applications() {
+    let world = World::new(1);
+    let file = world.sandbox.home().join("groups.json");
+    let groups = json!([
+        {"name": "loading", "applications": ["NoSuchApp"]},
+        {"name": "unloading", "applications": ["GitHub"]},
+    ]);
+    assert!(fs::write(&file, groups.to_string()).is_ok());
+    world.expect(whole_page("/application-groups"), 200, listed(&[group()]));
+    let catalog = json!({"id": id("AP", 3), "name": "GitHub", "type": "catalog"});
+    let (request, answer) = search("GitHub", std::slice::from_ref(&catalog));
+    world.expect(request, 200, answer);
+    world.expect(one(&format!("/applications/{}", id("AP", 3))), 200, catalog);
+    let body = json!({"name": "unloading", "applications": [id("AP", 3)]});
+    world.expect(
+        Expect::post(PATH).json(body),
+        201,
+        json!({"id": id("AG", 2)}),
+    );
+    let mut created = with(&[3]);
+    created["id"] = id("AG", 2).into();
+    created["name"] = "unloading".into();
+    world.expect(Expect::get(format!("{PATH}/{}", id("AG", 2))), 200, created);
+    let run = world.run(
+        "application-groups import --if-exists skip --output json --file",
+        &[&file.display().to_string()],
+    );
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    let report = data(&run);
+    assert_eq!(report[0]["result"], "skipped", "{report}");
+    assert_eq!(report[1]["result"], "created", "{report}");
+    world.done();
+}

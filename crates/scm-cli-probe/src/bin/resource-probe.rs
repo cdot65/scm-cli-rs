@@ -1398,7 +1398,7 @@ fn tours() -> Resource<Client> {
     .if_lost("create", "look for the tour with `tours list` first")
 }
 
-/// Has an `import` of items that have only an ID.
+/// Has an `import` of items that have only an ID, and that the service can mark as deleted.
 fn stamps() -> Resource<Client> {
     Resource::new(
         Names {
@@ -1423,6 +1423,15 @@ fn stamps() -> Resource<Client> {
         let request = with_body(Method::PATCH, "/stamps", &body)?.segment(&found.id)?;
         client.send_json::<JsonValue>(request, None).await
     })
+    .get(async |client, id| {
+        let request = RawRequest::read("/stamps").segment(&id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .delete(async |client, found| {
+        let request = RawRequest::new(Method::DELETE, "/stamps").segment(&found.id)?;
+        client.send_empty(request, None).await
+    })
+    .deleted_softly("/gone")
 }
 
 /// Has a window in days next to a filter of the API, items that only their ID and their name together tell apart, and a command with code
