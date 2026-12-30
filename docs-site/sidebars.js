@@ -4,6 +4,8 @@
 export default {
   docs: [
     'index',
+    // Made by scripts/presentation.mjs, outside of Docusaurus.
+    { type: 'link', label: 'Presentation', href: 'pathname:///guide/index.html' },
     'install',
     'concepts',
     'command-grammar',

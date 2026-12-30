@@ -5,9 +5,11 @@ the maintainer since 2026-12-21. These pages are for the people who work with it
 help when something fails. They describe the source on `main` as it was on 2026-12-29, which is that of
 **version 0.1.3**. The [changelog](../../CHANGELOG.md) says what each version brought.
 
-**New in the team? Begin with the [presentation](presentation.html).** It is made of these pages and ends with six cases
-to try. Get this repository and open the file in a browser. It needs no network. Its links to these pages lead to
-GitHub. **Links to issues, here and there, lead to Forgejo and need an account.**
+**New in the team? Begin with the [presentation](presentation.html).** It is made of these pages and has three parts:
+setting up the CLI, the command reference, and the architecture of the source code. Each ends with something to try. Get
+this repository and open the file in a browser: it needs no network. It is also [on the docs site](https://cdot65.github.io/scm-cli-rs/guide/),
+where each part is a file of its own. Its links to these pages lead to GitHub. **Links to issues in these pages lead to
+Forgejo and need an account.**
 
 **What can it do?** [Supported commands](10-supported-commands.md) lists everything that works today.
 

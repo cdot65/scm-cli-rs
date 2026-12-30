@@ -182,6 +182,7 @@ Paths without a link start in `crates/scm-cli/src`.
 | Change what CI runs | [`ci.yml`](../../.forgejo/workflows/ci.yml), [`scripts/ci/`](../../scripts/ci) | [Testing and CI](07-testing-and-ci.md) |
 | Change how a release is made | [`scripts/release.sh`](../../scripts/release.sh) | [`release.test.sh`](../../scripts/ci/release.test.sh), and [RELEASING.md](../RELEASING.md). Both scripts must work with bash 3.2 |
 | Change how the docs site is published | [`.github/workflows/docs.yml`](../../.github/workflows/docs.yml) | It runs only on GitHub, so no check here tries it |
+| Change how the presentation is cut into its parts | [`presentation.mjs`](../../docs-site/scripts/presentation.mjs) | It runs with `pnpm build`, so the job `docs` tries it |
 
 After any change of a command, a flag or a help text, run this and commit what it writes:
 
@@ -249,8 +250,8 @@ at those twice.
 - `Client::builder` and `std::process::Command` stay out of commands. No linter or test looks for them.
 - Private data, such as prompts, is shown only if somebody asked for it. The redaction does not know it.
 - Nothing planned is described as working.
-- What users read links to files on GitHub and to the docs site, never to Forgejo. In this guide, links to issues are the
-  exception.
+- What users read links to files on GitHub and to the docs site, never to Forgejo. On the pages of this
+  guide, links to issues are the exception, but not in its slides, which are on the docs site.
 - **Clean room:** no code, test or text comes from prisma-airs-cli ([ADR 0004](../adr/0004-clean-room-rebuild.md)). You
   may read it to learn how an API behaves.
 

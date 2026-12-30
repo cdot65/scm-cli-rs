@@ -44,6 +44,8 @@ pnpm install --frozen-lockfile
 pnpm start
 ```
 
+The [presentation](pathname:///guide/index.html) is made from `docs/guide/presentation.html`. `docs-site/scripts/presentation.mjs` copies it and makes a file for each of its three parts, each time the site is built. A link to a slide that is not there stops the build.
+
 The [command reference](commands/index.md) is generated, so do not edit `docs-site/docs/commands/`. After changing a command, a flag or help text, run this from the repository root and commit the result:
 
 ```sh

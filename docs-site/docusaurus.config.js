@@ -47,7 +47,10 @@ export default {
       },
       navbar: {
         title: 'scm CLI',
-        items: [{ href: repository, label: 'Repository', position: 'right' }],
+        items: [
+          { href: 'pathname:///guide/index.html', label: 'Presentation', position: 'left' },
+          { href: repository, label: 'Repository', position: 'right' },
+        ],
       },
     }),
 };

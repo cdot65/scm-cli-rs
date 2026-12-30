@@ -7,6 +7,14 @@ description: What the scm command line is for, and how much of it works today.
 
 `scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser, Enterprise DLP and the platform services they share. It is written in Rust on top of `scm-sdk`. It is no product of Palo Alto Networks.
 
+## The presentation
+
+[Setup, commands and source code as slides](pathname:///guide/index.html), with cases to try. Each part is also a file of its own. Save it, and it works without a network:
+
+- [Set up the CLI](pathname:///guide/setup.html): install `scm`, register a tenant, and read a first list.
+- [Command reference](pathname:///guide/commands.html): every resource, everyday tasks, and what an error means.
+- [Source code architecture](pathname:///guide/architecture.html): the way of a command through the code, and how to change it.
+
 ## Status
 
 :::warning[Early preview]

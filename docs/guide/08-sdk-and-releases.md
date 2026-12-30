@@ -251,4 +251,7 @@ gh run list --repo cdot65/scm-cli-rs --workflow docs.yml --limit 3
 - **A run that failed:** its log says why. The old site stays until a run succeeds. Correct the cause with a pull request
   in Forgejo.
 
-This guide is not on that site. It is on GitHub with the source, and people with access also find it on docs.cdot.io.
+The [presentation](presentation.html) of this guide is on that site too, under [/guide/](https://cdot65.github.io/scm-cli-rs/guide/): the
+whole, and one file for each of its three parts. [presentation.mjs](../../docs-site/scripts/presentation.mjs) makes them
+when the site is built, and stops the build if a link leads to a slide that is not there. The pages of this guide are not
+on the site. They are on GitHub with the source, and people with access also find them on docs.cdot.io.

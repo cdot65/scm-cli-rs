@@ -4,9 +4,9 @@
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
-    "build": "docusaurus build",
+    "build": "node scripts/presentation.mjs && docusaurus build",
     "serve": "docusaurus serve",
-    "start": "docusaurus start"
+    "start": "node scripts/presentation.mjs && docusaurus start"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
