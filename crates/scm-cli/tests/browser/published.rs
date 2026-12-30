@@ -58,6 +58,7 @@ fn each_list_and_get_asks_for_what_is_published_and_says_so() {
         world.expect(active(one(&list).query("limit", size)), 200, answer());
         let run = world.run(&format!("{command} list --published --output json"), &[]);
         assert_eq!(data(&run)[0]["name"], "night watch", "{command}");
+        assert_eq!(data(&run)[0]["published"], true, "{command}");
         assert!(run.stderr_text().contains(SHOWN), "{}", run.stderr_text());
 
         let path = format!("{one_of}/{}", id(kind, 1));
@@ -67,6 +68,12 @@ fn each_list_and_get_asks_for_what_is_published_and_says_so() {
             &[&id(kind, 1)],
         );
         assert_eq!(data(&run)["name"], "night watch", "{command}");
+        assert_eq!(data(&run)["published"], true, "{command}");
+        assert_eq!(
+            data(&run)["metadata"]["configurationVersion"]["status"],
+            "active",
+            "{command}"
+        );
         assert!(run.stderr_text().contains(SHOWN), "{}", run.stderr_text());
 
         // The list that finds a name, and what `get` then reads, are of the same version.
@@ -85,6 +92,75 @@ fn each_list_and_get_asks_for_what_is_published_and_says_so() {
         assert_eq!(data(&run)["id"], id(kind, 1), "{command}");
         world.done();
     }
+}
+
+/// A saved answer has to say it too, also if no message was shown.
+#[test]
+fn only_json_of_what_is_published_says_so() {
+    for (command, list, one_of, kind) in versioned() {
+        let world = World::new(4);
+        let entry = item(kind, "night watch");
+        let path = format!("{one_of}/{}", id(kind, 1));
+        world.expect(active(one(&path)), 200, entry.clone());
+        let words = format!("{command} get --published --quiet --output json");
+        let published = world.run(&words, &[&id(kind, 1)]);
+        assert_eq!(data(&published)["published"], true, "{command}");
+        assert_eq!(published.stderr_text(), "", "{command}");
+
+        world.expect(one(&path), 200, entry.clone());
+        let draft = world.run(&format!("{command} get --output json"), &[&id(kind, 1)]);
+        assert_eq!(data(&draft).get("published"), None, "{command}");
+        let size = if command.starts_with("policy") {
+            "1000"
+        } else {
+            "100"
+        };
+        world.expect(
+            one(&list).query("limit", size),
+            200,
+            listed(std::slice::from_ref(&entry)),
+        );
+        let draft = world.run(&format!("{command} list --output json"), &[]);
+        assert_eq!(data(&draft)[0].get("published"), None, "{command}");
+
+        world.expect(active(one(&path)), 200, entry.clone());
+        let pretty = world.run(&format!("{command} get --published"), &[&id(kind, 1)]);
+        assert_eq!(pretty.code(), Some(0), "{}", pretty.stderr_text());
+        let shown = pretty.stdout_text().to_lowercase();
+        assert!(!shown.contains("published"), "{command}: {shown}");
+        world.done();
+    }
+}
+
+#[test]
+fn an_import_does_not_send_that_an_item_is_published() {
+    let world = World::new(2);
+    let group = |least: u32| {
+        let attributes = json!({"osPassword": {"enabled": true, "minLength": least}});
+        json!({"id": id("DG", 1), "name": "wharf", "platform": "Desktop Browser", "attributes": attributes})
+    };
+    let (published, draft) = (group(9), group(8));
+    let listed_now = published_list(std::slice::from_ref(&published));
+    world.expect(active(page("/device-groups")), 200, listed_now);
+    let run = world.run("device-groups list --published --output json", &[]);
+    assert_eq!(data(&run)[0]["published"], true);
+    let file = world.sandbox.home().join("groups.json");
+    assert!(fs::write(&file, run.stdout()).is_ok());
+
+    let path = format!("/device-groups/{}", id("DG", 1));
+    let list = listed(std::slice::from_ref(&draft));
+    world.expect(whole_page("/device-groups"), 200, list);
+    world.expect(one(&path), 200, draft);
+    let body = json!({"attributes": published["attributes"]});
+    let change = Expect::patch(format!("/seb-api/v1{path}")).json(body);
+    world.expect(change, 200, json!({}));
+    world.expect(one(&path), 200, published);
+    let run = world.run(
+        "device-groups import --output json --file",
+        &[&file.display().to_string()],
+    );
+    assert_eq!(data(&run)[0]["result"], "updated");
+    world.done();
 }
 
 #[test]

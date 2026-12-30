@@ -330,6 +330,9 @@ struct ItemList {
 /// The flag of [`Resource::published`], and what the calls find it by.
 const PUBLISHED: &str = "published";
 
+/// Where `scm` says in an item that it is the published version.
+const PUBLISHED_AT: &str = "/published";
+
 /// What to say of an ID that changes.
 const PREFER_THE_NAME: &str =
     "ID changes with every change to the item, so its name is the better choice";
@@ -1844,11 +1847,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// is published. `select` makes the client ask for that in each request of the two calls. No other command has the
     /// flag, so whatever looks for an item to change it reads the draft.
     ///
-    /// A message says which version is shown, and an item that is only in the draft is an error that says so. The calls
-    /// must not look up in the draft what they show with an item, such as the names of others.
+    /// A message says which version is shown, and so does JSON: each item gets `"published": true`, which is never sent
+    /// from a file. An item that is only in the draft is an error that says so. The calls must not look up in the draft
+    /// what they show with an item, such as the names of others.
     #[must_use]
     pub fn published(mut self, select: impl Fn(C) -> SdkResult<C> + 'static) -> Self {
         self.spec.has_published = true;
+        let mark = Field::read_only(PUBLISHED).at(PUBLISHED_AT);
+        self.spec.fields.push(mark.only_in_json());
+        self.spec.untyped.push(PUBLISHED_AT);
         let select = move |client, _| select(client);
         self.calls.scopes.push((PUBLISHED, Box::new(select)));
         self

@@ -47,8 +47,8 @@ scm browser policy security-rules list --published
 scm browser application-groups get "Finance" --published --output json
 ```
 
-- `list` and `get` of `application-groups`, `application-tags`, `applications`, `device-groups`, and the rules and sections of each policy have it. **Nothing else does:** every change starts from the draft, and so does `export`, because a file does not say of which version it is.
-- A message on standard error says that this is what is published. The data looks the same as without the flag.
+- `list` and `get` of `application-groups`, `application-tags`, `applications`, `device-groups`, and the rules and sections of each policy have it. **Nothing else does:** every change starts from the draft, and so does `export`, because an exported file does not say of which version it is.
+- A message on standard error says that this is what is published. With `--output json`, each item also has `"published": true`, also with `--quiet`. Without the flag that field is not there. Tables look the same in both versions, and an empty list has only the message.
 - If an item is only in the draft, `get --published` fails and says so. If only its name is new, look for it with its ID.
 - Give `--published` again with a `--cursor`.
 

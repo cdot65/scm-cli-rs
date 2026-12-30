@@ -21,7 +21,9 @@ use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
 use super::secrets::{Rule, shows_mask};
 use super::workspace::{self, Workspace};
-use super::{ItemList, PREFER_THE_NAME, PUBLISHED, Spec, command, file, guess, import, item};
+use super::{
+    ItemList, PREFER_THE_NAME, PUBLISHED, PUBLISHED_AT, Spec, command, file, guess, import, item,
+};
 use crate::airs::is_refused;
 use crate::cli::Globals;
 use crate::connection::Connection;
@@ -491,7 +493,7 @@ impl<'a> Call<'a> {
             filter: filters.then_some(&passes),
             is_no_id: false,
         };
-        let listed = self.online(async |link| self.read(link, want()).await)?;
+        let mut listed = self.online(async |link| self.read(link, want()).await)?;
         // After an offset, an empty list says nothing of the region.
         let has_nothing = listed.items.is_empty()
             && !listed.cut_off
@@ -500,7 +502,7 @@ impl<'a> Call<'a> {
         let is_empty = listed.items.is_empty() && !filters && !listed.cut_off;
         let shown = listed.items.iter();
         let only_shown = shown.filter(|item| self.only_shown(item).is_some()).count();
-        self.tell_published();
+        self.tell_published(&mut listed.items);
         self.show_list(&columns, listed)?;
         if let Some((that, them)) = self.only_shown_in_words(only_shown)
             && self.shows_no_items().is_some()
@@ -675,11 +677,11 @@ impl<'a> Call<'a> {
 
     fn get(&self) -> Result<(), Error> {
         self.check_item()?;
-        let found = self.online(async |link| {
+        let mut found = self.online(async |link| {
             let found = self.find(link).await?;
             self.whole(link, found).await
         })?;
-        self.tell_published();
+        self.tell_published(std::slice::from_mut(&mut found.item));
         if let Some(deleted) = self.deleted(&found.item) {
             self.output.status(&deleted);
         }
@@ -699,9 +701,12 @@ impl<'a> Call<'a> {
         matches!(self.matches.try_get_one::<bool>(PUBLISHED), Ok(Some(true)))
     }
 
-    /// What is on standard output looks the same in both versions.
-    fn tell_published(&self) {
+    /// Says it in a message, and in each item for JSON. Tables look the same in both versions.
+    fn tell_published(&self, items: &mut [Value]) {
         if self.wants_published() {
+            for item in items {
+                item::set(item, PUBLISHED_AT, true.into());
+            }
             self.output
                 .status("this is what is published, and not the draft");
         }
