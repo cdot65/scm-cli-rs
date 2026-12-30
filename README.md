@@ -141,7 +141,7 @@ These commands have only talked to test servers, so they can fail or do somethin
 | `browser` | `--published` of an item that differs between the draft and what is published. `get` and the actions of a device and of a user request, `get`, `update` and `delete` of cloud storage, `get` of an IdP application sync |
 | `iam` | Everything but `roles list` |
 | `subscription` | `licenses list` with a real license: the list was empty |
-| `workflows` | `workspace-bootstrap` and `gateway-provider-onboard`, but for dry runs. `deploy` with a push to Prisma Access |
+| `workflows` | `workspace-bootstrap` and `gateway-provider-onboard`, but for dry runs. `deploy` with a push to Prisma Access, and with `--if-exists` but for dry runs |
 
 This list is short. [The guide](https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) has more, and so has the help of many commands.
 

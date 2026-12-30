@@ -8,6 +8,7 @@ use clap::Command;
 
 use super::command_of;
 use crate::cli::is_available;
+use crate::flags;
 use crate::shortcut::Program;
 
 /// The old names of commands, divided by spaces, and what each is now. `<name>` is the old name, and `|` stands
@@ -397,6 +398,10 @@ const FLAGS: &[(&[&str], &str, &str)] = &[
     ),
 ];
 
+/// What became of `--on-conflict` where `import` never creates and so has no `--if-exists`.
+const ALWAYS_THERE: &str = "is gone, because these settings are always there and `import` changes them; look first \
+                            with `--dry-run`";
+
 /// The groups and commands that had `--position`. It was `pre` if nobody typed it, so the error always names it.
 const HAD_POSITION: &[&str] = &[
     "security rules",
@@ -479,9 +484,20 @@ pub(super) fn find(program: Program, root: &Command, words: &[&str], flags: &[&s
         .filter(|(_, of, _)| of.is_empty() || of.split(' ').any(|of| of == new))
         .flat_map(|(names, _, now)| names.iter().map(move |name| (*name, *now)))
         .filter(|(name, _)| flags.iter().any(|flag| is_flag(name, flag)));
+    let is_always_there = forms.iter().filter_map(|form| command_of(root, form));
+    let is_always_there = is_always_there
+        .filter(|now| now.get_name() == "import")
+        .any(|now| {
+            !now.get_arguments()
+                .any(|flag| flag.get_id() == flags::IF_EXISTS)
+        });
     let changed: String = changed
         .map(|(name, now)| {
             let more = if name.ends_with('-') { "…" } else { "" };
+            let now = match name == "--on-conflict" && is_always_there {
+                true => ALWAYS_THERE,
+                false => now,
+            };
             format!("; `{name}{more}` {now}")
         })
         .collect();
@@ -969,6 +985,10 @@ mod tests {
                 if !error.contains("is now") {
                     continue;
                 }
+                // `on_conflict_names_if_exists_only_where_the_import_has_it` is about these.
+                if error.contains(super::ALWAYS_THERE) {
+                    continue;
+                }
                 // It is there for every command that had it, also if another flag was typed.
                 let mut error = error;
                 if had_position {
@@ -1386,6 +1406,45 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// An import of settings that are always there does not have `--if-exists`, so its error must not name it.
+    #[test]
+    fn on_conflict_names_if_exists_only_where_the_import_has_it() {
+        let root = crate::command();
+        let (mut with, mut without, mut wrong) = (0, 0, Vec::new());
+        for group in super::GROUPS.iter().filter(|group| !group.old.is_empty()) {
+            let Some((name, new)) = group.command("load").filter(|(_, new)| *new == "import")
+            else {
+                continue;
+            };
+            let forms = group.forms(name, new);
+            if !super::are_there(&root, &forms) {
+                continue;
+            }
+            let has_it = forms.iter().all(|form| {
+                let import = super::command_of(&root, form).unwrap();
+                import
+                    .get_arguments()
+                    .any(|flag| flag.get_id() == "if-exists")
+            });
+            *if has_it { &mut with } else { &mut without } += 1;
+            let line = format!("strata {} load --file s3cret --on-conflict skip", group.old);
+            let error = error(Program::Scm, &root, &line);
+            let says = if has_it {
+                "`--on-conflict` is now `--if-exists`"
+            } else {
+                "`--on-conflict` is gone, because these settings are always there"
+            };
+            if !error.contains(says) {
+                wrong.push(error);
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        assert!(
+            with > 30 && without >= 2,
+            "{with} with it, {without} without"
+        );
     }
 
     /// What the user has to do instead is not the same for every command that had such a flag.

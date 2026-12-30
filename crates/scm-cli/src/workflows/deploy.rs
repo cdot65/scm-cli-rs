@@ -67,7 +67,7 @@ Without `--commit` nothing is pushed, and the last message has the command for i
 the folders to push, each only once, and the push is that of `scm firewalls commit`, whose help says what it may reach.\n\n\
 On 2026-12-26, this worked with one real tenant, with files of every area, most of them in a snippet, and with files of \
 `objects` and `security` in a folder with a push to its one firewall. Not tried with this command: a push of mobile \
-users, remote networks or service connections. `--retarget` worked on 2026-12-28 with two files. From single commands it \
+users, remote networks or service connections, and `--if-exists` but for dry runs. `--retarget` worked on 2026-12-28 with two files. From single commands it \
 is known that a push of these three folders together was delivered, that a push of a folder without a firewall was refused with HTTP 400, and a change of \
 a folder directly below `All` with HTTP 500.";
 

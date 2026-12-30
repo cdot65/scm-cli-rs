@@ -9,7 +9,7 @@ description: How to import a folder of configuration files in the right order wi
 
 :::note[Tried with one real tenant]
 
-In December 2026, files of every area were deployed, most of them to a snippet, and files of `objects` and `security` to a folder with one firewall and `--commit`. The push was delivered. Not tried: `--commit` for mobile users, remote networks or service connections. `--retarget` worked with an address and a group. From single commands it is known that a [push](shared-configuration.md#push-the-changes) of these three folders together was delivered, that a push of a folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500. Start with `--dry-run`, and with a folder that has only a test firewall.
+In December 2026, files of every area were deployed, most of them to a snippet, and files of `objects` and `security` to a folder with one firewall and `--commit`. The push was delivered. Not tried: `--commit` for mobile users, remote networks or service connections, and `--if-exists` other than with `--dry-run`. `--retarget` worked with an address and a group. From single commands it is known that a [push](shared-configuration.md#push-the-changes) of these three folders together was delivered, that a push of a folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500. Start with `--dry-run`, and with a folder that has only a test firewall.
 
 :::
 

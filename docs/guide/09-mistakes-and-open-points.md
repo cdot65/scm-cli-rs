@@ -125,7 +125,7 @@ error: a command is required
 | `firewalls setup devices` | `list`, `get`, and `update` of the description, with one firewall | `update` of the display name |
 | `commit` | A folder with one firewall, `Mobile Users`, `Remote Networks`, the three folders of Prisma Access together, and two pushes at once | `--admin all`, another administrator, several firewalls. `Service Connections` alone was committed, but not delivered. A folder without a firewall was HTTP 400 |
 | Rules on a real firewall | All kinds, enabled. Only security rules were seen in the firewall's own answer | **A rule that matches traffic** |
-| `workflows deploy` | Files of every area, and one push to a firewall | A push of Prisma Access |
+| `workflows deploy` | Files of every area, and one push to a firewall | A push of Prisma Access. `--if-exists`, but for dry runs |
 | `sase deployment`, `mobile-agent` | DNS servers, remote networks, service connections, most profiles | Locations and bandwidth allocations, but for their lists. Turning on mobile users, `bgp-routing reset`, any setting of the whole tenant |
 | `sase ztna` | **Nothing.** Every list was HTTP 424, most likely for want of a license | Everything (#273) |
 | `sase adem` | 12 of 13 reports answered, without data | `route-hops` was always HTTP 400 |

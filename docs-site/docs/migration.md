@@ -359,7 +359,7 @@ These flags changed for all of `airs strata`:
 | `--format` | `backup` | `--output json`, or nothing for YAML |
 | `--file` | `update` | `--file` of `replace` or `import`, where the resource has them |
 | `--host-id` | `list`, `create` | `--name` |
-| `--on-conflict` | `load` | [`--if-exists`](shared-configuration.md#leave-out-what-is-there-or-stop-at-it), with `fail` for `error`, which was the default. Without the flag, an item that is there and differs is changed |
+| `--on-conflict` | `load` | [`--if-exists`](shared-configuration.md#leave-out-what-is-there-or-stop-at-it), with `fail` for `error`, which was the default. Without the flag, an item that is there and differs is changed. |
 | `--exact-match`, `--exclude-folder`, `--exclude-snippet`, `--exclude-device` | `list` | None: they had no effect |
 | `--destination`, `--destination-rule`, `--where`, `--anchor` | `move` | `--top`, `--bottom`, `--before` or `--after` |
 | `--set`, `--set-string` | `create`, `update` | None: use the flag of the field, or a file |
@@ -377,6 +377,8 @@ These flags changed for all of `airs strata`:
 | `--force` | `download` | None: no file is ever overwritten |
 
 `--folder`, `--snippet` and `--device` of `load` took the place of what the file said. With `import`, that needs [`--retarget`](shared-configuration.md#import-into-another-folder) beside them.
+
+What to do about a conflict is no longer a question for `load` of `deployment shared-infrastructure-settings` and `mobile-agent locations`: these settings are always there, so `import` always changes them and has no flag for it. Look first with a dry run.
 
 The error for a command that had `--position` names `--rulebase` also if you did not type the flag.
 
