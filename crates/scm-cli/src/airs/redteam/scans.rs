@@ -11,7 +11,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{HOST, WORKSPACE, connect, scan, to_json};
+use super::{HOST, WORKSPACE, connect, in_workspace, item, scan, to_json};
 use crate::airs::{goes_on, id_of_filter, known};
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
@@ -419,13 +419,16 @@ fn refusal(error: SdkError, scan: &Value, kind: Kind) -> Error {
 }
 
 fn report(program: Program, matches: &ArgMatches) -> Result<(), Error> {
-    let (kind, answer) = scans().on_items(program, matches, async |client, found| {
-        let scan = &found[0];
+    let (kind, answer) = in_workspace(program, matches, async |connection, client, workspace| {
+        let scans = scans();
+        let scan = scans.find(program, matches, connection, Some(workspace), item(matches));
+        let scan = &scan.await?;
         let kind = Kind::for_command(scan, "report")?;
         if let Some(status @ ("INIT" | "QUEUED" | "RUNNING")) = scan["status"].as_str() {
             return Err(Error::Operational(format!(
                 "the scan has not finished (status {status}), so it has no report yet; `scans get` shows how \
-                 far it is"
+                 far it is in {}",
+                workspace.label
             )));
         }
         let id = scan["uuid"].as_str().unwrap_or_default();

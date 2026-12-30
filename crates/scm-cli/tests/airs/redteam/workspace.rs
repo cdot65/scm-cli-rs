@@ -549,6 +549,35 @@ fn what_follows_a_scan_stays_in_its_workspace() {
     ended.done();
 }
 
+/// These name only `scans get`, which finds nothing if whoever types it does not know where the scan is.
+#[test]
+fn a_message_that_names_scans_get_says_in_which_workspace() {
+    for (more, place) in [(" --workspace dock", IN_DOCK), ("", IN_DEFAULT)] {
+        for (words, sign_ins, status, code) in [
+            ("scans report mast", 1, None, 1),
+            ("scans abort mast --force", 2, Some(200), 0),
+            ("scans abort mast --force", 2, Some(502), 1),
+        ] {
+            let world = world(sign_ins);
+            if !more.is_empty() {
+                looks_up(&world, "dock", &[dock()]);
+            }
+            let (request, there) = scans_there("DYNAMIC", "RUNNING");
+            world.expect(request, 200, there);
+            if let Some(status) = status {
+                let abort = Expect::post(format!("{}/{}/abort", scans::path(), uuid(1)));
+                world.expect(abort, status, scans::aborted());
+            }
+            let run = run(&world, &format!("{words}{more}"));
+            let said = run.stderr_text();
+            assert_eq!(run.code(), Some(code), "{words}: {said}");
+            let says = |line: &str| line.contains("`scans get`") && line.contains(place);
+            assert!(said.lines().any(says), "{words}: {said}");
+            world.done();
+        }
+    }
+}
+
 #[test]
 fn an_error_after_a_change_says_in_which_workspace_it_may_be() {
     for (start, sign_ins) in [
