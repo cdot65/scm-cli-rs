@@ -46,6 +46,12 @@ The SDK's types read and wrote all these answers without a loss.
 - **Cloud storage:** wrong credentials are HTTP 422, for Microsoft and Google, and nothing is saved.
 - `export-terraform` has only `import` blocks, no bodies.
 
+### The published version (2026-12-30, `configurationVersion`, with an empty draft)
+
+- `list` of application groups, tags, applications and device groups, and of the `access-and-data` and `security` policies, take `draft` and `active`. So does `get` of an application group and of an application. Another word is HTTP 400.
+- A tag that was only in the draft: `list` and `get` had it with `draft`. With `active` it was not in the list, and `get` was HTTP 404. The tag was deleted again, and nothing was published.
+- Not tried: `get` of rules, sections and device groups, the `customization` and `sign-in` policies, and an item that is in both versions with different fields.
+
 ## DLP: changes (2026-12-28, with test items of its own)
 
 - **PATCH of a data pattern** answers with success, but changes only the name and the description. `matching_rules` and `detection_config` stay as they were, without a word. The PUT changes all of it and counts `version` up.

@@ -132,7 +132,7 @@ error: a command is required
 | `sase insights` | `query`, and `alerts` but `get`. The tenant had no alerts | `alerts get` |
 | `incidents` | `list` with each filter and `get`, with 59 incidents (2026-12-27) | A list of more than one page |
 | `dlp` | Every command but those in the next column, with test items (2026-12-28) | `get`, `update` and `content` of an incident, and `get` and `content` of a report: the tenant has none. `get` and `delete` of an EDM dataset |
-| `browser` | Every command but those in the next column, with test items (2026-12-28) | `get` and the actions of a device, and of a user request; `get`, `update` and `delete` of cloud storage; `get` of an IdP application sync. The tenant has none of these |
+| `browser` | Every command but those in the next column, with test items (2026-12-28). Requests for the published version, before `--published` was there (2026-12-30) | `--published` itself, and even the requests behind it for `get` of rules, sections and device groups, and for the `customization` and `sign-in` policies. `get` and the actions of a device, and of a user request; `get`, `update` and `delete` of cloud storage; `get` of an IdP application sync. The tenant has none of these |
 | `firewalls operations` | `interfaces`, `rules`, `dns-proxy`, `logging-service-status`, and `local-config` | The questions about routing gave no data, because the firewall has advanced routing. Several firewalls at once |
 | `doctor`, `iam`, the migration of tenants | `doctor`, `iam roles list` and the migration | [PROMPT.md](../airs/PROMPT.md) names no other command of `iam` |
 | `subscription` | `instances list`, with 17 instances (2026-12-27) | `licenses list` was empty, so a real license |

@@ -130,7 +130,7 @@ Rules for the shared call that reads a page:
 - **Rules and sections come from one list.** Each resource keeps its own `type` (`Rule` or `Section`) and passes over the other. A third type is an error. The real tenant wrote `Rule` with a capital [SEEN]; compare without case. The four overviews of the real tenant had rules only [SEEN], so a section was not seen.
 - **`--user` of the evidence lists** is `.parent_only_to_list` with `users`. The service wants the *external* ID of the user (`spec:7247`), which the item that was found has as `/externalId`. Without one the command stops. The list of parents gives the call only the ID, see N4. `.start_and_end` makes both flags optional (`command.rs:75`), but the service answers 400 without them, so see N8.
 - Recordings can be up to an hour late (`spec:7337`). Say so if `--end` is within the last hour.
-- **Reads show the draft**, which is the service's default. Help says so. There is no flag for the live version (section 13, D3).
+- **Reads show the draft**, which is the service's default. Help says so. `--published` of `list` and `get` shows what is published (section 17, D3).
 
 ## 5. Fields and flags
 
@@ -301,7 +301,7 @@ What a tenant without Prisma Browser answers is UNKNOWN.
 
 Also say on that page, because no error can: `--name` of a list found a part and now wants the whole name, and `--limit` was one page.
 
-Old flags everywhere: `--set`, `--set-string`, `--clear` go into `--file`. `--sort`, `--order`, `--include-total-count`, `--param`, `--config-version` have no new form. `--delete-rules`, `--content-type`, `--reason` and `--bypass-app-scope` neither.
+Old flags everywhere: `--set`, `--set-string`, `--clear` go into `--file`. `--sort`, `--order`, `--include-total-count` and `--param` have no new form. `--config-version active` is `--published` of `list` and `get`, and the draft is the default. `--delete-rules`, `--content-type`, `--reason` and `--bypass-app-scope` neither.
 
 ## 12. The framework: what is there and what is new
 
@@ -330,7 +330,7 @@ Each resource with `import` needs a word in `workflows/deploy/order.rs`: the dom
 - **Bulk calls** of applications and tags, `positions replace`, several IDs in one action: a loop does it, one at a time.
 - **`deleteRules`** when a section is deleted: too much for one word.
 - **`adminBypassApplicationScope`:** only some requests take it, and `entireRule` is the default (`spec:18770`). `approve` says in its help that it holds for all applications of the rule.
-- **Downloads of evidences** (D1), **the live version** (D3), sorting, total counts, and most filters.
+- **Downloads of evidences** (D1), sorting, total counts, and most filters.
 - **The API for managed service providers**, as in the SDK.
 - **HTML reports, tenants of the cloud:** never.
 
@@ -397,7 +397,7 @@ Issue 1 is wide but flat. If it gets too large, the policy lists can go to issue
 |---|---|---|---|
 | D1 | Should `scm` download screenshots and recordings? | Not yet. Nobody has seen a download, the ID it wants is UNKNOWN, and `scm` would need a new way to fetch a signed address without its token. Later: only to a new file of `--to-file` | no |
 | D2 | `publish` or `commit`? | `publish`, the word of the service. `commit` needs folders and means something else | no |
-| D3 | A flag for the live version? | Not in the first version. `pending-changes list` says what differs. It would need a flag on `get`, which the framework does not have | no |
+| D3 | A flag for the live version? | Yes, since 0.1.3 (#364): `--published` of `list` and `get`, for application groups, tags, applications, device groups, rules and sections. The first version had none, because it needed a flag on `get`. Not for `export`, because nothing in the file would say that `import` takes the items back to what was published. Not for an ID of an older version, because nobody knows where one comes from. [live.md](live.md) has what was tried | no |
 | D4 | `export` and `import` of rules? | Leave them out until order and sections can come back too | no |
 | D5 | Should the SDK return the new IDs? | Yes, as an issue for scm-sdk-rs. `scm` does not wait for it | no |
 | D6 | Several users or devices in one action? | No, one at a time | no |

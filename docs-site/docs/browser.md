@@ -31,7 +31,7 @@ scm browser applications list --type custom --cursor <cursor>
 
 ## The draft
 
-Every change of the configuration first goes to a draft, which the whole tenant shares, and people get it when somebody publishes the draft. `scm` shows the draft. So a rule in `list` can be one that nobody has yet.
+Every change of the configuration first goes to a draft, which the whole tenant shares, and people get it when somebody publishes the draft. `scm` shows the draft, unless you ask for what is published. So a rule in `list` can be one that nobody has yet.
 
 ```sh
 scm browser pending-changes list
@@ -39,6 +39,24 @@ scm browser pending-changes list --type securityRule --changed-by me
 ```
 
 `pending-changes list` shows what is in the draft and not published, also what others changed. A tenant that has no draft gets an error that says so.
+
+To see what people have now, add `--published`:
+
+```sh
+scm browser policy security-rules list --published
+scm browser application-groups get "Finance" --published --output json
+```
+
+- `list` and `get` of `application-groups`, `application-tags`, `applications`, `device-groups`, and the rules and sections of each policy have it. **Nothing else does:** every change starts from the draft, and so does `export`, because a file does not say of which version it is.
+- A message on standard error says that this is what is published. The data looks the same as without the flag.
+- If an item is only in the draft, `get --published` fails and says so. If only its name is new, look for it with its ID.
+- Give `--published` again with a `--cursor`.
+
+:::note[What was tried]
+
+The service was asked for the published version in a real tenant on 2026-12-30, before `scm` had the flag. It gave every one of these lists but those of `customization` and `sign-in`, and single application groups and applications. It did not find a tag that was only in the draft. **Nobody has tried** the flag itself with a real tenant, nor what the service says to `get` of rules, sections and device groups, these two policies, and an item that is published and has another content in the draft. Of a rule or section, `scm` stops if the answer calls itself the draft. An answer with a device group does not say its version.
+
+:::
 
 ## Publish the draft
 

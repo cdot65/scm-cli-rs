@@ -40,7 +40,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`scm browser` shows and changes the configuration as it is in the draft of the tenant, which can be more than what is published to the users. The whole tenant shares one draft, and `publish` makes it live. Actions on users, devices and requests, and changes of application plugins and cloud storage, are no part of it: they happen at once.
+`scm browser` shows and changes the configuration as it is in the draft of the tenant, which can be more than what is published to the users. `--published` of `list` and `get` shows what is published. The whole tenant shares one draft, and `publish` makes it live. Actions on users, devices and requests, and changes of application plugins and cloud storage, are no part of it: they happen at once.
 ```
 
 ## `scm browser users`
@@ -611,6 +611,7 @@ Options:
       --all               Show every item, however many there are
       --tenant <NAME>     Use this registered tenant for this command
       --cursor <CURSOR>   Continue a list from this cursor
+      --published         Show what is published, and not the draft
   -h, --help              Print help
 
 With `--cursor`, give the filters of that list again.
@@ -631,6 +632,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -817,6 +819,7 @@ Options:
       --limit <N>               Show at most this many items in total [default: 100]
       --all                     Show every item, however many there are
       --cursor <CURSOR>         Continue a list from this cursor
+      --published               Show what is published, and not the draft
   -h, --help                    Print help
 
 With `--cursor`, give the filters of that list again.
@@ -841,6 +844,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -1075,6 +1079,7 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --cursor <CURSOR>  Continue a list from this cursor
       --tenant <NAME>    Use this registered tenant for this command
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 `applications` has the IDs of the applications in the group, and `names` their names. A flag and a file can name one by either. A name has to have the same capital letters.
@@ -1093,6 +1098,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -1255,6 +1261,7 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --cursor <CURSOR>  Continue a list from this cursor
       --tenant <NAME>    Use this registered tenant for this command
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 A tag is only a name. The vendor calls this part of its service a preview.
@@ -1273,6 +1280,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -1448,6 +1456,7 @@ Options:
       --all              Show every item, however many there are
       --tenant <NAME>    Use this registered tenant for this command
       --cursor <CURSOR>  Continue a list from this cursor
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 With `--cursor`, give the filters of that list again.
@@ -1466,6 +1475,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -1607,6 +1617,7 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --cursor <CURSOR>  Continue a list from this cursor
       --tenant <NAME>    Use this registered tenant for this command
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 A section groups rules that follow each other.
@@ -1623,6 +1634,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -1760,6 +1772,7 @@ Options:
       --all              Show every item, however many there are
       --tenant <NAME>    Use this registered tenant for this command
       --cursor <CURSOR>  Continue a list from this cursor
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 With `--cursor`, give the filters of that list again.
@@ -1778,6 +1791,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -1919,6 +1933,7 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --cursor <CURSOR>  Continue a list from this cursor
       --tenant <NAME>    Use this registered tenant for this command
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 A section groups rules that follow each other.
@@ -1935,6 +1950,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -2072,6 +2088,7 @@ Options:
       --all              Show every item, however many there are
       --tenant <NAME>    Use this registered tenant for this command
       --cursor <CURSOR>  Continue a list from this cursor
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 With `--cursor`, give the filters of that list again.
@@ -2090,6 +2107,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -2231,6 +2249,7 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --cursor <CURSOR>  Continue a list from this cursor
       --tenant <NAME>    Use this registered tenant for this command
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 A section groups rules that follow each other.
@@ -2247,6 +2266,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -2385,6 +2405,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
       --all              Show every item, however many there are
       --cursor <CURSOR>  Continue a list from this cursor
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 With `--cursor`, give the filters of that list again.
@@ -2403,6 +2424,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -2549,6 +2571,7 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --cursor <CURSOR>  Continue a list from this cursor
       --tenant <NAME>    Use this registered tenant for this command
+      --published        Show what is published, and not the draft
   -h, --help             Print help
 
 A section groups rules that follow each other.
@@ -2565,6 +2588,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --published        Show what is published, and not the draft
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path

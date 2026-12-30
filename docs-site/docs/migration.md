@@ -911,7 +911,9 @@ These are the flags of `airs browser`, which is now [`scm browser`](browser.md).
 | `--description` of `device-groups`, `application-tags` and `sections` | None: the service has none there |
 | `--set`, `--set-string` and `--clear` | The flag of the field, or a file |
 | `assets … --content-type` | None |
-| `--config-version` | None: `scm` reads the draft |
+| `--config-version active` of `list`, `get` and `overview` | `--published`, for what lives in the draft: `application-groups`, `application-tags`, `applications`, `device-groups` and `policy` |
+| `--config-version draft` | None: the draft is the default |
+| `--config-version` with the ID of a version, or of another command | None |
 | `--sort`, `--order`, `--include-total-count` and `--param` | None |
 
 ### AI Red Teaming
