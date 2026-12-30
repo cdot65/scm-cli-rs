@@ -9,7 +9,7 @@ description: How to attack an AI application with Prisma AIRS AI Red Teaming, fr
 
 :::note[Only a part was tried with a real tenant]
 
-These commands use the `apps` endpoint of the tenant, although the published API names another host. With one tenant, the lists of channels, prompt sets, categories and languages worked there, and `get`, `export` and `template` of prompt sets. The form of what `targets metadata` and `targets starter-file` show was seen too. The rest has not been tried yet, and nothing that changes something.
+These commands use the `apps` endpoint of the tenant, although the published API names another host. With one tenant, the lists of channels, prompt sets, categories and languages worked there, and `get`, `export` and `template` of prompt sets. The form of what `targets metadata` and `targets starter-file` show was seen too. Since 2026-12-30 a prompt set was also created, changed and archived. The rest has not been tried yet, and no other change.
 
 :::
 
@@ -75,9 +75,9 @@ scm airs redteam scan --target order-assistant --scan-name spring-check --type S
 - **A file from `export` does not say which workspace it comes from,** and `import` takes it for any. The channel and the adapter in it are IDs of the first workspace.
 - **The rest belongs to no workspace** and refuses the flag: `categories`, `languages`, `instances`, `devices`, `registry-credentials`, `eula`, `targets metadata` and `targets starter-file`.
 
-:::note[Only reading was tried]
+:::note[What was tried]
 
-With one tenant, lists of other workspaces answered, and all were empty. Nobody has made a change or started a scan in another workspace than the default one yet.
+With one tenant on 2026-12-30, a prompt set was created, changed, exported and archived in another workspace than the default one, and the default one did not show it. Nobody has made any other change or started a scan in another workspace yet.
 
 :::
 

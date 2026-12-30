@@ -47,7 +47,9 @@ Three planes are on the one host. Get them with `connection::under(&client, path
 
 The service keeps workspaces apart: `get` of a prompt set of the default workspace got HTTP 404 with four other scope names. So `--workspace` takes a name, a slug or a UUID as elsewhere, and `scm` looks the scope name up. Every command has it whose calls take the header, "yes" in the table below.
 
-**UNKNOWN:** whether a change or a scan works in another workspace, because only reading was tried there and all lists were empty, and what a service account without a role there gets.
+**A change works there too** (#365, one tenant, 2026-12-30): a prompt set was created, changed, exported and archived in another workspace, and the default one did not have it.
+
+**UNKNOWN:** whether a scan or a change of anything but a prompt set works in another workspace, and what a service account without a role there gets.
 
 A workspace refusal is a 403 with a body that says whether the header or the access is missing (`RT/common.rs:17-41`). scm shows only its generic 403 text today (`error.rs`, `explain`).
 

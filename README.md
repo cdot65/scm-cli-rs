@@ -136,7 +136,7 @@ These commands have only talked to test servers, so they can fail or do somethin
 | `sase insights` | `alerts get`: the tenant had no alerts |
 | `sase ztna` | Everything. The tenant had no ZTNA Connector, and every list was refused |
 | `airs` | Requests to a model (`gateway inference`), red team scans, and AgentGuard, which refused the service account |
-| `airs`, also | Every change in `redteam`. In `gateway`, changes of limits, sign-in settings, plugins, MCP servers and deployments. Scans of models that are not from Hugging Face. Many single points of `runtime` |
+| `airs`, also | Every scan in `redteam`, and every change but those of a prompt set. In `gateway`, changes of limits, sign-in settings, plugins, MCP servers and deployments. Scans of models that are not from Hugging Face. Many single points of `runtime` |
 | `dlp` | `get`, `update` and `content` of an incident, `get` and `content` of a report, `get` and `delete` of an EDM dataset |
 | `browser` | `--published` of an item that differs between the draft and what is published. `get` and the actions of a device and of a user request, `get`, `update` and `delete` of cloud storage, `get` of an IdP application sync |
 | `iam` | Everything but `roles list` |

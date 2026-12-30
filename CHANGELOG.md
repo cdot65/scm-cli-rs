@@ -4,10 +4,10 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 <!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. The number of an issue is code, because GitHub would make a link to another one from it. -->
 
-## 0.1.3
+## 0.1.3 (2026-12-30)
 
 - **`--if-exists skip` or `fail` for every `import` that can create items, and for `workflows deploy`** (`#363`). `skip` leaves an item that is there as it is and creates the rest, and `fail` imports nothing at all if one is there. Without the flag, all is as before: what is there and differs is changed.
-- **`airs redteam` has `--workspace`** (`#365`), with the name, the slug or the UUID of a workspace, on every command for targets, adapters, channels, prompt sets, prompts, properties and scans, except `targets metadata` and `targets starter-file`. Without it, they act in the default workspace as before, and their messages now say so. Only reading was tried in another workspace with a real tenant, no change and no scan.
+- **`airs redteam` has `--workspace`** (`#365`), with the name, the slug or the UUID of a workspace, on every command for targets, adapters, channels, prompt sets, prompts, properties and scans, except `targets metadata` and `targets starter-file`. Without it, they act in the default workspace as before, and their messages now say so. In another workspace with a real tenant, reading was tried, and creating, changing, exporting and archiving a prompt set. Other changes and scans were not.
 - **`scm browser` can show what is published, and not only the draft** (`#364`): `--published` of `list` and `get` of application groups, application tags, applications, device groups, and the rules and sections of the policies. A message says so, and `"published": true` in the JSON of each item. Only these commands have it, so no change starts from the published version. [What was tried with a real tenant](https://cdot65.github.io/scm-cli-rs/browser#the-draft)
 
 ## 0.1.2 (2026-12-29)

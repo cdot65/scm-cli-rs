@@ -138,7 +138,7 @@ error: a command is required
 | `subscription` | `instances list`, with 17 instances (2026-12-27) | `licenses list` was empty, so a real license |
 | `airs runtime` | `scan`, `scan-batches start`, topics, API keys | Many single points, on [its page](../../docs-site/docs/runtime.md) |
 | `airs gateway` | Reading, telemetry, and some changes of integrations, providers, guardrails, API keys and configs | **Requests to a model (`inference`, #271).** Limits, sign-in settings, plugins, and changes of MCP servers and deployments |
-| `airs redteam` | Some lists, also of other workspaces (2026-12-30), and reading prompt sets | **Any scan (#271),** and everything that changes something. In another workspace than the default one, anything but empty lists |
+| `airs redteam` | Some lists, also of other workspaces (2026-12-30), and reading prompt sets. In another workspace, a prompt set was created, changed and archived | **Any scan (#271),** and every other change |
 | `airs supplychain` | Every command for models, with a scan of one small public model. `scan` of a small skill. Groups, their members, rules and overrides (2026-12-27) | Models from other sources than Hugging Face. **AgentGuard (#271):** the service account got HTTP 403, so nobody has seen a real answer |
 | `workflows workspace-bootstrap`, `gateway-provider-onboard` | At most dry runs | Real runs |
 
