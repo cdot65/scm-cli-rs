@@ -57,7 +57,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 
 ## Workspaces
 
-`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. [Runtime security](runtime.md#workspaces) has it, and so does [what belongs to a workspace](gateway.md#what-is-the-same-everywhere) in the AI Gateway and [what is about skills](supplychain.md#in-another-workspace) in AI model security. Without it, the commands of runtime security and those about skills act in the default workspace. Those of the AI Gateway need it. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
+`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. [Runtime security](runtime.md#workspaces) has it, and so does [what belongs to a workspace](gateway.md#what-is-the-same-everywhere) in the AI Gateway, [most of AI Red Teaming](redteam.md#in-another-workspace) and [what is about skills](supplychain.md#in-another-workspace) in AI model security. Without it, the commands of runtime security, those of AI Red Teaming and those about skills act in the default workspace. Those of the AI Gateway need it. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
 
 ## Parent items
 

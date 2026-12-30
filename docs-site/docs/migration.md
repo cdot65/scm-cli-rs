@@ -970,7 +970,7 @@ These are the flags of `airs browser`, which is now [`scm browser`](browser.md).
 | `devices` with a device that failed | A row for each device, and exit 1 |
 | `eula accept --confirm` | `eula accept --force`, which still shows the text |
 | `list` of any kind with `--all`, which stopped after 10000 items or `--max <n>` | `list --all`, which has no limit, or `list --limit <n>` |
-| `--workspace <id>` | None yet: targets, adapters, channels, prompt sets, prompts, properties and scans are those of the default workspace |
+| `--workspace <scope name>`, before or after the command | `--workspace <workspace>` after the command, with the name, the slug or the UUID of the workspace, and not its scope name. `categories`, `languages`, `instances`, `devices`, `registry-credentials`, `eula`, `targets metadata` and `targets starter-file` have none, because what they are about belongs to [no workspace](redteam.md#in-another-workspace) |
 
 ### AI model security
 

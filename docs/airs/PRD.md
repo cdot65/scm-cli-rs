@@ -155,7 +155,7 @@ The issues of the Forgejo milestone, in order. [foundation-changes](areas/founda
 
 ### Milestone D
 
-The issues of the Forgejo milestone, in order. All of them are built, without `--workspace` ([redteam](areas/redteam.md), section 1).
+The issues of the Forgejo milestone, in order. All of them are built. `--workspace` came later, with #365 ([redteam](areas/redteam.md), section 1).
 
 1. **#82: start `airs redteam`** with its client for the three planes, `channels`, `categories` and `languages`. The live check of the host (section 9) is done.
 2. **#107: `prompt-sets`,** with `archive`, `unarchive`, `template` and `upload`.

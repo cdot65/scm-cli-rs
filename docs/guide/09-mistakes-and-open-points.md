@@ -93,7 +93,6 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 | Delete a workspace | The service has no call for it | Use `--dry-run` before you create one |
 | Manage tenants in the cloud | Decision D7 | The web interface |
 | Put rules in the order of a file | `import` moves none (C5) | `move`, for the kinds of rule that have it. NAT and PBF rules cannot be moved |
-| Name another workspace for `airs redteam` | The service took only `workspace_default` in the live check | There is no `--workspace` there |
 | Keep every secret during a change | It keeps those that the service was seen to take back, see [encrypted secrets](#encrypted-secrets-309). BGP of Prisma Access, for example, is not among them | Keep the secret in a private file |
 | Run the MCP service, whole HTML reports or named scanners | [Left out of 1.0](../DESIGN.md#what-10-leaves-out) | prisma-airs-cli |
 
@@ -139,7 +138,7 @@ error: a command is required
 | `subscription` | `instances list`, with 17 instances (2026-12-27) | `licenses list` was empty, so a real license |
 | `airs runtime` | `scan`, `scan-batches start`, topics, API keys | Many single points, on [its page](../../docs-site/docs/runtime.md) |
 | `airs gateway` | Reading, telemetry, and some changes of integrations, providers, guardrails, API keys and configs | **Requests to a model (`inference`, #271).** Limits, sign-in settings, plugins, and changes of MCP servers and deployments |
-| `airs redteam` | Some lists, and reading prompt sets | **Any scan (#271),** and everything that changes something |
+| `airs redteam` | Some lists, also of other workspaces (2026-12-30), and reading prompt sets | **Any scan (#271),** and everything that changes something. In another workspace than the default one, anything but empty lists |
 | `airs supplychain` | Every command for models, with a scan of one small public model. `scan` of a small skill. Groups, their members, rules and overrides (2026-12-27) | Models from other sources than Hugging Face. **AgentGuard (#271):** the service account got HTTP 403, so nobody has seen a real answer |
 | `workflows workspace-bootstrap`, `gateway-provider-onboard` | At most dry runs | Real runs |
 

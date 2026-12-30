@@ -288,4 +288,4 @@ Issues 1, 2, 3, 6 and 7 do not depend on each other.
 - Whether `next_offset` ever differs from offset plus items received.
 - The first page number of gateway integrations.
 - Whether any old command uses public model pricing (gateway area).
-- How Red Team names a workspace that is not the default one. Management takes the Workspace Service ID as `x-workspace-id`, but only `workspace_default` for the default one ([runtime](runtime.md), #58).
+- ~~How Red Team names a workspace that is not the default one.~~ By the name of its scope ([redteam](redteam.md), section 1, #365). Management takes the Workspace Service ID as `x-workspace-id`, but only `workspace_default` for the default one ([runtime](runtime.md), #58).

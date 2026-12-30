@@ -56,11 +56,30 @@ An application that is not open to the internet needs a [channel](#channels). On
 ## What holds for all of them
 
 - **Names need not be unique.** If two items have the same name, use the ID. `list --name <name>` shows both.
-- **Targets, adapters, channels, prompt sets with their prompts and properties, and scans are those of the default workspace,** if the service account may use it. The rest belongs to no workspace. There is no `--workspace` here yet, because nobody knows how the service wants another one to be named. An item of another workspace is not found.
+- **Targets, adapters, channels, prompt sets with their prompts and properties, and scans belong to a workspace.** Without `--workspace`, a command acts in the default one: see [In another workspace](#in-another-workspace).
 - **If two people change an item at the same time,** the last change wins.
 - **A `-` in place of a number or an answer** means that the service did not say. It never means no or 0.
 - **`[redacted]`** stands for a secret, and **`[hidden]`** for something private, which a flag of the command can show.
 - **If an error says that the service may already have acted,** look before you repeat the command.
+
+## In another workspace
+
+```sh
+scm airs redteam targets list --workspace harbour-desk
+scm airs redteam scan --target order-assistant --scan-name spring-check --type STATIC --workspace harbour-desk --dry-run
+```
+
+- **`--workspace` takes the name, the slug or the UUID of a [workspace](workspaces.md).** `scm` looks it up first, and does nothing if it does not find it. That needs a role that can see the workspaces.
+- **Without it, a command acts in the default workspace,** if the service account may use that one. An item of another workspace is not found. Changes, questions and dry runs say which workspace it is, and so does an error after a change.
+- **A scan stays in one workspace,** with its target and its prompt sets. The commands that a message names, such as `scans wait`, have the same `--workspace`. Give it to `scans report` and `scans attacks` too.
+- **A file from `export` does not say which workspace it comes from,** and `import` takes it for any. The channel and the adapter in it are IDs of the first workspace.
+- **The rest belongs to no workspace** and refuses the flag: `categories`, `languages`, `instances`, `devices`, `registry-credentials`, `eula`, `targets metadata` and `targets starter-file`.
+
+:::note[Only reading was tried]
+
+With one tenant, lists of other workspaces answered, and all were empty. Nobody has made a change or started a scan in another workspace than the default one yet.
+
+:::
 
 ## Targets
 

@@ -2,7 +2,7 @@
 
 Written against scm-cli-rs `f2ef278` and scm-sdk 0.10.0, before the area was built. All of it is built now (#82 and #107 to #116). DESIGN section 6 says what `scm` does, and this file why, and what nobody knows. Only the few reads that section 1 names were tested against the live service. Section 10 has the checks that are left.
 
-Where the tables say `--workspace`, no command has it yet (section 1).
+`--workspace` came later, with #365 (section 1).
 
 Path shorthand:
 
@@ -35,7 +35,19 @@ Three planes are on the one host. Get them with `connection::under(&client, path
 
 **Workspace header is not sent** on: categories, scan metadata, quota, both language lists, adapter defaults, EULA, instances, devices, registry credentials, target metadata and target templates. Do not offer `--workspace` there: it would do nothing.
 
-**Workspace form: UNKNOWN, except for the default one.** The vendor's specs give the header only as `type: string` (such as NB, `x-workspace-id` of `listChannels`), and the SDK takes any visible ASCII (`RT/common.rs`, `with_workspace`). In the live check, only `workspace_default` and no header at all worked. Every other value got HTTP 404, the UUID of the default workspace included. So `--workspace` is left out until somebody knows how another workspace is named; runtime takes a UUID (#58). Where the table below says "yes", the calls take the header, but no command has the flag yet.
+**Workspace form: the scope name.** The vendor's specs give the header only as `type: string` (such as NB, `x-workspace-id` of `listChannels`), and the SDK takes any visible ASCII (`RT/common.rs`, `with_workspace`). A live check settled it (#365, one tenant, only reading, on 2026-12-30), with the lists of targets, scans, prompt sets, channels, properties and adapters:
+
+| Sent as `x-workspace-id` | Answer |
+|---|---|
+| Nothing, or `workspace_default`, the scope name of the default workspace | The default workspace |
+| The scope name of another active workspace (`scope_name` in `airs workspaces list`), tried with all seven | HTTP 200 |
+| The ID from the Workspace Service, the ID or the slug from the gateway, or a display name that is not the scope name too | HTTP 404 |
+| A made-up name | HTTP 404 |
+| The scope name of a workspace with the status `broken` | HTTP 404 for three, HTTP 200 for one |
+
+The service keeps workspaces apart: `get` of a prompt set of the default workspace got HTTP 404 with four other scope names. So `--workspace` takes a name, a slug or a UUID as elsewhere, and `scm` looks the scope name up. Every command has it whose calls take the header, "yes" in the table below.
+
+**UNKNOWN:** whether a change or a scan works in another workspace, because only reading was tried there and all lists were empty, and what a service account without a role there gets.
 
 A workspace refusal is a 403 with a body that says whether the header or the access is missing (`RT/common.rs:17-41`). scm shows only its generic 403 text today (`error.rs`, `explain`).
 
@@ -224,7 +236,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 | `eula accept` | `P eula accept` |
 | `registry-credentials` | `P registry-credentials create --secret-output` |
 
-`--workspace` is gone from the group, and its error says why. Every changed spelling is in `old_wordings.rs`, so that it stops with exit 2 and names the new form. `tests/airs/old_commands/redteam.txt` has all 60 with their flags, and a test types them as `scm airs redteam` and as `airs redteam`.
+`--workspace` moved from the group to the end of the command, and takes no scope name any more. For what belongs to no workspace, its error says why it is gone. Every changed spelling is in `old_wordings.rs`, so that it stops with exit 2 and names the new form. `tests/airs/old_commands/redteam.txt` has all 60 with their flags, and a test types them as `scm airs redteam` and as `airs redteam`.
 
 ## 7. What the shared implementation cannot express
 
@@ -341,11 +353,11 @@ Each needs a permission of its own. Use a throwaway item, never one of a custome
 | `scm airs redteam instances` and `devices` with `create`, `update` or `delete` | Change what the tenant has | What a PUT keeps, and the words for the status of a device. Not worth trying without a tenant that may be lost |
 | `scm airs redteam eula accept` | A legal act for the tenant, which nothing takes back | Nothing that is worth it. Only somebody who may accept it runs this |
 
-Which name another workspace has in `x-workspace-id` cannot be settled with `scm`, which has no flag for it. Ask the vendor.
+Each of these that has `--workspace` can also show whether a change works in a workspace that is not the default one.
 
 ## Unknowns
 
-- How `x-workspace-id` names a workspace that is not the default one. A wrong value gets HTTP 404 (section 1).
+- Whether a change or a scan works in a workspace that is not the default one, and what a service account without a role there gets (section 1).
 - Whether the `apps` host also takes changes; only reads were tried.
 - Merge or replace for the PUT of targets and instances; the partial reading for prompt sets and prompts comes from the shape alone.
 - Whether masked values other than `basic_password` can be sent back, and what happens to a secret that is left out.
