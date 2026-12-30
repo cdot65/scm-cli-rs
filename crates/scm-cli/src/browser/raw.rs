@@ -35,7 +35,7 @@ impl Place {
         }
     }
 
-    fn read(self) -> scm_sdk::Result<RawRequest> {
+    pub(super) fn read(self) -> scm_sdk::Result<RawRequest> {
         self.previewed(RawRequest::read(self.path))
     }
 
@@ -100,7 +100,7 @@ pub(super) async fn list_and_rest(
     page_and_rest(browser, place.read()?, MOST, cursor, Vec::new()).await
 }
 
-async fn page_and_rest(
+pub(super) async fn page_and_rest(
     browser: &PrismaBrowserClient,
     request: RawRequest,
     size: u32,
@@ -162,7 +162,10 @@ pub(super) async fn get(
     item(browser, place.read()?.segment(id)?).await
 }
 
-async fn item(browser: &PrismaBrowserClient, request: RawRequest) -> Result<Value, Failure> {
+pub(super) async fn item(
+    browser: &PrismaBrowserClient,
+    request: RawRequest,
+) -> Result<Value, Failure> {
     let item = send(browser, request).await?;
     if !item.is_object() {
         return Err(own("the service sent something else than an item"));

@@ -39,6 +39,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::rulebase(),
         flags::validate(),
         flags::draft(),
+        flags::published(),
     ];
     common.extend(flags::global());
     common
@@ -251,6 +252,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             .filter(|_| is_change || command.get_name() == "create");
         if test.is_some() {
             *command = std::mem::take(command).arg(flags::validate());
+        }
+        if spec.has_published && ["list", "get"].contains(&command.get_name()) {
+            *command = std::mem::take(command).arg(flags::published());
         }
         let draft = spec.draft.as_ref();
         let draft = draft.filter(|_| is_change || command.get_name() == "create");

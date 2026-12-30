@@ -20,6 +20,7 @@ mod policy;
 mod policy_changes;
 mod policy_order;
 mod publish;
+mod published;
 mod user_groups;
 mod user_requests;
 mod users;

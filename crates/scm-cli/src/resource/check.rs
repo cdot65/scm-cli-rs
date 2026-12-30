@@ -206,6 +206,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         spec.draft.is_none() || offers.create || offers.update || offers.replace,
         "a run of what is saved needs a call that saves something".into(),
     );
+    check(
+        !spec.has_published || (offers.list.is_some() && offers.get && spec.identity.is_some()),
+        "what is published needs a `list` and a `get` call that can ask for it".into(),
+    );
     let own = [
         spec.identity.map(|identity| identity.key),
         spec.identity.and_then(|identity| identity.name),
@@ -1815,6 +1819,12 @@ mod tests {
         ] {
             assert!(with(wrong).contains("is never returned"));
         }
+    }
+
+    #[test]
+    fn what_is_published_needs_a_call_for_a_list_and_for_one_item() {
+        assert_eq!(found(&all_calls(resource()).published(Ok)), "");
+        assert!(found(&resource().published(Ok)).contains("what is published"));
     }
 
     #[test]

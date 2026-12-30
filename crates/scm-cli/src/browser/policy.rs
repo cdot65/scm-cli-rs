@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::policy_order::{Kind, with_move};
 use super::policy_rules::{self, busy, refuse_default, written};
 use super::raw::{self, MOST, Place, own};
+use super::version::Versioned;
 use super::written::NAMES;
 use super::{DRAFT, choice, typed};
 use crate::error::Error;
@@ -144,7 +145,7 @@ fn settings(plane: &Plane) -> Settings {
     }
 }
 
-fn rules(plane: &Plane) -> Resource<PrismaBrowserClient> {
+fn rules(plane: &Plane) -> Resource<Versioned> {
     let (both, one, names) = (plane.both, plane.rule, &plane.rules);
     let shown = Field::read_only;
     let mode = choice("mode", plane.modes, "Show only rules in this mode");
@@ -219,7 +220,7 @@ fn rules(plane: &Plane) -> Resource<PrismaBrowserClient> {
             list(&browser, both, "rule", query, cursor, filters).await
         })
         .get_checked(async move |browser, id: String| {
-            Ok::<_, Failure>(written(raw::get(&browser, one, &id).await?))
+            Ok::<_, Failure>(written(browser.get(one, &id).await?))
         })
         .create_checked(async move |browser, body: Value| {
             policy_rules::create(&browser, one, body).await
@@ -241,7 +242,7 @@ fn rules(plane: &Plane) -> Resource<PrismaBrowserClient> {
 
 const NO_DELETION: &str = "and nothing can delete it";
 
-fn sections(plane: &Plane) -> Resource<PrismaBrowserClient> {
+fn sections(plane: &Plane) -> Resource<Versioned> {
     let (both, one, names) = (plane.both, plane.section, &plane.sections);
     let shown = Field::read_only;
     let sections = resource(names)
@@ -265,7 +266,7 @@ fn sections(plane: &Plane) -> Resource<PrismaBrowserClient> {
         .list_by_cursor_checked(MOST, async move |browser, query, cursor| {
             list(&browser, both, "section", query, cursor, Vec::new()).await
         })
-        .get_checked(async move |browser, id: String| raw::get(&browser, one, &id).await)
+        .get_checked(async move |browser, id: String| browser.get(one, &id).await)
         .create_checked(async move |browser, body: Value| {
             let request = one.write(&browser, "POST", Some(&body))?;
             raw::send(&browser, request).await.map_err(busy)
@@ -288,14 +289,15 @@ async fn delete(browser: &PrismaBrowserClient, place: Place, id: &str) -> Result
     Ok(())
 }
 
-fn resource(names: &Names) -> Resource<PrismaBrowserClient> {
+fn resource(names: &Names) -> Resource<Versioned> {
     let Names { name, one, about } = *names;
     Resource::new(
         Names { name, one, about },
         Identity::id(IdForm::Pulid, "/id").named("/name"),
         Service::Sase,
-        PrismaBrowserClient::new,
+        Versioned::new,
     )
+    .published(Versioned::published)
     .unknown_id_is_bad_request()
     .id_needs_no_list()
 }
@@ -303,7 +305,7 @@ fn resource(names: &Names) -> Resource<PrismaBrowserClient> {
 /// A page of the list that has both, with only the entries of this kind. The document of the vendor writes `Rule` and a
 /// real tenant `rule`.
 async fn list(
-    browser: &PrismaBrowserClient,
+    browser: &Versioned,
     both: Place,
     wanted: &str,
     mut query: Query,
@@ -312,7 +314,7 @@ async fn list(
 ) -> Result<CursorPage<Value>, Failure> {
     // The size that was asked for counts entries of one kind, and many of the other can come before them.
     query.size = MOST;
-    let (items, next, total) = raw::list(browser, both, &query, cursor, filters).await?;
+    let (items, next, total) = browser.list(both, &query, cursor, filters).await?;
     let mut found = Vec::new();
     for item in items {
         let kind = item["type"].as_str().unwrap_or_default();

@@ -258,6 +258,8 @@ struct Spec {
     saved_note: Option<fn(&Value) -> Option<String>>,
     /// What the service runs when it saves an item, unless `--draft` is given.
     draft: Option<Draft>,
+    /// See [`Resource::published`].
+    has_published: bool,
     /// See [`Resource::difference_note`].
     difference_note: Option<fn(&Value, &Value) -> Option<String>>,
     /// See [`Resource::only_shows`].
@@ -324,6 +326,9 @@ struct ItemList {
     entries: fn(&Value, &ArgMatches) -> Result<Entries, Error>,
     paging: Paging,
 }
+
+/// The flag of [`Resource::published`], and what the calls find it by.
+const PUBLISHED: &str = "published";
 
 /// What to say of an ID that changes.
 const PREFER_THE_NAME: &str =
@@ -1359,6 +1364,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 test: None,
                 saved_note: None,
                 draft: None,
+                has_published: false,
                 prepare: None,
                 plans: Vec::new(),
                 known_later: &[],
@@ -1831,6 +1837,20 @@ impl<C: 'static, K: Key> Resource<C, K> {
         });
         let select = move |client, _| select(client);
         self.calls.scopes.push(("draft", Box::new(select)));
+        self
+    }
+
+    /// Adds the switch `--published` to `list` and `get`, for a service that shows a draft unless it is asked for what
+    /// is published. `select` makes the client ask for that in each request of the two calls. No other command has the
+    /// flag, so whatever looks for an item to change it reads the draft.
+    ///
+    /// A message says which version is shown, and an item that is only in the draft is an error that says so. The calls
+    /// must not look up in the draft what they show with an item, such as the names of others.
+    #[must_use]
+    pub fn published(mut self, select: impl Fn(C) -> SdkResult<C> + 'static) -> Self {
+        self.spec.has_published = true;
+        let select = move |client, _| select(client);
+        self.calls.scopes.push((PUBLISHED, Box::new(select)));
         self
     }
 

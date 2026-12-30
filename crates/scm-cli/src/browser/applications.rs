@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use super::application_changes::{self as changes, OWN_TYPES};
 use super::application_tags::application_tags;
 use super::raw::{self, MOST, Place};
+use super::version::Versioned;
 use super::written::{IN_DRAFT, NAMES, in_draft, only_ids, rename, with_list};
 use super::{choice, choices, filter, typed};
 use crate::resource::{CursorPage, Failure, Field, IdForm, Identity, More, Names, Query, Resource};
@@ -26,7 +27,7 @@ const TYPES: &[&str] = &[
 ];
 const CLASSIFICATIONS: &[&str] = &["Sanctioned", "Tolerated", "Unsanctioned", "Unclassified"];
 
-pub(super) fn applications() -> Resource<PrismaBrowserClient> {
+pub(super) fn applications() -> Resource<Versioned> {
     let shown = Field::read_only;
     Resource::new(
         Names {
@@ -36,7 +37,7 @@ pub(super) fn applications() -> Resource<PrismaBrowserClient> {
         },
         Identity::id(IdForm::Pulid, "/id").named("/name"),
         Service::Sase,
-        PrismaBrowserClient::new,
+        Versioned::new,
     )
     .fields([
         Field::choice("type", OWN_TYPES, "What kind of application it is")
@@ -129,12 +130,13 @@ pub(super) fn applications() -> Resource<PrismaBrowserClient> {
         ),
         filter("url", "URL", "Show only applications with this URL, as the service compares it"),
     ])
+    .published(Versioned::published)
     .unknown_id_is_bad_request()
     .id_needs_no_list()
     .cursor_needs_filters()
     .list_by_cursor_checked(MOST, list)
     .get_checked(async |browser, id: String| {
-        Ok::<_, Failure>(written(raw::get(&browser, APPLICATIONS, &id).await?))
+        Ok::<_, Failure>(written(browser.get(APPLICATIONS, &id).await?))
     })
     .refers_to_several("/tagIDs", application_tags())
     .create_note(
@@ -178,7 +180,7 @@ pub(super) fn applications() -> Resource<PrismaBrowserClient> {
 }
 
 async fn list(
-    browser: PrismaBrowserClient,
+    browser: Versioned,
     query: Query,
     cursor: Option<String>,
 ) -> Result<CursorPage<Value>, Failure> {
@@ -193,14 +195,14 @@ async fn list(
     // The service finds parts of names too, and `scm` takes the exact one. Without this, it would read everything.
     let name = query.name.clone().filter(|name| !name.is_empty());
     filters.extend(name.map(|name| ("name".into(), name)));
-    let (items, next, total) = raw::list(&browser, APPLICATIONS, &query, cursor, filters).await?;
+    let (items, next, total) = browser.list(APPLICATIONS, &query, cursor, filters).await?;
     Ok((items.into_iter().map(written).collect(), next, total))
 }
 
 /// For `export` and `import`, which want no catalog: one type after the other, as one list. The cursor says with which
 /// type the next page goes on, before what the service gave for it.
 async fn own_ones(
-    browser: &PrismaBrowserClient,
+    browser: &Versioned,
     query: &Query,
     cursor: Option<String>,
 ) -> Result<CursorPage<Value>, Failure> {
@@ -208,7 +210,7 @@ async fn own_ones(
     let (kind, at) = cursor.split_once(':').unwrap_or((&cursor, ""));
     let at = (!at.is_empty()).then(|| at.to_owned());
     let filters = vec![("type".to_owned(), kind.to_owned())];
-    let (items, next, _) = raw::list(browser, APPLICATIONS, query, at, filters).await?;
+    let (items, next, _) = browser.list(APPLICATIONS, query, at, filters).await?;
     let mut later = OWN_TYPES.iter().skip_while(|own| **own != kind).skip(1);
     let next = match next {
         Some(next) => Some(format!("{kind}:{next}")),

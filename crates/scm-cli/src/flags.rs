@@ -333,6 +333,12 @@ pub fn draft() -> Arg {
     switch("draft").help("Save it as a draft, without the run described below")
 }
 
+/// Only `list` and `get` have it, for what a service keeps in two versions. No change may ever start from this one.
+#[must_use]
+pub fn published() -> Arg {
+    switch("published").help("Show what is published, and not the draft")
+}
+
 /// The flags that may be written before or after the command. Only the root defines them;
 /// [`crate::Globals`] reads them.
 #[must_use]

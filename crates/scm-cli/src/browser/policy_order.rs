@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use super::policy_rules::{busy, refuse_default, written};
 use super::raw::{self, MOST, Place};
+use super::version::Versioned;
 use crate::error::Error;
 use crate::resource::{Found, IdForm, Query, Resource, Shows, read_by_cursor};
 use crate::shared::calls::move_to_place;
@@ -22,11 +23,11 @@ const NEXT_TO_DEFAULT: &str =
 
 /// Adds `move`. `both` has the whole policy, and `one` the items of this kind.
 pub(super) fn with_move(
-    resource: Resource<PrismaBrowserClient>,
+    resource: Resource<Versioned>,
     one: &'static str,
     kind: Kind,
     (both, place): (Place, Place),
-) -> Resource<PrismaBrowserClient> {
+) -> Resource<Versioned> {
     let command = match kind {
         Kind::Rule => rule_command(),
         Kind::Section => section_command(),

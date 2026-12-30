@@ -1,17 +1,17 @@
 //! `scm browser application-groups`.
 
-use scm_sdk::prisma_browser::PrismaBrowserClient;
 use serde_json::Value;
 
 use super::applications::applications;
 use super::raw::{self, MOST, Place};
+use super::version::Versioned;
 use super::written::{IN_DRAFT, NAMES, align_ids, at_most, in_draft, only_ids, with_list};
 use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
 const GROUPS: Place = Place::new("/seb-api/v1/application-groups");
 
-pub(super) fn application_groups() -> Resource<PrismaBrowserClient> {
+pub(super) fn application_groups() -> Resource<Versioned> {
     let shown = Field::read_only;
     Resource::new(
         Names {
@@ -21,7 +21,7 @@ pub(super) fn application_groups() -> Resource<PrismaBrowserClient> {
         },
         Identity::id(IdForm::Pulid, "/id").named("/name"),
         Service::Sase,
-        PrismaBrowserClient::new,
+        Versioned::new,
     )
     .fields([
         Field::text("description", "What the group is for").in_list(),
@@ -40,16 +40,17 @@ pub(super) fn application_groups() -> Resource<PrismaBrowserClient> {
         "`applications` has the IDs of the applications in the group, and `names` their names. A flag and a file can name \
          one by either. A name has to have the same capital letters."
     ))
+    .published(Versioned::published)
     .unknown_id_is_bad_request()
     .id_needs_no_list()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
-        let page = raw::list(&browser, GROUPS, &query, cursor, Vec::new()).await?;
+        let page = browser.list(GROUPS, &query, cursor, Vec::new()).await?;
         let (items, next, total) = page;
         let items: Vec<Value> = items.into_iter().map(written).collect();
         Ok::<_, Failure>((items, next, total))
     })
     .get_checked(async |browser, id: String| {
-        Ok::<_, Failure>(written(raw::get(&browser, GROUPS, &id).await?))
+        Ok::<_, Failure>(written(browser.get(GROUPS, &id).await?))
     })
     .refers_to_several("/applications", applications())
     .looks_up_each("/applications")

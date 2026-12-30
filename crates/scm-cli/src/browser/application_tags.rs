@@ -1,9 +1,9 @@
 //! `scm browser application-tags`.
 
-use scm_sdk::prisma_browser::PrismaBrowserClient;
 use serde_json::{Value, json};
 
 use super::raw::{self, MOST, Place};
+use super::version::Versioned;
 use super::written::{IN_DRAFT, at_most, in_draft};
 use crate::error::Error;
 use crate::resource::{Failure, IdForm, Identity, Names, Resource};
@@ -11,7 +11,7 @@ use crate::tenant::Service;
 
 const TAGS: Place = Place::preview("/seb-api/v1/applications/tags", "application-tags");
 
-pub(super) fn application_tags() -> Resource<PrismaBrowserClient> {
+pub(super) fn application_tags() -> Resource<Versioned> {
     Resource::new(
         Names {
             name: "application-tags",
@@ -20,17 +20,18 @@ pub(super) fn application_tags() -> Resource<PrismaBrowserClient> {
         },
         Identity::id(IdForm::Pulid, "/id").named("/name"),
         Service::Sase,
-        PrismaBrowserClient::new,
+        Versioned::new,
     )
     .help_note(in_draft!(
         "A tag is only a name. The vendor calls this part of its service a preview."
     ))
+    .published(Versioned::published)
     .unknown_id_is_bad_request()
     .id_needs_no_list()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
-        raw::list(&browser, TAGS, &query, cursor, Vec::new()).await
+        browser.list(TAGS, &query, cursor, Vec::new()).await
     })
-    .get_checked(async |browser, id: String| raw::get(&browser, TAGS, &id).await)
+    .get_checked(async |browser, id: String| browser.get(TAGS, &id).await)
     .answers_with_receipt()
     .prepare(|body, _| at_most(body, "name", 127))
     .create_checked(async |browser, body: Value| {

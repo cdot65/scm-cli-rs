@@ -1,9 +1,9 @@
 //! `scm browser device-groups`.
 
-use scm_sdk::prisma_browser::PrismaBrowserClient;
 use serde_json::Value;
 
 use super::raw::{self, MOST, Place};
+use super::version::Versioned;
 use super::written::{IN_DRAFT, at_most, in_draft};
 use super::{choice, typed};
 use crate::error::Error;
@@ -20,7 +20,7 @@ const PLATFORMS: &[&str] = &[
     "Chromebook",
 ];
 
-pub(super) fn device_groups() -> Resource<PrismaBrowserClient> {
+pub(super) fn device_groups() -> Resource<Versioned> {
     let shown = Field::read_only;
     Resource::new(
         Names {
@@ -30,7 +30,7 @@ pub(super) fn device_groups() -> Resource<PrismaBrowserClient> {
         },
         Identity::id(IdForm::Pulid, "/id").named("/name"),
         Service::Sase,
-        PrismaBrowserClient::new,
+        Versioned::new,
     )
     .fields([
         Field::choice(
@@ -58,14 +58,15 @@ pub(super) fn device_groups() -> Resource<PrismaBrowserClient> {
         "Show only groups for this platform",
     )])
     .answers_up_to(LARGEST_ANSWER)
+    .published(Versioned::published)
     .unknown_id_is_bad_request()
     .id_needs_no_list()
     .cursor_needs_filters()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
         let filters = typed(&query, &[("platform", "deviceGroup.platform")]);
-        raw::list(&browser, GROUPS, &query, cursor, filters).await
+        browser.list(GROUPS, &query, cursor, filters).await
     })
-    .get_checked(async |browser, id: String| raw::get(&browser, GROUPS, &id).await)
+    .get_checked(async |browser, id: String| browser.get(GROUPS, &id).await)
     .answers_with_receipt()
     .settle_after(settle_after)
     .prepare(prepare)

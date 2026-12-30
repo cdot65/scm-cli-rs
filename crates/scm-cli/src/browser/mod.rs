@@ -24,6 +24,7 @@ mod terraform;
 mod user_groups;
 mod user_requests;
 mod users;
+mod version;
 mod written;
 
 use clap::builder::NonEmptyStringValueParser;
@@ -40,9 +41,9 @@ pub(crate) fn area() -> Area {
         .short("seb")
         .help_note(
             "`scm browser` shows and changes the configuration as it is in the draft of the tenant, which can be more than \
-             what is published to the users. The whole tenant shares one draft, and `publish` makes it live. Actions on \
-             users, devices and requests, and changes of application plugins and cloud storage, are no part of it: they \
-             happen at once.",
+             what is published to the users. `--published` of `list` and `get` shows what is published. The whole tenant \
+             shares one draft, and `publish` makes it live. Actions on users, devices and requests, and changes of \
+             application plugins and cloud storage, are no part of it: they happen at once.",
         )
         .resource(users::users())
         .resource(user_groups::user_groups())

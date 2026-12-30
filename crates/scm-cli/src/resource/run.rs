@@ -21,7 +21,7 @@ use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
 use super::secrets::{Rule, shows_mask};
 use super::workspace::{self, Workspace};
-use super::{ItemList, PREFER_THE_NAME, Spec, command, file, guess, import, item};
+use super::{ItemList, PREFER_THE_NAME, PUBLISHED, Spec, command, file, guess, import, item};
 use crate::airs::is_refused;
 use crate::cli::Globals;
 use crate::connection::Connection;
@@ -500,6 +500,7 @@ impl<'a> Call<'a> {
         let is_empty = listed.items.is_empty() && !filters && !listed.cut_off;
         let shown = listed.items.iter();
         let only_shown = shown.filter(|item| self.only_shown(item).is_some()).count();
+        self.tell_published();
         self.show_list(&columns, listed)?;
         if let Some((that, them)) = self.only_shown_in_words(only_shown)
             && self.shows_no_items().is_some()
@@ -654,10 +655,17 @@ impl<'a> Call<'a> {
             if let Some(cursor) = listed.cursor {
                 let flag = shell::flag("--cursor", &cursor);
                 message.push_str(&format!("; the next ones start at `{flag}`"));
+                let mut again = Vec::new();
                 let mut filters = self.spec.filters.iter().map(|flag| flag.get_id().as_str());
                 let is_typed = |id| self.matches.value_source(id) == Some(ValueSource::CommandLine);
                 if self.spec.cursor_needs_filters && filters.any(is_typed) {
-                    message.push_str(" with the same filters");
+                    again.push("the same filters");
+                }
+                if self.wants_published() {
+                    again.push("`--published`");
+                }
+                if !again.is_empty() {
+                    message.push_str(&format!(" with {}", again.join(" and ")));
                 }
             }
             self.output.status(&message);
@@ -671,6 +679,7 @@ impl<'a> Call<'a> {
             let found = self.find(link).await?;
             self.whole(link, found).await
         })?;
+        self.tell_published();
         if let Some(deleted) = self.deleted(&found.item) {
             self.output.status(&deleted);
         }
@@ -683,6 +692,19 @@ impl<'a> Call<'a> {
             self.output.status(&note);
         }
         self.show(&found.item)
+    }
+
+    /// Whether `list` or `get` was asked for what is published. Clap knows the flag nowhere else.
+    fn wants_published(&self) -> bool {
+        matches!(self.matches.try_get_one::<bool>(PUBLISHED), Ok(Some(true)))
+    }
+
+    /// What is on standard output looks the same in both versions.
+    fn tell_published(&self) {
+        if self.wants_published() {
+            self.output
+                .status("this is what is published, and not the draft");
+        }
     }
 
     fn create(&self) -> Result<(), Error> {
@@ -2209,6 +2231,9 @@ impl<'a> Call<'a> {
         if self.spec.draft.is_some() && self.is_draft() {
             scopes.insert("draft".into(), String::new());
         }
+        if self.wants_published() {
+            scopes.insert(PUBLISHED.into(), String::new());
+        }
         let is_told = self.spec.workspace == Some(WorkspaceForm::ScopeName(ToldBy::Transport));
         let scope = self.workspace.get().filter(|_| is_told);
         let scope = scope.map_or("", |scope| scope.value.as_str());
@@ -2335,7 +2360,12 @@ impl<'a> Call<'a> {
                 Ok(Some(item))
             }
             Err(failure) if failure.status() == Some(404) => Ok(None),
-            Err(failure) if failure.status() == Some(400) && self.spec.bad_request_is_missing => {
+            // With a version in the request, that can be what the service refuses.
+            Err(failure)
+                if failure.status() == Some(400)
+                    && self.spec.bad_request_is_missing
+                    && !link.scopes.contains_key(PUBLISHED) =>
+            {
                 Ok(None)
             }
             Err(failure) => Err(failure),
@@ -2561,6 +2591,11 @@ impl<'a> Call<'a> {
                 if let (true, Some(item)) = (homes.is_empty(), elsewhere.first()) {
                     self.refuse_made_by_service(item)?;
                 }
+                if link.scopes.contains_key(PUBLISHED) {
+                    let looked =
+                        Box::pin(self.missing_in_published(link, typed, container.clone()));
+                    return Err(looked.await);
+                }
                 Err(missing(&homes))
             }
             1 => {
@@ -2625,6 +2660,34 @@ impl<'a> Call<'a> {
                 };
                 Err(several(by, items.iter().map(|item| self.label(item))))
             }
+        }
+    }
+
+    /// The error for an item that is not published. It says that the draft has it only if a look there finds it.
+    async fn missing_in_published(
+        &self,
+        link: &Link,
+        typed: &str,
+        container: Option<Container>,
+    ) -> Error {
+        let mut draft = Link {
+            client: link.client.clone(),
+            scopes: link.scopes.clone(),
+        };
+        draft.scopes.remove(PUBLISHED);
+        let one = self.spec.names.one;
+        let without = "`get` without `--published` shows it";
+        match self.find_in(&draft, typed, container.clone(), false).await {
+            Ok(found) if found.id == typed => {
+                Error::Operational(format!("this {one} is only in the draft; {without}"))
+            }
+            // The published version may have it under another name.
+            Ok(found) => Error::Operational(format!(
+                "only the draft has the {one} with that name; {without}. If it was published under another name, \
+                 its ID {} finds it with `--published`",
+                found.id
+            )),
+            Err(_) => self.missing_in(&[], container.as_ref(), false),
         }
     }
 
@@ -2733,7 +2796,12 @@ impl<'a> Call<'a> {
                 format!(" in the region {region}; a wrong region can look like this")
             });
             let region = region.unwrap_or_default();
-            format!("there is no {one} with that {by}{place}{region}{more}")
+            let version = if self.wants_published() {
+                " in what is published"
+            } else {
+                ""
+            };
+            format!("there is no {one} with that {by}{version}{place}{region}{more}")
         })
     }
 
