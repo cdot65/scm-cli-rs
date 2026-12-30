@@ -6,6 +6,25 @@
 >
 > **This is no product of Palo Alto Networks,** and Palo Alto Networks gives no support for it.
 
+## Why it exists
+
+Strata Cloud Manager is one place in the browser. For a script it is many: each product has APIs of its own, with other hosts, other pages and other errors. The tools before this one each covered a part, with commands of their own. `scm` is meant to be the one tool for all of it:
+
+- **One grammar.** Who can list addresses can list roles, prompt sets and data patterns too. The same verbs, flags and exit codes hold for every product.
+- **Configuration as files.** `export` and `import` move items between folders and tenants, and let you keep them in Git and review them there. `scm workflows deploy` imports a whole folder in the right order.
+- **Made for scripts and AI agents, as well as for people.** Standard output has data only, also as JSON, and an error says what to do next. There is [a skill for agents](skills/scm-cli/SKILL.md).
+- **Careful with live systems.** `--dry-run` changes nothing, a deletion asks first, and secrets stay out of the command line and of every output. When `scm` is not sure, it stops and does not guess. A part of a list is never shown as the whole.
+
+It does not replace the web interface: look there at what a push will change, because `scm` cannot show it. It does not manage the tenants themselves either. The aim for 1.0 is everything that prisma-airs-cli 9.x does, except for [a few things](https://cdot65.github.io/scm-cli-rs/migration#what-scm-leaves-out), and then to take the place of `pan-scm-cli` too.
+
+**New here? Take [the presentation](https://cdot65.github.io/scm-cli-rs/guide/).** It has three parts, and each is also a file of its own that you can pass on:
+
+| Part | For whom |
+|---|---|
+| [Set up the CLI](https://cdot65.github.io/scm-cli-rs/guide/setup.html) | You want to install `scm` and get a first answer |
+| [Command reference](https://cdot65.github.io/scm-cli-rs/guide/commands.html) | You use it: every resource, everyday tasks, and what an error means |
+| [Source code architecture](https://cdot65.github.io/scm-cli-rs/guide/architecture.html) | You read or change the code |
+
 ## Another program is called `scm` too
 
 - **prisma-airs-cli** (npm and Homebrew, up to 9.x) installs `airs` and `scm`.
@@ -163,7 +182,7 @@ CC_x86_64_unknown_linux_musl=musl-gcc cargo build --release --package scm-cli --
 
 ## Docs
 
-The docs are at <https://cdot65.github.io/scm-cli-rs/>. Their source is in [docs-site/](docs-site/), and the agent skill is in [skills/scm-cli/](skills/scm-cli/SKILL.md). To read the site locally, with Node.js and pnpm:
+The docs are at <https://cdot65.github.io/scm-cli-rs/>. Their source is in [docs-site/](docs-site/), that of [the presentation](https://cdot65.github.io/scm-cli-rs/guide/) in [docs/guide/presentation.html](docs/guide/presentation.html), and the agent skill is in [skills/scm-cli/](skills/scm-cli/SKILL.md). To read the site locally, with Node.js and pnpm:
 
 ```sh
 cd docs-site
