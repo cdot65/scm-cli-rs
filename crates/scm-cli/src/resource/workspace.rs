@@ -29,7 +29,7 @@ pub(crate) const WITHOUT_THE_FLAG: &str =
 /// The workspace that a command acts in.
 #[derive(Clone)]
 pub(crate) struct Workspace {
-    /// What the calls take. Nothing in it means that they are not told: [`WorkspaceForm::ScopeName`].
+    /// What the calls take. Nothing in it means that they are not told: [`WorkspaceForm::ScopeName(_)`].
     pub(crate) value: String,
     /// What to call it in a sentence, such as `the workspace web (ID 7)`.
     pub(crate) label: String,
@@ -40,7 +40,7 @@ impl Workspace {
     pub(super) fn without_the_flag(form: WorkspaceForm) -> Option<Self> {
         let word = match form {
             WorkspaceForm::UuidUnlessDefault(word) => word,
-            WorkspaceForm::ScopeName => "",
+            WorkspaceForm::ScopeName(_) => "",
             WorkspaceForm::Uuid | WorkspaceForm::Slug => return None,
         };
         Some(Self {
@@ -141,10 +141,10 @@ pub(super) async fn look_up(
             };
             slug
         }
-        WorkspaceForm::UuidUnlessDefault(_) | WorkspaceForm::ScopeName if is_from_service => {
+        WorkspaceForm::UuidUnlessDefault(_) | WorkspaceForm::ScopeName(_) if is_from_service => {
             return in_form(&service, workspace, form).map(Ok);
         }
-        WorkspaceForm::UuidUnlessDefault(_) | WorkspaceForm::ScopeName => {
+        WorkspaceForm::UuidUnlessDefault(_) | WorkspaceForm::ScopeName(_) => {
             let item = read(&service, connection, &id).await?;
             let item = item.ok_or_else(|| {
                 Error::Operational(format!(
@@ -179,7 +179,7 @@ fn in_form(service: &Call<'_>, item: &Value, form: WorkspaceForm) -> Result<Work
     let label = service.label(item);
     let is_default = item["is_default"].as_bool();
     let value = match form {
-        WorkspaceForm::ScopeName => {
+        WorkspaceForm::ScopeName(_) => {
             let name = item::text(item, "/scope_name").unwrap_or_default();
             // It goes into a header.
             if name.is_empty() || name.len() > 256 || !name.bytes().all(|b| b.is_ascii_graphic()) {

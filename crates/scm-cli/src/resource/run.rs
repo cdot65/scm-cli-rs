@@ -14,8 +14,8 @@ use time::OffsetDateTime;
 use super::api::{Answer, Api, Calls, Failure, Found, Link, Page, Paging, Shape};
 use super::ask::Asked;
 use super::describe::{
-    Container, ContainerKind, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm,
-    settle_number, spell, spell_all,
+    Container, ContainerKind, Field, IdForm, Identity, Kind, Shows, ToldBy, WhenUnchanged,
+    WorkspaceForm, settle_number, spell, spell_all,
 };
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
@@ -2188,7 +2188,9 @@ impl<'a> Call<'a> {
                 let found = workspace::find(self, connection, typed, form).await?;
                 self.workspace.get_or_init(|| found);
             }
-            if let Some(known) = self.workspace.get() {
+            // Without a value, the calls are not told.
+            let known = self.workspace.get();
+            if let Some(known) = known.filter(|known| !known.value.is_empty()) {
                 scopes.insert("workspace".into(), known.value.clone());
             }
         }
@@ -2207,7 +2209,7 @@ impl<'a> Call<'a> {
         if self.spec.draft.is_some() && self.is_draft() {
             scopes.insert("draft".into(), String::new());
         }
-        let is_told = self.spec.workspace == Some(WorkspaceForm::ScopeName);
+        let is_told = self.spec.workspace == Some(WorkspaceForm::ScopeName(ToldBy::Transport));
         let scope = self.workspace.get().filter(|_| is_told);
         let scope = scope.map_or("", |scope| scope.value.as_str());
         let service = self.spec.service;

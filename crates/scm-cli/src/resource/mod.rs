@@ -79,8 +79,8 @@ pub(crate) use bundle::{Import, Importer, columns as import_columns};
 #[cfg(test)]
 pub(crate) use check::checked_by;
 pub use describe::{
-    Container, ContainerKind, Entries, Field, IdForm, Identity, Names, Need, Shows, WhenUnchanged,
-    WorkspaceForm,
+    Container, ContainerKind, Entries, Field, IdForm, Identity, Names, Need, Shows, ToldBy,
+    WhenUnchanged, WorkspaceForm,
 };
 pub(crate) use import::refuse_there;
 

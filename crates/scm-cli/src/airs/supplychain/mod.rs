@@ -35,7 +35,7 @@ use scm_sdk::{Client, Result as SdkResult};
 
 use super::{id_of_filter, known};
 use crate::connection::under;
-use crate::resource::{Area, WorkspaceForm};
+use crate::resource::{Area, ToldBy, WorkspaceForm};
 use crate::tenant::Service;
 
 /// The host of both planes of AI model security. The vendor's documents name `Sase`, and the SDK `Apps`.
@@ -60,7 +60,7 @@ const PAGE: u32 = 100;
 const CHANNELS: [&str; 4] = ["UI", "SDK", "CI_CD", "API"];
 
 /// What the header `x-workspace-id` of AI model security takes, as seen with prisma-airs-cli on 2026-12-22.
-const WORKSPACE: WorkspaceForm = WorkspaceForm::ScopeName;
+const WORKSPACE: WorkspaceForm = WorkspaceForm::ScopeName(ToldBy::Transport);
 
 pub(super) fn area() -> Area {
     let area = Area::new(

@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::api::{Api, Offers, Probe, Shape};
 use super::describe::{Field, IdForm, Identity, Kind};
 use super::parent::{Parent, takes_only_an_id};
-use super::{Spec, WorkspaceForm, command, guess, item};
+use super::{Spec, ToldBy, WorkspaceForm, command, guess, item};
 
 #[cfg(test)]
 thread_local! {
@@ -485,7 +485,8 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         "an item that is `deleted_softly` or `deleted_when` needs a `delete` call, and a `get` call that shows its mark".into(),
     );
     check(
-        spec.largest_answer.is_none() || spec.workspace != Some(WorkspaceForm::ScopeName),
+        spec.largest_answer.is_none()
+            || spec.workspace != Some(WorkspaceForm::ScopeName(ToldBy::Transport)),
         "a resource whose requests name the scope of a workspace cannot have larger answers yet"
             .into(),
     );
