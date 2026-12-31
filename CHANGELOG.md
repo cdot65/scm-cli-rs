@@ -4,7 +4,7 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 <!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. The number of an issue is code, because GitHub would make a link to another one from it. -->
 
-## 0.1.4
+## 0.1.4 (2026-12-31)
 
 - `commit` says that `scm` cannot take a push back, and no longer that nothing can: by the vendor's documentation, the web interface of Strata Cloud Manager can [restore an earlier version](https://docs.paloaltonetworks.com/strata-cloud-manager/navigation/configuration-scm/operations/config-snapshot). Nobody has tried that for `scm`.
 - `browser publish` says how to go back: change the items back and publish again. It said that nothing can take a publish back, but the vendor documents that a published change is [reversed by publishing a new version](https://pan.dev/prisma-browser/guide/direct-actions/).
