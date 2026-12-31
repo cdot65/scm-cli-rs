@@ -65,8 +65,9 @@ scm browser publish --dry-run
 scm browser publish --description "Applications of the finance team"
 ```
 
-**This publishes the whole draft, also what others changed and may not have finished.** All users of the browser get it, and nothing can take it back. `scm` shows the changes and asks. If somebody changes the draft while the question is open, the service publishes nothing. It counts in whole seconds, so a change in the same second goes unnoticed.
+**This publishes the whole draft, also what others changed and may not have finished.** All users of the browser get it. `scm` shows the changes and asks. If somebody changes the draft while the question is open, the service publishes nothing. It counts in whole seconds, so a change in the same second goes unnoticed.
 
+- **`scm` cannot undo a publish.** To go back, change the items back and publish again: the vendor says that a published change is [reversed by publishing a new version](https://pan.dev/prisma-browser/guide/direct-actions/). So save what you are about to change first, with `export`, or with `get --output json` where there is none, as for the rules. The web interface keeps a history of the versions, and the vendor describes it only as something to look at.
 - **To look first and publish later,** give `--draft-update-time` the time that `--dry-run` shows. If the draft changed since, nothing is published.
 - **To publish only some changes,** name each with `--change` and its `entityId` from `pending-changes list --output json`. The others stay in the draft. The service refuses it if another change has to go along, such as a new group that a rule names.
 - In a script, `--force` leaves out the question. The changes are then still shown.

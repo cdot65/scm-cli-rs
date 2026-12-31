@@ -3371,7 +3371,7 @@ Options:
       --tenant <NAME>             Use this registered tenant for this command
   -h, --help                      Print help
 
-This publishes the whole draft of the tenant, also what others changed and may not have finished. All users of the browser get it, and nothing can take it back. The command shows the changes and asks. `--dry-run` shows the same and publishes nothing.
+This publishes the whole draft of the tenant, also what others changed and may not have finished. All users of the browser get it. `scm` cannot undo it: to go back, change the items back and publish again. The command shows the changes and asks. `--dry-run` shows the same and publishes nothing.
 
 The service publishes nothing if the draft was changed after `scm` read it. It counts in whole seconds. To look first and publish later, give `--draft-update-time` the time that the dry run shows.
 

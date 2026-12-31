@@ -7,6 +7,7 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 ## 0.1.4
 
 - `commit` says that `scm` cannot take a push back, and no longer that nothing can: by the vendor's documentation, the web interface of Strata Cloud Manager can [restore an earlier version](https://docs.paloaltonetworks.com/strata-cloud-manager/navigation/configuration-scm/operations/config-snapshot). Nobody has tried that for `scm`.
+- `browser publish` says how to go back: change the items back and publish again. It said that nothing can take a publish back, but the vendor documents that a published change is [reversed by publishing a new version](https://pan.dev/prisma-browser/guide/direct-actions/).
 - The docs have [a presentation](https://cdot65.github.io/scm-cli-rs/guide/) in three parts: setup, command reference and source code architecture.
 
 ## 0.1.3 (2026-12-30)

@@ -100,6 +100,12 @@ fn nothing_is_sent_without_a_yes() {
             shown.contains(TIME) && shown.contains("nothing was sent"),
             "{shown}"
         );
+        // The way back from a publish is another one. A discard has none.
+        assert_eq!(
+            shown.contains("change the items back and publish again"),
+            words.starts_with("publish"),
+            "{shown}"
+        );
     }
     world.done();
 }

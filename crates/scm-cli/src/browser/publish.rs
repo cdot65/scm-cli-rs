@@ -38,8 +38,8 @@ const MOST_PAGES: usize = 1000;
 
 const PUBLISH_NOTE: &str = "\
 This publishes the whole draft of the tenant, also what others changed and may not have finished. All users of the browser \
-get it, and nothing can take it back. The command shows the changes and asks. `--dry-run` shows the same and publishes \
-nothing.\n\n\
+get it. `scm` cannot undo it: to go back, change the items back and publish again. The command shows the changes and \
+asks. `--dry-run` shows the same and publishes nothing.\n\n\
 The service publishes nothing if the draft was changed after `scm` read it. It counts in whole seconds. To look first and \
 publish later, give `--draft-update-time` the time that the dry run shows.\n\n\
 With `--change`, only that change is published and the others stay in the draft. `pending-changes list --output json` has the \
@@ -355,7 +355,9 @@ fn plan(tenant: &Tenant, act: &Act<'_>, draft: &Draft, chosen: &[&Value]) -> Vec
             Act::Discard => {
                 "nothing can bring the changes back; those of external dynamic lists stay in the draft"
             }
-            _ => "all users of the browser in this tenant get this, and nothing can take it back",
+            _ => {
+                "all users of the browser in this tenant get this, and scm cannot undo it: to go back, change the items back and publish again"
+            }
         }
         .into(),
     );
