@@ -37,7 +37,7 @@ const WRAPPER: &[&str] = &[];
 
 pub(crate) fn start(mut plan: Plan) -> Result<Child, HarnessError> {
     let mut child = plan
-        .command("", WRAPPER)
+        .command("", WRAPPER)?
         .spawn()
         .map_err(HarnessError::io("start the child"))?;
     let pid = Pid::from_raw(child.id().cast_signed());

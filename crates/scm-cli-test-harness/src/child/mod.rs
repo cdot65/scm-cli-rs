@@ -5,11 +5,14 @@ use std::ffi::OsString;
 use std::fs::File;
 use std::path::PathBuf;
 use std::process::{ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use nix::sys::signal::{self, Signal as Kill};
 use nix::unistd::Pid;
+use signal_hook::consts::{SIGINT, SIGTERM};
+use signal_hook::flag;
 
 use crate::HarnessError;
 
@@ -76,12 +79,31 @@ done
 /// `env -i` sets exactly the environment asked for; the shell would add variables of its own.
 const BECOME_PROGRAM: &str = r#"exec /usr/bin/env -i -- "$@""#;
 
+/// Lets the signals of [`Signal`] end the children of this process.
+///
+/// A shell without job control starts what is behind a `&` with `SIGINT` ignored. A program that starts from one
+/// that ignores a signal ignores it too, and a shell cannot change that. But a signal with a handler has its
+/// default again in a new program. This handler does in the test process what the default would do.
+fn let_signals_end_children() -> Result<(), HarnessError> {
+    static IS_DONE: Mutex<bool> = Mutex::new(false);
+    let mut is_done = IS_DONE.lock().unwrap_or_else(PoisonError::into_inner);
+    if !*is_done {
+        for signal in [SIGINT, SIGTERM] {
+            flag::register_conditional_default(signal, Arc::new(AtomicBool::new(true)))
+                .map_err(HarnessError::io("handle a signal"))?;
+        }
+        *is_done = true;
+    }
+    Ok(())
+}
+
 impl Plan {
     /// The child starts as a shell, which closes what it should not have and runs `step`. It turns into
     /// `env` and then into the program, through `wrapper` if there is one, and keeps its process ID.
     ///
     /// The shell is bash, also where `sh` is another one: dash cannot close a descriptor above 9.
-    fn command(&mut self, step: &str, wrapper: &[&str]) -> Command {
+    fn command(&mut self, step: &str, wrapper: &[&str]) -> Result<Command, HarnessError> {
+        let_signals_end_children()?;
         let mut command = Command::new("/bin/bash");
         command
             .args([
@@ -107,7 +129,7 @@ impl Plan {
             })
             .stdout(self.stdout.take().map_or_else(Stdio::piped, Stdio::from))
             .stderr(Stdio::piped());
-        command
+        Ok(command)
     }
 }
 

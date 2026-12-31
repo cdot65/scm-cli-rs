@@ -6,6 +6,7 @@ use std::io::Read;
 use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
+use std::process::Command;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -229,6 +230,25 @@ fn signals_reach_the_child() {
     running.signal(Signal::Terminate).unwrap();
     let run = running.finish().unwrap();
     assert_eq!((run.code(), run.signal()), (None, Some(15)));
+}
+
+/// A shell without job control ignores `SIGINT` in what it starts behind a `&`, such as these tests.
+#[test]
+fn signals_reach_the_child_where_the_tests_ignore_them() {
+    let these_tests = std::env::current_exe().unwrap();
+    for test in [
+        "signals_reach_the_child",
+        "a_test_can_wait_for_a_line_on_standard_error",
+    ] {
+        let run = Command::new("/bin/sh")
+            .args(["-c", r#"trap '' INT TERM; exec "$@""#, "sh"])
+            .arg(&these_tests)
+            .args(["--exact", test])
+            .output()
+            .unwrap();
+        let output = String::from_utf8_lossy(&run.stdout);
+        assert!(output.contains("1 passed"), "{output}");
+    }
 }
 
 #[test]

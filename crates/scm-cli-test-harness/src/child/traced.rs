@@ -38,7 +38,13 @@ pub(crate) fn start(plan: Plan) -> Result<Child, HarnessError> {
 }
 
 fn launch(mut plan: Plan, started: &Sender<Result<Child, HarnessError>>) {
-    let mut command = plan.command(WAIT_FOR_TRACER, &[]);
+    let mut command = match plan.command(WAIT_FOR_TRACER, &[]) {
+        Ok(command) => command,
+        Err(error) => {
+            let _ = started.send(Err(error));
+            return;
+        }
+    };
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {

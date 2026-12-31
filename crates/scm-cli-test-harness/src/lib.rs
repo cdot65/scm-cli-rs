@@ -6,7 +6,8 @@
 //! and fails the test on any other request and on any that never came.
 //!
 //! The child gets its three streams and no other descriptor of the test process. It starts as `/bin/bash`,
-//! which closes the others, and then turns into the program.
+//! which closes the others, and then turns into the program. `SIGINT` and `SIGTERM` end it even if the tests
+//! themselves run where these are ignored.
 //!
 //! # The network guard
 //!
