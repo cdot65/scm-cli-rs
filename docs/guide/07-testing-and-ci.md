@@ -3,7 +3,7 @@
 This page says which tests there are, how to write and run one, what CI checks, and how to read a failure. The rules are
 in [AGENTS.md](../../AGENTS.md). What to write a test for is in [Making a change](06-making-a-change.md).
 
-State: 2026-12-29. The repository has about 3,900 test functions. About 3,400 of them are in the crate `scm-cli`.
+State: 2026-12-31. The repository has about 3,900 test functions. About 3,400 of them are in the crate `scm-cli`.
 
 ## The idea
 
@@ -18,16 +18,16 @@ it.
 
 | Layer | Where | What it tests | Test functions |
 |---|---|---|---|
-| Unit tests | `#[cfg(test)]` in [crates/scm-cli/src](../../crates/scm-cli/src) | Functions that need no program, such as finding secrets in a text | 234 |
-| `scm` as a program | [crates/scm-cli/tests](../../crates/scm-cli/tests) | The commands, with a fake server. `airs` has 1,765, `shared` 778, `browser` 150 and `dlp` 124 | 3,153 |
+| Unit tests | `#[cfg(test)]` in [crates/scm-cli/src](../../crates/scm-cli/src) | Functions that need no program, such as finding secrets in a text | 237 |
+| `scm` as a program | [crates/scm-cli/tests](../../crates/scm-cli/tests) | The commands, with a fake server. `airs` has 1,776, `shared` 800, `browser` 162 and `dlp` 124 | 3,198 |
 | The grammar | [tests/grammar](../../crates/scm-cli/tests/grammar), a part of the row above | The whole command tree: verbs, flags, help, both domains the same | 42 |
-| The probes | [crates/scm-cli-probe](../../crates/scm-cli-probe) | What all resources share, and every question on a terminal | 370 |
-| The harness itself | [crates/scm-cli-test-harness](../../crates/scm-cli-test-harness) | The fake server and the network guard | 76 |
+| The probes | [crates/scm-cli-probe](../../crates/scm-cli-probe) | What all resources share, and every question on a terminal | 381 |
+| The harness itself | [crates/scm-cli-test-harness](../../crates/scm-cli-test-harness) | The fake server and the network guard | 79 |
 | The SDK client | [crates/scm-cli-sdk-tests](../../crates/scm-cli-sdk-tests) | The real SDK through the harness, and what a debug build finds wrong in a description | 10 |
 | The command reference | [crates/scm-cli-reference](../../crates/scm-cli-reference) | The committed pages are what the tool would write, and the slides name every resource | 15 |
 | The licence texts | [crates/scm-cli-licences](../../crates/scm-cli-licences) | Equal texts are there once, and a missing one is an error | 9 |
 
-These are the lines with `#[test]` at commit `0c122731`, counted on 2026-12-29. One function often runs many cases, so the
+These are the lines with `#[test]` at commit `eb0f7776`, counted on 2026-12-31. One function often runs many cases, so the
 numbers count functions and not cases.
 
 Live tests are apart from all this. Somebody runs `scm` by hand against a development tenant, after asking. They are not
@@ -46,6 +46,7 @@ The *harness* is a library for tests. Every test that starts `scm` does it throu
 | `Fixture` | The fake server on `127.0.0.1`, with a free port |
 | `Expect` | One request that must come: method, path, query, body, token |
 | `Reply` | What the server answers: JSON, nothing, late, or never |
+| `ClosedPort` | An address on `127.0.0.1` that refuses every connection, for a test of a server that is not there |
 
 ```
   test                          scm (in a Sandbox)              Fixture on 127.0.0.1
@@ -232,13 +233,13 @@ from Forgejo and runs them on a computer. GitHub only [publishes the docs site](
 
 | Job | Runs on | Stops after | Takes about |
 |---|---|---|---|
-| `tests` | Label `scm-cli-rs`: containers on `enterprise`, the maintainer's workstation | 60 minutes | 13 minutes |
-| `lint`, `msrv`, `musl` | The same | 30 minutes | Under 4 minutes each |
-| `deny`, `docs` | The same | 15 minutes | Under 4 minutes each |
+| `tests` | Label `scm-cli-rs`: containers on `enterprise`, the maintainer's workstation | 60 minutes | 14 minutes |
+| `lint`, `msrv`, `musl` | The same | 30 minutes | Usually under 4 minutes each |
+| `deny`, `docs` | The same | 15 minutes | Usually under 4 minutes each |
 | `linux` | The same | 5 minutes | It only reads the results of `tests`, `lint`, `msrv` and `deny` |
-| `macos` | Label `macos-arm64`: directly on `jadzia`, a Mac with Apple Silicon | 30 minutes | 17 minutes |
+| `macos` | Label `macos-arm64`: directly on `jadzia`, a Mac with Apple Silicon | 30 minutes | 19 minutes |
 
-The times are what the maintainer measured on 2026-12-27. They grow with the number of tests.
+The times are from the runs of 2026-12-31. They grow with the number of tests.
 
 - **Three Linux jobs run at the same time.** Each may use 8 CPUs and 16 GB of memory. The others wait. The source is
   [AGENTS.md](../../AGENTS.md). The setting itself is in `guests/rust-ci` of the repository `cdot/proxmox`.
@@ -286,11 +287,12 @@ tea api repos/cdot.io/scm-cli-rs/commits/<sha>/status
 | `received but not expected: PUT /config/… (different: …)` | The request came and is not the expected one. The text in brackets says what differs | Compare the body in the test with what a user would want. One of the two is wrong |
 | `received but not expected: GET … (nothing is expected for this method and path)` | `scm` asked for something that the test does not know | Is the request needed? Then expect it. Look at the path first |
 | `… (already received 1 times)` | The same request came again | `.times(2)`, or `scm` asks twice for no reason |
+| `received but not expected`, with a path that your test has nothing to do with | Another test sends to a port that it no longer owns | [A test that fails only sometimes](#a-test-that-fails-only-sometimes) |
 | `expected but not received: POST … (0 of 1 came)` | The request never came | `scm` stopped before. Read its standard error, which `data()` and `failure()` print |
 | The same, or `already received`, for the token request | The number in `World::new(…)` is wrong | Count the runs that send something |
 | `the child tried to leave this machine: 192.0.2.7:443` | The network guard stopped the program | The command uses an address that the test tenant does not have, or `localhost` |
 | `the network guard failed: …` | The guard could not start | A debugger, `strace`, or a container that forbids `ptrace` |
-| `nothing happened within 30s` | The program hangs or waits for an answer | A question without `--force`, or a `Reply::stall()` |
+| `nothing happened within 30s` | The program hangs or waits for an answer | A question without `--force`, or a `Reply::stall()`. After `signal`: [a signal that is ignored](#a-test-that-fails-only-sometimes) |
 | `put it into ORDER, or its area into LEFT_OUT with a reason` | A new resource with `import` is not in the list of `workflows deploy` | [Making a change](06-making-a-change.md#step-5-the-lists-that-a-test-checks) |
 | `the_committed_reference_is_up_to_date` or `the_committed_list_of_supported_commands_is_up_to_date` fails | A help text changed | `cargo run --package scm-cli-reference`, and commit the pages |
 | `the_slides_name_every_supported_command` fails | A resource is new, gone or has another name | Correct the command reference in `docs/guide/presentation.html`. The message has the name |
@@ -303,6 +305,42 @@ tea api repos/cdot.io/scm-cli-rs/commits/<sha>/status
 | Everything is green, but the docs site still shows the old text after the merge | The site is built on GitHub, not here | [Look at the run of `Docs` there](08-sdk-and-releases.md#the-docs-site) |
 | `deny` fails and you changed no dependency | A new vulnerability was published | Update that crate. An exception in [deny.toml](../../deny.toml) needs a reason in the pull request |
 
-If one test fails, run just that one with its full name. If it passes alone and fails with the others, look for
-something that they share, such as an open pipe. AGENTS.md has the rules for that under
-[The test harness](../../AGENTS.md#the-test-harness).
+### A test that fails only sometimes
+
+If one test fails, run just that one with its full name. If it passes alone, do not call it chance and do not just start
+it again. Note its name and what it said, and look for one of these. Each has happened here:
+
+| What it was | How it looks | What to use |
+|---|---|---|
+| **A port that is free again.** A test ended its `Fixture` to have an address where nothing answers. The system gave the port to the server of another test | Two tests fail together. One of them got a request that belongs to the other | `ClosedPort`. It keeps the port until it is dropped |
+| **A copy that a child holds.** While one test starts a program, that program has a copy of what the other tests have open, for a short time. A pipe or a port that you closed is then still open | Something that must fail works, such as a write or a connection | `close_reader` for a pipe, `ClosedPort` for a port. Both wait until the last copy is gone |
+| **A signal that is ignored.** A shell without job control, as in a script, starts what is behind a `&` with SIGINT and SIGQUIT ignored. Every program that starts from there ignores them too | `nothing happened within 30s` after `signal`. **Such a test failed every time behind a `&` in a script, and never in the foreground** | Nothing for a program that the harness starts: since 2026-12-31 it has the default for SIGINT and SIGTERM. Take care with one that you start in another way |
+| **The clock on the wall.** A busy computer takes longer | A time limit is passed when much else runs | Measure the time of the processor (`8eaf4d88`) |
+
+**Repeat it as it failed.** The third one passed more than 100,000 times under load, because those runs were started in
+another way than the one that had failed. So look at that command first: was it in a script, in the background, beside
+other tests? Then repeat the test in the same way:
+
+```sh
+for i in $(seq 20); do
+    cargo test --package scm-cli --test airs --locked -- --exact NAME_OF_THE_TEST || break
+done
+```
+
+The first two need other tests beside them. For these, leave out `-- --exact` and the name, or give a part of the name
+that many tests share, such as `supplychain::`.
+
+To see which signals are ignored there (only on Linux), put this line in the place of the command that failed, with the
+same `&` behind it if it had one. In another place it says something else:
+
+```sh
+sed -n 's/^SigIgn:[[:space:]]*//p' /proc/self/status
+```
+
+It is a number in base 16, and only its last digit matters here. If that is 2, 3, 6, 7, a, b, e or f, SIGINT is ignored.
+Do not use `awk` or `grep` for it: some of them change signals for themselves, and then the number is theirs.
+
+If none of the four fits, open an issue with the name of the test, what it said and the command that was run.
+
+You know that it is repaired when the test passes many times **in the way in which it failed**. How to use the parts of
+the harness is in AGENTS.md under [The test harness](../../AGENTS.md#the-test-harness).

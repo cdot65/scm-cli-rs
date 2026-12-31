@@ -5,8 +5,8 @@ says where to look for a change, and which rules protect the product and what en
 these parts is in [How it works](02-how-it-works.md). How to make a change is in
 [Making a change](06-making-a-change.md).
 
-Line counts are those of 2026-12-29, with comments, blank lines and the unit tests inside a file. They show where the
-weight is and will change.
+Line counts are those of 2026-12-31 at commit `eb0f7776`, with comments, blank lines and the unit tests inside a file.
+They show where the weight is and will change.
 
 ## The crates
 
@@ -14,9 +14,9 @@ A crate is a Rust package. The [workspace](../../Cargo.toml) has six, and only t
 
 | Crate | What it is | Lines in `src` | Lines in `tests` |
 |---|---|---|---|
-| [`scm-cli`](../../crates/scm-cli) | The program `scm`: a library, and a `main.rs` of 8 lines | 95,505 in 352 files | 112,524 in 216 files |
-| [`scm-cli-probe`](../../crates/scm-cli-probe) | Programs for tests of behaviour that no shipped command has yet, such as made-up resources | 2,027 | 11,054 |
-| [`scm-cli-test-harness`](../../crates/scm-cli-test-harness) | Starts `scm` in a test, plays the service, and stops the test if the program tries to leave this machine | 2,926 | 1,185 |
+| [`scm-cli`](../../crates/scm-cli) | The program `scm`: a library, and a `main.rs` of 8 lines | 97,091 in 353 files | 114,824 in 219 files |
+| [`scm-cli-probe`](../../crates/scm-cli-probe) | Programs for tests of behaviour that no shipped command has yet, such as made-up resources | 2,064 | 11,322 |
+| [`scm-cli-test-harness`](../../crates/scm-cli-test-harness) | Starts `scm` in a test, plays the service, and stops the test if the program tries to leave this machine | 3,043 | 1,205 |
 | [`scm-cli-reference`](../../crates/scm-cli-reference) | Writes the command reference of the docs site and page 10 of this guide from the command tree, and compares the slides with it | 757 | In `src` |
 | [`scm-cli-licences`](../../crates/scm-cli-licences) | Writes `THIRD-PARTY-LICENSES.txt`, the licence texts of what a release has in it. It uses no other crate here | 594 | In `src` |
 | [`scm-cli-sdk-tests`](../../crates/scm-cli-sdk-tests) | Tests the real SDK client. It is apart so that its SDK features do not get into `scm` | 50 | 260 |
@@ -52,38 +52,38 @@ A crate is a Rust package. The [workspace](../../Cargo.toml) has six, and only t
 
 | Part | What is in it | Files | Lines |
 |---|---|---|---|
-| [`airs/`](../../crates/scm-cli/src/airs) | The domain `airs` | 111 | 33,838 |
-| - `gateway/` | AI Gateway, with inference and telemetry | 41 | 16,230 |
-| - `redteam/` | AI Red Teaming | 18 | 6,448 |
+| [`airs/`](../../crates/scm-cli/src/airs) | The domain `airs` | 111 | 34,016 |
+| - `gateway/` | AI Gateway, with inference and telemetry | 41 | 16,278 |
+| - `redteam/` | AI Red Teaming | 18 | 6,578 |
 | - `runtime/` | Runtime security: profiles, topics, scans | 21 | 6,145 |
 | - `supplychain/` | Security of AI models and skills | 28 | 4,702 |
-| [`shared/`](../../crates/scm-cli/src/shared) | Shared configuration, with `jobs.rs` and `commit.rs` | 62 | 7,038 |
+| [`shared/`](../../crates/scm-cli/src/shared) | Shared configuration, with `jobs.rs` and `commit.rs` | 62 | 7,028 |
 | [`sase/`](../../crates/scm-cli/src/sase) | What only Prisma Access has | 40 | 7,182 |
-| [`firewalls/`](../../crates/scm-cli/src/firewalls) | What only firewalls have | 33 | 3,723 |
-| [`browser/`](../../crates/scm-cli/src/browser) | Prisma Access Browser. `raw.rs` makes every request there, without the types of the SDK | 25 | 4,459 |
+| [`firewalls/`](../../crates/scm-cli/src/firewalls) | What only firewalls have | 33 | 4,692 |
+| [`browser/`](../../crates/scm-cli/src/browser) | Prisma Access Browser. `raw.rs` makes every request there, without the types of the SDK | 26 | 4,560 |
 | [`dlp/`](../../crates/scm-cli/src/dlp) | Enterprise DLP | 15 | 2,974 |
-| [`workflows/`](../../crates/scm-cli/src/workflows) | Tasks of several steps, such as `deploy` | 7 | 3,034 |
+| [`workflows/`](../../crates/scm-cli/src/workflows) | Tasks of several steps, such as `deploy` | 7 | 3,066 |
 | [`iam.rs`](../../crates/scm-cli/src/iam.rs) | The domain `iam`. A good first file to read: nine resources in one place | 1 | 608 |
 | [`incidents.rs`](../../crates/scm-cli/src/incidents.rs), [`subscription.rs`](../../crates/scm-cli/src/subscription.rs) | Two small domains that only read | 2 | 467 |
 
-`firewalls.rs` (30 lines) and `sase.rs` (73 lines) are beside their folders. They put the areas together: both call the
+`firewalls.rs` (29 lines) and `sase.rs` (73 lines) are beside their folders. They put the areas together: both call the
 same functions of `shared/`, and each adds its own parts.
 
 ### The machine that makes the everyday commands
 
-[`resource/`](../../crates/scm-cli/src/resource) has 15,527 lines in 20 files. A resource is a kind of thing, such as
+[`resource/`](../../crates/scm-cli/src/resource) has 15,735 lines in 20 files. A resource is a kind of thing, such as
 addresses. A description says what it is called, which fields it has and which SDK calls there are.
 
 | File | Lines | What it does |
 |---|---|---|
-| [`run.rs`](../../crates/scm-cli/src/resource/run.rs) | 4,640 | Runs `list`, `get`, `create` and the others. The largest file of the product |
-| [`mod.rs`](../../crates/scm-cli/src/resource/mod.rs) | 2,661 | `Resource` and `Area`, with every option of a description and its documentation |
-| [`check.rs`](../../crates/scm-cli/src/resource/check.rs) | 2,121 | Finds mistakes in a description. Runs in debug builds, so in every test |
-| [`describe.rs`](../../crates/scm-cli/src/resource/describe.rs) | 957 | `Field`, `Identity` and the other words of a description |
+| [`run.rs`](../../crates/scm-cli/src/resource/run.rs) | 4,725 | Runs `list`, `get`, `create` and the others. The largest file of the product |
+| [`mod.rs`](../../crates/scm-cli/src/resource/mod.rs) | 2,689 | `Resource` and `Area`, with every option of a description and its documentation |
+| [`check.rs`](../../crates/scm-cli/src/resource/check.rs) | 2,132 | Finds mistakes in a description. Runs in debug builds, so in every test |
+| [`describe.rs`](../../crates/scm-cli/src/resource/describe.rs) | 967 | `Field`, `Identity` and the other words of a description |
 | [`api.rs`](../../crates/scm-cli/src/resource/api.rs) | 713 | The SDK calls, without their types: from here on an item is JSON |
-| [`import.rs`](../../crates/scm-cli/src/resource/import.rs) | 661 | `import` with its report |
+| [`import.rs`](../../crates/scm-cli/src/resource/import.rs) | 716 | `import` with its report |
 | [`file.rs`](../../crates/scm-cli/src/resource/file.rs) | 636 | Reads and writes YAML and JSON, and makes the new file for a secret |
-| [`command.rs`](../../crates/scm-cli/src/resource/command.rs) | 516 | Makes the clap commands and flags |
+| [`command.rs`](../../crates/scm-cli/src/resource/command.rs) | 525 | Makes the clap commands and flags |
 | [`receipt.rs`](../../crates/scm-cli/src/resource/receipt.rs) | 399 | Compares an item with what was asked for, after a write |
 | [`page.rs`](../../crates/scm-cli/src/resource/page.rs) | 383 | Reads a list page by page and notices if a part is missing |
 | [`guess.rs`](../../crates/scm-cli/src/resource/guess.rs) | 341 | Guesses from the name of a field that it is a secret |
@@ -98,7 +98,7 @@ The size has a reason. A rule that is written here once holds for nearly every r
 |---|---|---|---|
 | [`lib.rs`](../../crates/scm-cli/src/lib.rs) | 188 | `run`: parses, runs, reports the error, returns the exit code | `main.rs`, the probe |
 | [`cli.rs`](../../crates/scm-cli/src/cli.rs) | 210 | The command tree, the placeholders, which code runs for which domain | `lib.rs`, the reference tool |
-| [`flags.rs`](../../crates/scm-cli/src/flags.rs) | 354 | The item argument and each common flag, once | Every command |
+| [`flags.rs`](../../crates/scm-cli/src/flags.rs) | 374 | The item argument and each common flag, once | Every command |
 | [`tenant/`](../../crates/scm-cli/src/tenant) | 3,196 | Registered tenants. `store.rs` alone touches the files, `file.rs` knows their format | Every command that calls an API |
 | [`connection.rs`](../../crates/scm-cli/src/connection.rs) | 290 | Makes every SDK client | `resource/`, commands written by hand |
 | [`transport.rs`](../../crates/scm-cli/src/transport.rs) | 273 | Hides the credentials of a request, writes the trace | `connection.rs` |
@@ -107,7 +107,7 @@ The size has a reason. A rule that is written here once holds for nearly every r
 | [`secret.rs`](../../crates/scm-cli/src/secret.rs) | 158 | `Secret`: reads one, makes it known to the redaction, has no way to print it | Whoever takes a secret |
 | [`output.rs`](../../crates/scm-cli/src/output.rs) | 328 | `pretty`, `table`, `json` and messages | Every command |
 | [`terminal.rs`](../../crates/scm-cli/src/terminal.rs) | 149 | Makes control characters from a service harmless | `output.rs`, `error.rs` |
-| [`error.rs`](../../crates/scm-cli/src/error.rs) | 602 | `Error` with its exit code, and what an SDK error means in words | Everybody |
+| [`error.rs`](../../crates/scm-cli/src/error.rs) | 614 | `Error` with its exit code, and what an SDK error means in words | Everybody |
 | [`usage.rs`](../../crates/scm-cli/src/usage.rs) | 122 | Errors of the command line that do not repeat what was typed | `lib.rs` |
 | [`prompt.rs`](../../crates/scm-cli/src/prompt.rs) | 474 | The question before a deletion, and the hidden prompt | `resource/`, `secret.rs` |
 | [`trace.rs`](../../crates/scm-cli/src/trace.rs) | 265 | The file of `--debug` | `lib.rs`, `transport.rs` |
@@ -117,7 +117,7 @@ The size has a reason. A rule that is written here once holds for nearly every r
 | [`upload.rs`](../../crates/scm-cli/src/upload.rs) | 221 | Sends an archive to a signed address, without a credential | `airs supplychain scan` |
 | [`doctor.rs`](../../crates/scm-cli/src/doctor.rs) | 214 | `scm doctor` | |
 | [`shortcut.rs`](../../crates/scm-cli/src/shortcut.rs) | 167 | The program under the name `airs` | `lib.rs` |
-| [`old_wordings.rs`](../../crates/scm-cli/src/old_wordings.rs) | 4,039 | Names the new command for each old one of prisma-airs-cli. `old_wordings/strata.rs` has 1,636 more, `old_wordings/browser.rs` 319 | `lib.rs` |
+| [`old_wordings.rs`](../../crates/scm-cli/src/old_wordings.rs) | 4,054 | Names the new command for each old one of prisma-airs-cli. `old_wordings/strata.rs` has 1,667 more, `old_wordings/browser.rs` 350 | `lib.rs` |
 
 ### An area of shared configuration, from the outside in
 
@@ -127,7 +127,7 @@ To see how little a resource needs, open these files in this order:
 2. [`shared/objects/mod.rs`](../../crates/scm-cli/src/shared/objects/mod.rs) puts 18 resources into the area `objects`.
 3. [`shared/objects/addresses.rs`](../../crates/scm-cli/src/shared/objects/addresses.rs) describes one of them in 37
    lines.
-4. [`shared/calls.rs`](../../crates/scm-cli/src/shared/calls.rs) (458 lines) has the macros `reading_calls!` and
+4. [`shared/calls.rs`](../../crates/scm-cli/src/shared/calls.rs) (448 lines) has the macros `reading_calls!` and
    `changing_calls!`, which add the SDK calls. The SDK clients of this configuration have the same methods.
 5. [`tests/shared/addresses.rs`](../../crates/scm-cli/tests/shared/addresses.rs) runs the program and checks what it
    sent.

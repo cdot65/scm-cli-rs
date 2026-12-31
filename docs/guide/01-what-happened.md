@@ -4,7 +4,7 @@ The first commit of `scm` is from 2026-12-21. A week later, on 2026-12-28, every
 preview was released, and on 2026-12-29 the source became public. This page says why, what was decided, what came when,
 and where the work stands. [Page 9](09-mistakes-and-open-points.md) says what went wrong and what is still open.
 
-It was written on 2026-12-27 and brought up to date on 2026-12-29, from the history in git, the documents of this
+It was written on 2026-12-27 and brought up to date on 2026-12-31, from the history in git, the documents of this
 repository, the issues and the program itself. The words of the first request are not in the repository. What follows is
 what the documents say was wanted.
 
@@ -74,9 +74,9 @@ is six hours later. Within a day the commits are not always in the order of thei
 | Sat 12-26 | 18 | Nearly every command of `firewalls` and `sase` is tried with a real tenant (#308). Eight fixes in one evening, `59448b27` to `923e2d78` |
 | Sun 12-27 | 18 | The CI jobs run side by side (#272), the tests start a faster program (#315), and CI moves to the owner's workstation (#317). This guide (#318). `incidents` and `subscription` (#326) |
 | Mon 12-28 | 40 | `dlp` (#335, #336) and `browser` (#339, #340). **The first preview, 0.1.0, is released** (#343). Live tests, which bring changes of HIP objects and all fields of applications (#352) |
-| Tue 12-29 | 44 | A change keeps encrypted secrets (#354). Changes of management profiles, DNS proxies and prefix lists (#353). **The repository becomes public** on GitHub, with the docs site (#355). Route maps, redistributions and logical routers can be changed (#357). **0.1.1 and 0.1.2 are released** |
+| Tue 12-29 | 49 | A change keeps encrypted secrets (#354). Changes of management profiles, DNS proxies and prefix lists (#353). **The repository becomes public** on GitHub, with the docs site (#355). Route maps, redistributions and logical routers can be changed (#357). **0.1.1 and 0.1.2 are released** |
 | Wed 12-30 | 31 | An `import` can leave out what is there, or stop at it (#363). `--workspace` for `airs redteam` (#365). `--published` for `browser` (#364). **0.1.3 is released.** The presentation is published in three parts, and its claims are checked (#375, #377) |
-| Thu 12-31 | 8 | **0.1.4 is released.** The egress allowlist of the AI Gateway takes a port (#381). **0.1.5 is released** |
+| Thu 12-31 | 11 | **0.1.4 is released.** The egress allowlist of the AI Gateway takes a port (#381). **0.1.5 is released.** Two tests that failed now and then are repaired (#382) |
 
 ### Step by step
 
@@ -120,15 +120,14 @@ More on [page 8](08-sdk-and-releases.md).
 
 ## The state today
 
-Measured on 2026-12-29 at commit `0c122731`, but for two things. The size of the build is from 2026-12-27. The numbers of
-commands, here and below, were counted again later on 2026-12-29, with those that #351 added.
+Measured on 2026-12-31 at commit `eb0f7776`, but for the size of the build, which is from 2026-12-27.
 
 | What | Number | How it was counted |
 |---|---|---|
-| Commits | 260 | `git log --oneline`. 143 are `feat`, 50 `docs`, 45 `fix`, 8 `test`, 6 `ci`, 4 `build`, 2 `chore`, 1 `perf` and 1 `refactor` |
+| Commits | 326 | `git log --oneline`. 154 are `feat`, 86 `docs`, 54 `fix`, 11 `test`, 10 `build`, 6 `ci`, 2 `chore`, 2 `refactor` and 1 `perf` |
 | Crates (Rust packages) in the workspace | 6 | `crates/` |
-| Rust files and lines | 645 and 226,882 | All `.rs` files in git, with tests, comments and empty lines |
-| Tests declared | 3,867 | Lines with `#[test]`. Not a count of tests that ran |
+| Rust files and lines | 651 and 231,210 | All `.rs` files in git, with tests, comments and empty lines |
+| Tests declared | 3,929 | Lines with `#[test]`. Not a count of tests that ran |
 | Commands that work | 1,769 | Leaves of the tree by `--help`, without short names and placeholders |
 | Different commands | 1,387 | The same, with the 382 shared ones counted once |
 | Placeholders | 0 | Every domain has commands |
@@ -145,9 +144,9 @@ answers it.
 
 | Crate | Lines | Tests declared | What it is |
 |---|---|---|---|
-| [`scm-cli`](../../crates/scm-cli) | 208,029 | 3,387 | The program and its tests. More than half are tests |
-| [`scm-cli-probe`](../../crates/scm-cli-probe) | 13,081 | 370 | A program only for tests, for behaviour that no command of `scm` has yet |
-| [`scm-cli-test-harness`](../../crates/scm-cli-test-harness) | 4,111 | 76 | Starts `scm` in a test and answers it from `127.0.0.1` |
+| [`scm-cli`](../../crates/scm-cli) | 211,915 | 3,435 | The program and its tests. More than half are tests |
+| [`scm-cli-probe`](../../crates/scm-cli-probe) | 13,386 | 381 | A program only for tests, for behaviour that no command of `scm` has yet |
+| [`scm-cli-test-harness`](../../crates/scm-cli-test-harness) | 4,248 | 79 | Starts `scm` in a test and answers it from `127.0.0.1` |
 | [`scm-cli-reference`](../../crates/scm-cli-reference) | 757 | 15 | Writes the command reference of the docs site and [page 10](10-supported-commands.md), and compares the slides with the program |
 | [`scm-cli-licences`](../../crates/scm-cli-licences) | 594 | 9 | Writes the licence texts of what a release has in it |
 | [`scm-cli-sdk-tests`](../../crates/scm-cli-sdk-tests) | 310 | 10 | Tests the SDK client apart from `scm` |

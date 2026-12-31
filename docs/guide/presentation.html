@@ -2268,12 +2268,12 @@ fi</pre></div>
       <li><p><strong><code>main.rs</code> has 8 lines and calls <code>lib.rs</code>.</strong> That parses what was typed, runs it, reports an error and returns the exit code.</p></li>
       <li><p><strong><code>cli.rs</code> puts the tree together.</strong> Help, the grammar test and the command reference all read this one tree.</p></li>
       <li><p><strong>A domain says what there is.</strong> <code>shared/</code> has what firewalls and sase both use, <code>firewalls/</code> and <code>sase/</code> only their own parts. <code>airs/</code>, <code>browser/</code>, <code>dlp/</code> and <code>iam.rs</code> are beside them. A description does not print, ask or look anything up.</p></li>
-      <li><p><strong><code>resource/</code> does the work of about 200 resources.</strong> It has 15,527 lines, because a rule that is written there once holds for nearly all of them.</p></li>
+      <li><p><strong><code>resource/</code> does the work of about 200 resources.</strong> It has 15,735 lines, because a rule that is written there once holds for nearly all of them.</p></li>
       <li><p><strong><code>connection.rs</code> makes one client for each host.</strong> <code>transport.rs</code> is around each: it hides the credentials and writes the trace. The paths and types of the APIs are in <code>scm-sdk</code>.</p></li>
       <li><p><strong>Everything that is shown takes one way out.</strong> So a secret that is known once is hidden in data, messages, errors and traces.</p></li>
     </ol>
     <div class="dots"></div>
-    <p class="more">All files with their lines, counted on 2026-12-29: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md">page 5, The code</a></p>
+    <p class="more">All files with their lines, counted on 2026-12-31: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md">page 5, The code</a></p>
   </div>
 </section>
 
@@ -2353,7 +2353,7 @@ changing_calls!(reading_calls!(resource, ContainerKind::ALL))</pre></div>
       <g><rect x="2" y="2" width="380" height="86" rx="7"/><text class="t" x="26" y="38">reference</text><text x="26" y="70">writes the command reference</text></g>
       <g><rect x="2" y="104" width="380" height="86" rx="7"/><text class="t" x="26" y="140">probe</text><text x="26" y="172">test programs that are never shipped</text></g>
       <g><rect x="2" y="206" width="380" height="86" rx="7"/><text class="t" x="26" y="242">sdk-tests</text><text x="26" y="274">tests the real SDK client</text></g>
-      <g><rect x="540" y="2" width="380" height="290" rx="7"/><text class="t" x="564" y="46">scm-cli</text><text x="564" y="84">the program scm and its tests</text><text x="564" y="142">About 210,000 lines, more than half</text><text x="564" y="170">of them tests</text></g>
+      <g><rect x="540" y="2" width="380" height="290" rx="7"/><text class="t" x="564" y="46">scm-cli</text><text x="564" y="84">the program scm and its tests</text><text x="564" y="142">About 212,000 lines, more than half</text><text x="564" y="170">of them tests</text></g>
       <g><rect x="2" y="348" width="918" height="86" rx="7"/><text class="t" x="26" y="384">test-harness</text><text x="26" y="416">the tests start every program through it, and it plays the service</text></g>
       <g><rect x="1020" y="102" width="418" height="90" rx="7"/><text class="t" x="1044" y="139">scm-sdk 0.14.0</text><text x="1044" y="171">a library with a repository of its own</text></g>
       <g><rect class="pod" x="1020" y="348" width="418" height="86" rx="7"/><text class="t" x="1044" y="384">The services</text><text x="1044" y="416">Strata Cloud Manager and others</text></g>
@@ -2361,7 +2361,7 @@ changing_calls!(reading_calls!(resource, ContainerKind::ALL))</pre></div>
     <div class="cols" style="--n:3">
       <div><h3>What each may use</h3><p>A crate is a Rust package. No shipped one needs a test crate: <code>scm-cli</code> uses the harness only in tests.</p></div>
       <div><h3>SDK features</h3><p>For the product, only <code>scm-cli</code> turns them on. <code>sdk-tests</code> has its own and is tested alone.</p></div>
-      <div><h3>The other five are small</h3><p><code>probe</code> has about 13,000 lines, all others together about 5,800. <code>licences</code> writes the licence texts of a release. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
+      <div><h3>The other five are small</h3><p><code>probe</code> has about 13,000 lines, all others together about 5,900. <code>licences</code> writes the licence texts of a release. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
     </div>
   </div>
 </section>
@@ -2700,12 +2700,12 @@ cargo test --package scm-cli --test shared --locked tags::</pre></div>
     </svg></div>
     <div class="cols wide-left" style="--left:1.7fr">
       <table class="tight">
-        <thead><tr><th>Layer</th><th>What it tests</th><th>Tests on 2026-12-29</th></tr></thead>
+        <thead><tr><th>Layer</th><th>What it tests</th><th>Tests on 2026-12-31</th></tr></thead>
         <tbody>
-          <tr><th><code>scm</code> as a program</th><td>The commands. 42 of these tests check the grammar</td><td>3,153</td></tr>
-          <tr><th>Probes</th><td>What all resources share, once, with made-up ones</td><td>370</td></tr>
-          <tr><th>Unit tests</th><td>Functions that need no program</td><td>234</td></tr>
-          <tr><th>The harness itself</th><td>The fake server and the network guard</td><td>76</td></tr>
+          <tr><th><code>scm</code> as a program</th><td>The commands. 42 of these tests check the grammar</td><td>3,198</td></tr>
+          <tr><th>Probes</th><td>What all resources share, once, with made-up ones</td><td>381</td></tr>
+          <tr><th>Unit tests</th><td>Functions that need no program</td><td>237</td></tr>
+          <tr><th>The harness itself</th><td>The fake server and the network guard</td><td>79</td></tr>
           <tr><th>Reference, SDK client</th><td>The written pages, and the real SDK</td><td>15 and 10</td></tr>
         </tbody>
       </table>
@@ -2713,6 +2713,7 @@ cargo test --package scm-cli --test shared --locked tags::</pre></div>
         <h3>What follows for you</h3>
         <ul class="list">
           <li>Write <code>127.0.0.1</code>. Looking up <code>localhost</code> counts as leaving.</li>
+          <li>For a server that is not there, use <code>ClosedPort</code>. <a href="#flaky">Why</a></li>
           <li>Under a debugger, tests fail on Linux.</li>
           <li>A green test does not prove that the real service agrees.</li>
         </ul>
@@ -2754,13 +2755,13 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
       <path d="M1080 105H1130V348M770 240H1130M770 294H1130M770 348H1130"/>
       <path d="M1130 186H1178" marker-end="url(#tip)"/>
       <g><rect x="2" y="122" width="228" height="88" rx="7"/><text class="t" x="24" y="174">Pull request</text></g>
-      <g><rect x="300" y="2" width="470" height="44" rx="7"/><text x="320" y="31" font-weight="700">tests</text><text x="410" y="31">all tests, about 13 minutes</text></g>
+      <g><rect x="300" y="2" width="470" height="44" rx="7"/><text x="320" y="31" font-weight="700">tests</text><text x="410" y="31">all tests, about 14 minutes</text></g>
       <g><rect x="300" y="56" width="470" height="44" rx="7"/><text x="320" y="85" font-weight="700">lint</text><text x="410" y="85">layout, Clippy, SDK features</text></g>
       <g><rect x="300" y="110" width="470" height="44" rx="7"/><text x="320" y="139" font-weight="700">msrv</text><text x="410" y="139">compiles with Rust 1.89</text></g>
       <g><rect x="300" y="164" width="470" height="44" rx="7"/><text x="320" y="193" font-weight="700">deny</text><text x="410" y="193">licences, known vulnerabilities</text></g>
       <g><rect x="300" y="218" width="470" height="44" rx="7"/><text x="320" y="247" font-weight="700">musl</text><text x="410" y="247">the static Linux program</text></g>
       <g><rect x="300" y="272" width="470" height="44" rx="7"/><text x="320" y="301" font-weight="700">docs</text><text x="410" y="301">the docs site and the skill</text></g>
-      <g><rect x="300" y="326" width="470" height="44" rx="7"/><text x="320" y="355" font-weight="700">macos</text><text x="410" y="355">tests and program, about 17 minutes</text></g>
+      <g><rect x="300" y="326" width="470" height="44" rx="7"/><text x="320" y="355" font-weight="700">macos</text><text x="410" y="355">tests and program, about 19 minutes</text></g>
       <g><rect x="850" y="61" width="230" height="88" rx="7"/><text class="t" x="874" y="98">linux</text><text x="874" y="130">reads four results</text></g>
       <g><rect x="1180" y="142" width="258" height="88" rx="7"/><text class="t" x="1204" y="179">Merge</text><text x="1204" y="211">needs all four</text></g>
     </svg></div>
@@ -2769,7 +2770,7 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
       <div><h3>A job does not start?</h3><p>The Linux jobs run on <code>enterprise</code>, the maintainer’s workstation, three at a time. While it is off or asleep, they wait.</p></div>
       <div><h3>Merges take turns</h3><p>A branch has to be up to date with <code>main</code>. So after each merge, CI runs again for the others.</p></div>
     </div>
-    <p class="more">Where no time is given, a job takes less than 4 minutes. <code>macos</code> runs on the Mac <code>jadzia</code>. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md#read-a-failure">Page 7: read a failure</a></p>
+    <p class="more">Where no time is given, a job usually takes less than 4 minutes. <code>macos</code> runs on the Mac <code>jadzia</code>. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md#read-a-failure">Page 7: read a failure</a></p>
   </div>
 </section>
 
@@ -2962,6 +2963,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <tr><th><a href="#case-6"><code>the_committed_reference_is_up_to_date</code></a></th><td>Run <code>cargo run --package scm-cli-reference</code> and commit the pages</td></tr>
         <tr><th><a href="#commands"><code>the_slides_name_every_supported_command</code></a></th><td>Correct the command reference in <code>docs/guide/presentation.html</code></td></tr>
         <tr><th><a href="#test-layers"><code>received but not expected</code></a></th><td>Compare the request in the test with the one that came. One of the two is wrong</td></tr>
+        <tr><th><a href="#flaky">A test fails only sometimes</a></th><td>Repeat it in the way in which it failed, and look for what it shares with others</td></tr>
         <tr><th><a href="#test-layers"><code>the child tried to leave this machine</code></a></th><td>Use an address of the test server, and <code>127.0.0.1</code>, not <code>localhost</code></td></tr>
         <tr><th><a href="#w-resource"><code>put it into ORDER</code></a></th><td>Give the new resource its place in <code>workflows/deploy/order.rs</code></td></tr>
         <tr><th><a href="#checks"><code>THIRD-PARTY-LICENSES.txt is out of date</code></a></th><td>Run <code>cargo run --package scm-cli-licences</code> and commit the file</td></tr>
@@ -2970,6 +2972,26 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       </tbody>
     </table></div>
     <p class="more">Every message: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md#read-a-failure">page 7, Read a failure</a></p>
+  </div>
+</section>
+
+<section class="slide fails" id="flaky" data-section="code" data-part="Code: when a check fails" data-down="harness" data-on="scm-cli">
+  <header><h2>A test that fails sometimes has a reason</h2></header>
+  <div class="body">
+    <div class="scroll"><table class="tight wrap">
+      <thead><tr><th>You see</th><th>The reason, each found here</th><th>Do this</th></tr></thead>
+      <tbody>
+        <tr><th>Two tests fail together, and one got the request of the other</th><td>A test ended its server and still used the address. The system gave the port to the other test</td><td><code>ClosedPort</code> keeps the port</td></tr>
+        <tr><th>A write or a connection works that has to fail</th><td>A program that another test starts has a copy of the pipe or the port for a moment</td><td><code>close_reader</code> or <code>ClosedPort</code>: both wait for the last copy</td></tr>
+        <tr><th><code>nothing happened within 30s</code> after a signal, only in a script</th><td>Behind a <code>&amp;</code>, a script starts programs that ignore Ctrl-C (SIGINT)</td><td>The harness takes care of it. A program that you start in another way still ignores it</td></tr>
+        <tr><th>A time limit is passed on a busy computer</th><td>The test measured the clock on the wall</td><td>Measure the time of the processor</td></tr>
+      </tbody>
+    </table></div>
+    <div class="cols">
+      <div><h3>Repeat it as it failed</h3><p>The third one passed more than 100,000 times, because those runs were started in another way. Look first at <strong>the command that had failed</strong>: in a script, in the background, beside others?</p></div>
+      <div><h3>Do not just start it again</h3><p>Note the name of the test and what it said. It is repaired when it passes many times in the way in which it failed.</p></div>
+    </div>
+    <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/07-testing-and-ci.md#a-test-that-fails-only-sometimes">Page 7: a test that fails only sometimes</a>, with a command that shows which signals are ignored</p>
   </div>
 </section>
 

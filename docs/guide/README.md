@@ -26,6 +26,7 @@ Forgejo and need an account.**
 | `may already have acted` | The answer was lost. **Do not repeat it yet** | [The answer was lost](04-when-something-fails.md#the-answer-was-lost) |
 | A scan gives no output | No clear verdict. Treat it as not allowed | [A scan without a verdict](04-when-something-fails.md#a-scan-without-a-verdict) |
 | Your pull request is red | One of the CI jobs | [Read a failure](07-testing-and-ci.md#read-a-failure) |
+| A test fails only sometimes | Something that it shares with other tests, or how the tests were started | [A test that fails only sometimes](07-testing-and-ci.md#a-test-that-fails-only-sometimes) |
 | You found a mistake in `scm` | | [Report it](04-when-something-fails.md#report-a-problem) |
 
 ## Be careful
@@ -48,7 +49,7 @@ anything in the cloud. To change `scm` itself, begin with
 
 | Page | What is in it | Read it if you want to know |
 |---|---|---|
-| [1. What happened](01-what-happened.md) | The request, the decisions with their reasons, a timeline, the numbers of 2026-12-29 | how it came to this |
+| [1. What happened](01-what-happened.md) | The request, the decisions with their reasons, a timeline, the numbers of 2026-12-31 | how it came to this |
 | [2. How it works](02-how-it-works.md) | The way of one command, credentials and hosts, secrets, traces, the draft and the push | what happens when you press Enter |
 | [3. Using scm](03-using-scm.md) | Installing it, tenants, the grammar, files, rules, pushes, ten everyday tasks | how to do your work with it |
 | [4. When something fails](04-when-something-fails.md) | Exit codes, messages, what `doctor` says, pushes that fail, lost answers, traces | what to do after `error:` |

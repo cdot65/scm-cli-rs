@@ -478,6 +478,7 @@ acts on one existing item, it is an `.action` instead, such as `move` of a rule.
 | `{:?}` or `dbg!` in shipped code | It shows every field, secrets too. `tests/debug_formatting.rs` fails | Implement `Display`, or name the safe fields |
 | `unwrap()` in a helper function of a test | Clippy fails. It allows it only in `#[test]` functions and `#[cfg(test)]` modules | Return a `Result`, or use `done(...)` |
 | `localhost` in a test | Looking up a name counts as leaving the machine, and the test fails | `127.0.0.1` |
+| The address of a `Fixture` that has ended, as one where nothing answers | The server of another test can get the port. Then both tests fail, now and then | `ClosedPort`, see [page 7](07-testing-and-ci.md#a-test-that-fails-only-sometimes) |
 | A flag for a field that only the SDK or only the vendor's specification has | The service may ignore it without an error | `Field::only_in_file` with `.only_if_there()`, and a sentence in DESIGN |
 | A new shared resource is put only in `firewalls.rs` | The grammar test fails: shared configuration must be the same in both | One function, called by both domains |
 | A break of the grammar is registered to make the test pass | The commands drift apart | Rename the command. The registry is for agreed exceptions |

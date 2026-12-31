@@ -2,8 +2,8 @@
 
 Most of `scm` is tested well, against a server that the tests start themselves. Only a part was tried with a real
 tenant, and there was only one. This page says which part, what went wrong on the way, and what is open. It was written
-on 2026-12-27 from the history in git and the documents, and brought up to date on 2026-12-29. That tests failed on the
-old CI machine is in none of them. The open issues were compared with Forgejo on 2026-12-29.
+on 2026-12-27 from the history in git and the documents, and brought up to date on 2026-12-31. That tests failed on the
+old CI machine is in none of them. The open issues were compared with Forgejo on 2026-12-31.
 Days and times of commits are those of the owner (UTC-6), as on [page 1](01-what-happened.md#the-timeline).
 
 ## What to remember
@@ -39,6 +39,7 @@ All of these were in `main`, with green tests. A **push** sends the changed conf
 | `scm` refused `snmp` of a management profile, and its help allowed a prefix list without entries | Both were believed from documents. The service keeps the one and refuses the other | Both are right now, and were tried again | `6a0c5b77` |
 | A session of runtime security could not be shown (#337) | The service sends `null` for a latency, and the SDK knew only a missing one | It is read | `2f32d17a` |
 | The first real changes in the AI Gateway showed several faults (#187) | The service leaves out what nobody set, and adds fields by itself | `scm` compares before and after, and knows both | `e3faaf73` |
+| `scm` refused `10.0.0.5:8080` on the egress allowlist of the AI Gateway, so an MCP server at a private address could not be used (#381) | Nobody knew if the service takes a port, and `scm` refused it. A real change then showed that it does, and the vendor's page says that a private address needs one | A host or an IPv4 address can have a port. A private address without one gets a message | `cead75c2` |
 
 **What to learn:** the vendor's document, the SDK and the service can say three different things. Only the service
 counts. And an answer with the new values is no proof of a change: read the item again.
@@ -66,12 +67,17 @@ own tests missed, "mostly about lost data and secrets". Examples from git:
 | The test harness could wait for itself when it ended a child process | A fault in the harness | `6df08fc9` (#174) |
 | Children of the harness got open files that were not theirs | Same | `70c12219` (#163) |
 | Three tests with a time limit failed on a busy machine | They measured the clock on the wall. 2.6 seconds of work took 11.5 on two cores | They now measure the time of the processor, `8eaf4d88` |
+| Two tests failed together, now and then (#382) | One ended its server to have an address where nothing answers. The server of the other got the port, and with it the request | `ClosedPort` keeps the port, `eb0f7776` |
+| A test waited 30 seconds for a program that a signal should have ended (#382) | The tests were started in the background of a script, where a shell lets every program ignore SIGINT. The issue supposed that the signal was lost on a busy machine, and that was wrong | The harness gives a program the default for SIGINT and SIGTERM, `a7b8520c` |
 | Every program that the tests started on the Mac hung before its `main`, from the evening of 12-24 | macOS could not log what the sandbox refused, and never came back | The sandbox refuses the same, but without the log, `135f0494` |
 | The Linux job was stopped after 30 minutes, although nothing was wrong | The tests had grown with each area | A limit of 60 minutes, `7f0cba8c`. Then jobs side by side, `bb50a59e`, and a faster program in the tests, `45c1e64f` |
-| **Tests failed twice on the old CI machine `pve`. Nobody ever found out why** | **Not known.** They never failed on the workstation | CI moved to the owner's workstation, `bafe7260` (#317) |
+| **Tests failed twice on the old CI machine `pve`. Nobody ever found out why** | **Not known** | CI moved to the owner's workstation, `bafe7260` (#317) |
 
-The move to the workstation is no repair. If a test fails there once without a reason, do not just start it again: note
-the name of the test and what it said, because it may be the same fault. [Page 7](07-testing-and-ci.md) says how.
+The move to the workstation is no repair. Since then two runs of `main` failed on a commit that had passed just before:
+`tests` on 2026-12-29 and `macos` on 2026-12-30 (#387). The port that two tests got may have been the reason each time:
+the test that gave it up was already there. Nobody can say, because the names of the tests that failed were not written
+down. So if a test fails once without a reason, do not just start it again: note its name and what it said.
+[Page 7](07-testing-and-ci.md#a-test-that-fails-only-sometimes) has the reasons that were found, and how to look for them.
 
 ### In the way of working
 
@@ -172,10 +178,10 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #270 | The rest of the live checks of shared configuration and Prisma Access: traffic, mobile users, settings of the whole tenant | Needs a tenant where that harms nobody |
 | #220 | Live checks of `setup`, `jobs` and `commit`: a change of a device, `--admin all`, several firewalls | Needs a second firewall, and the owner's word for `all` |
 | #234 | The list of quarantined devices, which the service refused. The rest is answered | Needs a tenant where quarantine works |
-| #351 | BGP route maps, their redistributions and logical routers were changed only in a snippet that nothing used | A push to a firewall that may lose its network |
+| None known | BGP route maps, their redistributions and logical routers were changed only in a snippet that nothing used. #351 is closed | A push to a firewall that may lose its network |
 | #235 | Automatic tag actions. On 2026-12-28 the service refused every call with HTTP 403, also those that only read | Waits for the SDK, and for a service account that may do it |
 | None known | Whether a sign-in works after a push, if `scm` sent the encrypted secret back. #309 is closed | Try one after your first push of such an item: [below](#encrypted-secrets-309) |
-| None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
+| #387 | Why two CI runs of `main` failed on 2026-12-29 and 12-30, and tests on `pve` before that. #317 only moved CI away from it | Read the logs of the two runs in Forgejo, if they are still there |
 
 All steps of the release plan are built. The newest version, 0.1.5, is [out](08-sdk-and-releases.md#releases) for everybody,
 and it has the commands that nobody has tried too. The [README](../../README.md#never-tried-with-a-real-tenant) and the
