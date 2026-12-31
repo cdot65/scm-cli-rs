@@ -2,8 +2,8 @@
 
 `scm` is one command line for everything managed through Strata Cloud Manager. Claude, an AI assistant, has built it for
 the maintainer since 2026-12-21. These pages are for the people who work with it from now on: who use it, change it, and
-help when something fails. They describe the source on `main` as it was on 2026-12-29, which is that of
-**version 0.1.3**. The [changelog](../../CHANGELOG.md) says what each version brought.
+help when something fails. They describe the source on `main` as it was on 2026-12-31, which is that of
+**version 0.1.4**. The [changelog](../../CHANGELOG.md) says what each version brought.
 
 **New in the team? Begin with the [presentation](presentation.html).** It is made of these pages and has three parts:
 setting up the CLI, the command reference, and the architecture of the source code. Each ends with something to try. Get
@@ -68,7 +68,7 @@ grammar for all products.
 several of them. Most commands come from short descriptions, so they behave alike. The library `scm-sdk` sends every
 request. The tests start the real program against a made-up server.
 
-**State on 2026-12-30:** version 0.1.3 is released as [archives](08-sdk-and-releases.md#releases) on GitHub, for
+**State on 2026-12-31:** version 0.1.4 is released as [archives](08-sdk-and-releases.md#releases) on GitHub, for
 everybody. The source and the [docs site](https://cdot65.github.io/scm-cli-rs/) are public there too. Nothing is on npm or
 Homebrew.
 [What is open](09-mistakes-and-open-points.md#what-is-open) needs a decision or a tenant that nobody has.

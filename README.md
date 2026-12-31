@@ -2,7 +2,7 @@
 
 `scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser and Enterprise DLP. It is built on [scm-sdk-rs](https://github.com/cdot65/scm-sdk-rs).
 
-> **This is an early preview,** version 0.1.3. It was tried with only one real tenant, and [parts of it with none](#never-tried-with-a-real-tenant). Begin with a test tenant and `--dry-run`: **`scm` cannot undo a push or `scm browser publish`.**
+> **This is an early preview,** version 0.1.4. It was tried with only one real tenant, and [parts of it with none](#never-tried-with-a-real-tenant). Begin with a test tenant and `--dry-run`: **`scm` cannot undo a push or `scm browser publish`.**
 >
 > **This is no product of Palo Alto Networks,** and Palo Alto Networks gives no support for it.
 
@@ -37,7 +37,7 @@ command -v scm
 scm --version
 ```
 
-This program answers with the bare number `0.1.3`. A number such as `9.10.0`, or another answer, is another program. Keep only one of them, or put this one in a folder of its own and start it with its whole path. Their commands are different: [Moving to scm](https://cdot65.github.io/scm-cli-rs/migration) has the new form of the old ones.
+This program answers with the bare number `0.1.4`. A number such as `9.10.0`, or another answer, is another program. Keep only one of them, or put this one in a folder of its own and start it with its whole path. Their commands are different: [Moving to scm](https://cdot65.github.io/scm-cli-rs/migration) has the new form of the old ones.
 
 ## Install
 
@@ -55,7 +55,7 @@ There is none for Macs with Intel or for Windows. The Linux programs need no oth
 2. In that folder, name the archive that you have:
 
    ```sh
-   name=scm-cli-0.1.3-x86_64-unknown-linux-musl
+   name=scm-cli-0.1.4-x86_64-unknown-linux-musl
    ```
 
 3. Check it. The answer has to be the name of the archive and `OK`. If it is not, do not use the file. On Linux:

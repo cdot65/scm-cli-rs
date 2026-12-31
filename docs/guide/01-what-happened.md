@@ -75,7 +75,8 @@ is six hours later. Within a day the commits are not always in the order of thei
 | Sun 12-27 | 18 | The CI jobs run side by side (#272), the tests start a faster program (#315), and CI moves to the owner's workstation (#317). This guide (#318). `incidents` and `subscription` (#326) |
 | Mon 12-28 | 40 | `dlp` (#335, #336) and `browser` (#339, #340). **The first preview, 0.1.0, is released** (#343). Live tests, which bring changes of HIP objects and all fields of applications (#352) |
 | Tue 12-29 | 44 | A change keeps encrypted secrets (#354). Changes of management profiles, DNS proxies and prefix lists (#353). **The repository becomes public** on GitHub, with the docs site (#355). Route maps, redistributions and logical routers can be changed (#357). **0.1.1 and 0.1.2 are released** |
-| Wed 12-30 | 22 | An `import` can leave out what is there, or stop at it (#363). `--workspace` for `airs redteam` (#365). `--published` for `browser` (#364). **0.1.3 is released** |
+| Wed 12-30 | 31 | An `import` can leave out what is there, or stop at it (#363). `--workspace` for `airs redteam` (#365). `--published` for `browser` (#364). **0.1.3 is released.** The presentation is published in three parts, and its claims are checked (#375, #377) |
+| Thu 12-31 | 3 | **0.1.4 is released** |
 
 ### Step by step
 
@@ -134,7 +135,7 @@ commands, here and below, were counted again later on 2026-12-29, with those tha
 | Old commands that get an answer | 1,239 | [524 of AIRS and the browser](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
 | Pages of the docs site | 50 | 19 of them are the command reference, which a program writes |
 | Size of a release build | 69.9 MB | Linux with glibc on x86-64, built with `opt-level = "s"` and without symbols |
-| Version | 0.1.3 | [Released](08-sdk-and-releases.md#releases) on 2026-12-30. The first preview, 0.1.0, came out on 2026-12-28. The source has the next number |
+| Version | 0.1.4 | [Released](08-sdk-and-releases.md#releases) on 2026-12-31. The first preview, 0.1.0, came out on 2026-12-28. The source has the next number |
 
 "Works" means that the command is in the program and has tests against a server on the same machine. Whether it was
 tried with a real tenant is another question. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)

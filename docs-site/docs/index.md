@@ -19,7 +19,7 @@ description: What the scm command line is for, and how much of it works today.
 
 :::warning[Early preview]
 
-The newest version is 0.1.3, an early preview. [Install scm](install.md) says where the archives are, and what to do if [another program called `scm`](install.md#another-scm) is there already. Begin with a test tenant and `--dry-run`: `scm` cannot undo a push or `scm browser publish`.
+The newest version is 0.1.4, an early preview. [Install scm](install.md) says where the archives are, and what to do if [another program called `scm`](install.md#another-scm) is there already. Begin with a test tenant and `--dry-run`: `scm` cannot undo a push or `scm browser publish`.
 
 This site describes the newest state of the source, which can be ahead of the last release. If your `scm` does not know a command or a flag that you find here, look into the [changelog](https://github.com/cdot65/scm-cli-rs/blob/main/CHANGELOG.md): it says what each version brought. `scm <command> --help` shows what yours has.
 

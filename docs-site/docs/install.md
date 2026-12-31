@@ -29,7 +29,7 @@ scm --version
 
 `type -a` shows every `scm` in your `PATH`, and the first one runs. `command -v scm` shows only that one.
 
-This program answers `--version` with a bare number that starts with `0.`, such as `0.1.3`. Any other answer, such as `9.10.0`, is from another program.
+This program answers `--version` with a bare number that starts with `0.`, such as `0.1.4`. Any other answer, such as `9.10.0`, is from another program.
 
 If you have another one, do one of these:
 
@@ -55,7 +55,7 @@ The archive is `scm-cli-<version>-<target>.tar.gz`.
 Open the release, and download two files into the same folder: the archive and `SHA256SUMS`. Then, in that folder, name the archive that you have:
 
 ```sh
-name=scm-cli-0.1.3-x86_64-unknown-linux-musl
+name=scm-cli-0.1.4-x86_64-unknown-linux-musl
 ```
 
 Linux:

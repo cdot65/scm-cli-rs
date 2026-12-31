@@ -164,7 +164,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 
 | Issue | What is open | What you can do |
 |---|---|---|
-| #347 | The first public release. The repository and the docs site are public. Archives of 0.1.3 are on GitHub, and prisma-airs-cli 9.11.0 warns about its command `scm`. npm and Homebrew are not decided | Is for the maintainer |
+| #347 | The first public release. The repository and the docs site are public. Archives of 0.1.4 are on GitHub, and prisma-airs-cli 9.11.0 warns about its command `scm`. npm and Homebrew are not decided | Is for the maintainer |
 | #271 | Requests to models, red team scans and AgentGuard were never run on a real tenant. Red team scans use quota | Needs the owner, and for AgentGuard a role that nobody knows |
 | #273 | ZTNA Connector: no tenant to try it on | Needs a tenant with the license |
 | #338 | `dlp`: a real incident, a report and an EDM dataset | Needs traffic or a scan that breaks a DLP rule |
@@ -177,7 +177,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | None known | Whether a sign-in works after a push, if `scm` sent the encrypted secret back. #309 is closed | Try one after your first push of such an item: [below](#encrypted-secrets-309) |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
-All steps of the release plan are built. The newest version, 0.1.3, is [out](08-sdk-and-releases.md#releases) for everybody,
+All steps of the release plan are built. The newest version, 0.1.4, is [out](08-sdk-and-releases.md#releases) for everybody,
 and it has the commands that nobody has tried too. The [README](../../README.md#never-tried-with-a-real-tenant) and the
 [changelog](../../CHANGELOG.md) list them for the users in short. If one of them is tried, correct both.
 
