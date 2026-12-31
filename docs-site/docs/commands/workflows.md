@@ -110,7 +110,7 @@ It allows the host of `--base-url`, makes the integration, chooses its models, l
 
 By default, every other model of the catalog of the AI provider is switched off, and so are those that the AI provider adds later. Custom models stay as they are. An existing integration may be in use elsewhere: this asks first if a model or global access is switched off. Its other workspaces stay. A model that the integration does not have is never added, because the word could be wrong; the error has the command for that.
 
-The egress allowlist gets the name of the host, without the port and the path. An entry with a wildcard does not count, because the vendor does not say what one means. For an IP address, see to the allowlist yourself and give `--skip-egress-allowlist`.
+The egress allowlist gets the name of the host, without the port and the path. An entry with a wildcard does not count: this looks only for the name itself. Put an IPv4 address there yourself with `airs gateway egress-allowlist create`, a private one with its port, and give `--skip-egress-allowlist`.
 
 The report has a row for each step. If not all are done, the error says what is there, with the commands that finish it. What was made stays: nothing is deleted.
 

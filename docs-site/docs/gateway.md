@@ -91,8 +91,8 @@ scm workflows gateway-provider-onboard --ai-provider openai --integration-name "
 Without `--dry-run` it makes the changes. It looks up everything that it can before the first one, and asks for the key only then, if neither `--key-file` nor `--key-stdin` gives it.
 
 - **`--base-url`** is for models that are not at the AI provider itself. It becomes `custom_host` of the integration, and its host goes on the [egress allowlist](#egress-allowlist), in lower case and without the port. Without `--base-url` there is no host to allow.
-    - An entry with a wildcard does not count, because nobody says what one means. The report of a dry run names it.
-    - For an IP address, see to the allowlist yourself and add `--skip-egress-allowlist`.
+    - An entry with a wildcard does not count, because the workflow looks only for the name itself. The report of a dry run names it.
+    - Put an IPv4 address on the [egress allowlist](#egress-allowlist) yourself, a private one with its port, and add `--skip-egress-allowlist`.
     - An address with a password, a query or a key in it is refused. Put its host on the [egress allowlist](#egress-allowlist) first, make the integration [from a file](#integrations), and go on with `--existing-integration`, which does not look at the allowlist.
 - **`--model`** enables a model. All others of the catalog are switched off, and so are those that the AI provider adds later. `--keep-catalog-models` leaves them as they are. Custom models that you do not name stay as they are. If you name one that is disabled, and the service does not show its `configurations`, the workflow stops before it changes anything: enable that model yourself with [`set-models --file`](#choose-its-models). A model that the integration does not have is never added by itself: the error has the command for that.
 - **`--bind-workspace`** takes a name, a slug or a UUID. Repeat it for more workspaces. If one fails, the others still get their access.
@@ -153,7 +153,7 @@ These belong to the whole tenant:
 
 | Before you delete | Look at |
 |---|---|
-| An egress allowlist entry | Integrations that need the domain |
+| An egress allowlist entry | Integrations, MCP integrations, configs, guardrails and secret references with an address at that host |
 | An integration | Providers and configs that use it |
 | A custom model | Configs that use it |
 | A secret reference | `secret_mappings` of integrations, MCP integrations and providers. Lists leave that out, so use `get` |
@@ -187,19 +187,36 @@ For any other refusal, the error has only the code, if the gateway sent one like
 
 ## Egress allowlist
 
-The egress allowlist has the domains that the gateway may call, such as the host of a model that you run yourself.
+The egress allowlist has the domains that the gateway may call, such as the host of a model or an MCP server that you run yourself. The service looks at it when you save an address, so put the host on the list first. The vendor describes [the rules](https://portkey.ai/docs/aigw/product/administration/egress-allowlist).
 
 ```sh
 scm airs gateway egress-allowlist list
 scm airs gateway egress-allowlist create --name models.example --description "Our own models" --dry-run
+scm airs gateway egress-allowlist create --name 10.0.0.5:8080 --description "MCP server of the lab"
 scm airs gateway egress-allowlist update models.example --description "Models of the lab"
 scm airs gateway egress-allowlist delete models.example --dry-run
 scm airs gateway egress-allowlist export --to-file egress.yaml
 ```
 
-- **The name of an entry is its domain,** which is called `domain` in a file and in JSON. Give the domain alone. `scm` refuses a scheme, a port and a path. If an entry has such a domain already, change it with `update` or `import`, because `replace` refuses it.
+- **The name of an entry is its domain,** which is called `domain` in a file and in JSON. Give the name of a host or an IPv4 address, with a port if it needs one. `scm` refuses a scheme, a path and a user name, and an IPv6 address, because nobody knows its form. If an entry has such a domain already, change it with `update` or `import`, because `replace` refuses it.
+- **A private IP address needs its port,** such as `10.0.0.5:8080`, and the entry is for that port only. If the address of the server has no port, it is 443 for `https` and 80 for `http`. By the vendor's documentation, the service refuses an entry without the port, and an old one matches nothing.
+- **The name of a host covers every port.** So does a public IP address.
+- **A wildcard** such as `*.models.example` covers `models.example` and all names below it. It takes no port, and `models.example` alone does not cover `api.models.example`.
 - **To remove a description,** give an empty one: `--description ""`.
-- The vendor's documents do not say what a wildcard means, or whether capitals matter. `scm` sends both as you typed them.
+- **The list says only what can be saved,** not what the gateway can reach. By the vendor's documentation, a gateway that you run yourself also needs [a private host in its setting `TRUSTED_CUSTOM_HOSTS`](https://portkey.ai/docs/aigw/self-hosting/private-network-access), and the one that the vendor runs reaches no private address at all.
+- **After a deletion,** what is saved stays as it is, but an address with this host cannot be saved again, unless another entry covers it.
+
+### When a server gets another address
+
+The entry comes first. Otherwise the service refuses the new address of the integration with [HTTP 400 and the code `AB01`](#when-an-integration-is-refused), and so does the web interface:
+
+```sh
+scm airs gateway egress-allowlist update 10.0.0.5:8080 --name 10.0.0.6:8080 --dry-run
+scm airs gateway egress-allowlist update 10.0.0.5:8080 --name 10.0.0.6:8080
+scm airs gateway mcp-integrations update lab-tools --url http://10.0.0.6:8080/mcp
+```
+
+If something else still needs the old address, make a new entry with `create`, and delete the old one later.
 
 ## Integrations
 

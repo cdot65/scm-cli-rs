@@ -96,8 +96,9 @@ pub(super) fn command() -> Command {
              model that the integration does not have is never added, because the word could be wrong; the error has \
              the command for that.\n\n\
              The egress allowlist gets the name of the host, without the port and the path. An entry with a wildcard \
-             does not count, because the vendor does not say what one means. For an IP address, see to the allowlist \
-             yourself and give `--skip-egress-allowlist`.\n\n\
+             does not count: this looks only for the name itself. Put an \
+             IPv4 address there yourself with `airs gateway egress-allowlist create`, a private one with its port, and \
+             give `--skip-egress-allowlist`.\n\n\
              The report has a row for each step. If not all are done, the error says what is there, with the commands \
              that finish it. What was made stays: nothing is deleted.\n\n\
              No request goes to a model. The command for that comes at the end; it needs an API key of the workspace, \
@@ -282,10 +283,17 @@ impl Address {
         if name != host || !(is_ip || host.chars().all(is_name)) || host.ends_with('.') {
             return wrong("needs the plain name of a host, such as `models.example`");
         }
+        if host.starts_with('[') && !skips_allowlist {
+            return wrong(
+                "has an IPv6 address, and nobody knows in which form the egress allowlist takes one; use the name of \
+                 the host, or see to the allowlist yourself and add `--skip-egress-allowlist`",
+            );
+        }
         if is_ip && !skips_allowlist {
             return wrong(
-                "has an IP address, and the vendor does not say whether the egress allowlist takes one; see to the \
-                 allowlist yourself, and add `--skip-egress-allowlist`",
+                "has an IP address, which this does not put on the egress allowlist; do that yourself with `airs \
+                 gateway egress-allowlist create --name <address>`, for a private address with its port, such as \
+                 `10.0.0.5:8080`, and add `--skip-egress-allowlist`",
             );
         }
         Ok(Self {
@@ -662,7 +670,7 @@ fn report(plan: &Plan, found: &Found, outcome: Outcome) -> Report {
                     step.outcome = Outcome::AlreadyThere;
                 } else if !wildcards.is_empty() {
                     step = step.with(format!(
-                        "nobody says what a wildcard means, so {} does not count",
+                        "only the name itself counts, and not the wildcard {}",
                         wildcards.join(", ")
                     ));
                 }

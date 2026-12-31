@@ -294,8 +294,11 @@ const NOT_ENABLED: &str = "; or that the workspace may not use the integration: 
                            which ones may, and `integrations set-workspaces` with `--enable <WORKSPACE>` allows it";
 
 const UNUSABLE_HOST: &str = "; its code AB01 has three known causes: the host is not on the egress allowlist, which \
-                             `egress-allowlist list` shows; no credential was given; or the host is unsafe \
-                             or cannot be resolved";
+                             `egress-allowlist list` shows, a private IP address only with its port; no \
+                             credential was given; or the host is unsafe or cannot be resolved";
+
+const REFUSED_ENTRY: &str = "; by the vendor's documentation, it refuses an entry that is there already, a private IP \
+                             address without its port, and a host that is never safe to call";
 
 const UNKNOWN_PROVIDER: &str = "; its code AB01 most likely means that a target of the config names a provider which \
                                 is not in the workspace: `providers list` shows those that are";
@@ -367,6 +370,11 @@ fn meaning(error: &scm_sdk::Error, operation: &str) -> Option<String> {
     }
     if error.status() != Some(400) {
         return None;
+    }
+    if let "airs.gateway.egress_allowlist.create" | "airs.gateway.egress_allowlist.update" =
+        operation
+    {
+        return Some(REFUSED_ENTRY.into());
     }
     let meaning = match (error.service_code()?, operation) {
         ("AB01", "airs.gateway.integrations.create" | "airs.gateway.mcp_integrations.create") => {

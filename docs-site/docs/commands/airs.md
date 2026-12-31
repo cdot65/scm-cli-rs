@@ -3634,7 +3634,7 @@ Options:
       --tenant <NAME>       Use this registered tenant for this command
   -h, --help                Print help
 
-The name of an entry is its domain, such as `models.example`, without a scheme, a port or a path. The vendor does not say what a wildcard means there.
+The name of an entry is its domain: the name of a host or an IPv4 address, with a port if it needs one, such as `models.example` or `10.0.0.5:8080`, and without a scheme or a path. By the vendor's documentation, a private IP address needs its port, which is 443 for `https` and 80 for `http` if the URL has none. The name of a host covers every port, and `*.models.example` covers `models.example` and all names below it, and takes no port. The list says only what can be saved: a gateway that you run yourself needs a private host in `TRUSTED_CUSTOM_HOSTS` too.
 ```
 
 ## `scm airs gateway egress-allowlist update`
@@ -3657,7 +3657,7 @@ Options:
       --tenant <NAME>       Use this registered tenant for this command
   -h, --help                Print help
 
-The name of an entry is its domain, such as `models.example`, without a scheme, a port or a path. The vendor does not say what a wildcard means there.
+The name of an entry is its domain: the name of a host or an IPv4 address, with a port if it needs one, such as `models.example` or `10.0.0.5:8080`, and without a scheme or a path. By the vendor's documentation, a private IP address needs its port, which is 443 for `https` and 80 for `http` if the URL has none. The name of a host covers every port, and `*.models.example` covers `models.example` and all names below it, and takes no port. The list says only what can be saved: a gateway that you run yourself needs a private host in `TRUSTED_CUSTOM_HOSTS` too.
 ```
 
 ## `scm airs gateway egress-allowlist replace`
@@ -3699,7 +3699,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-An integration may still use the domain. The vendor does not say whether the service then refuses the deletion, or what happens to the integration.
+An integration may still use the domain, and so may what else has an address in it, such as a config or a guardrail. By the vendor's documentation, what is saved stays as it is, but an address with this host cannot be saved again, unless another entry covers it.
 ```
 
 ## `scm airs gateway egress-allowlist export`

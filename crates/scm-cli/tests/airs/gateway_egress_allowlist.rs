@@ -230,15 +230,157 @@ fn a_change_that_loses_the_description_is_an_error() {
     world.done();
 }
 
-/// Nobody says what else than the name of a host the service takes, or that it refuses the rest.
+/// The vendor's documents have the name of a host or an IP address, and a port if it needs one.
+#[test]
+fn a_host_is_sent_with_the_port_that_was_typed() {
+    for name in [
+        "models.example",
+        "models.example:443",
+        "10.0.0.5:8080",
+        "10.0.0.5:1",
+        "10.0.0.5:65535",
+        "203.0.113.7",
+    ] {
+        let body = json!({"domain": name, "description": "Own models"});
+        let world = world(2);
+        world.expect(
+            Expect::post(PATH).json(body.clone()),
+            200,
+            json!({"id": uuid(1)}),
+        );
+        let made = entry(1, name, "Own models".into());
+        world.expect(Expect::get(path(1)), 200, made.clone());
+        let create = ["create", "--name", name, "--description", "Own models"];
+        let created = run(&world, &create);
+        assert_eq!(data(&created), made);
+        let done = format!("created the egress allowlist entry {name}\n");
+        assert_eq!(created.stderr_text(), done);
+
+        found(&world);
+        // `models.example` has it already.
+        if name != "models.example" {
+            world.expect(Expect::put(path(1)).json(body), 200, json!({}));
+            let after = changed(name, "Own models".into());
+            world.expect(Expect::get(path(1)), 200, after);
+        }
+        let update = run(&world, &["update", "models.example", "--name", name]);
+        assert_eq!(data(&update)["domain"], name);
+        assert_eq!(data(&update)["description"], "Own models");
+        world.done();
+
+        let world = self::world(0);
+        let dry = run(&world, &["create", "--name", name, "--dry-run"]);
+        assert_eq!(data(&dry), json!({"domain": name}));
+        world.done();
+    }
+}
+
+/// The way of a server that got another address: the entry is found by its old one, and by its ID.
+#[test]
+fn an_address_with_a_port_can_be_changed_to_another_one() {
+    let old = entry(1, "10.0.0.5:8080", "Router".into());
+    let after = changed("10.0.0.6:8080", "Router".into());
+    let id = uuid(1);
+    let file = "{domain: '10.0.0.6:8080', description: Router}";
+    let cases: [&[&str]; 4] = [
+        &["update", "10.0.0.5:8080", "--name", "10.0.0.6:8080"],
+        &["update", &id, "--name", "10.0.0.6:8080"],
+        &["replace", "10.0.0.5:8080", "--file", "-"],
+        &["replace", &id, "--file", "-"],
+    ];
+    for words in cases {
+        let world = world(1);
+        page(&world, 0, std::slice::from_ref(&old), 1.into());
+        world.expect(Expect::get(path(1)), 200, old.clone());
+        let body = json!({"domain": "10.0.0.6:8080", "description": "Router"});
+        world.expect(Expect::put(path(1)).json(body), 200, json!({}));
+        world.expect(Expect::get(path(1)), 200, after.clone());
+        assert_eq!(data(&run_with(&world, words, file)), after);
+        world.done();
+    }
+}
+
+#[test]
+fn a_file_can_have_an_address_with_a_port() {
+    let world = world(2);
+    page(&world, 0, &[models()], 1.into());
+    let body = json!({"domain": "10.0.0.5:8080", "description": "Router"});
+    world.expect(
+        Expect::post(PATH).json(body.clone()),
+        200,
+        json!({"id": uuid(2)}),
+    );
+    let made = entry(2, "10.0.0.5:8080", "Router".into());
+    world.expect(Expect::get(path(2)), 200, made.clone());
+    let file = body.to_string();
+    let report = data(&run_with(&world, &["import", "--file", "-"], &file));
+    assert_eq!(report[0]["result"], "created");
+    page(&world, 0, &[made], 1.into());
+    let report = data(&run_with(&world, &["import", "--file", "-"], &file));
+    assert_eq!(report[0]["result"], "unchanged");
+    world.done();
+}
+
+/// The vendor's documents say that the service refuses one, and that an old one matches nothing.
+#[test]
+fn a_private_address_without_a_port_gets_a_message() {
+    for (name, is_told) in [
+        ("10.0.0.5", true),
+        ("172.31.2.45", true),
+        ("192.168.1.9", true),
+        ("10.0.0.5:8080", false),
+        ("203.0.113.7", false),
+        ("models.example", false),
+    ] {
+        let world = world(0);
+        let dry = run(&world, &["create", "--name", name, "--dry-run"]);
+        assert_eq!(data(&dry), json!({"domain": name}));
+        let told = dry.stderr_text().into_owned();
+        assert_eq!(
+            told.contains("private IP address"),
+            is_told,
+            "{name}: {told}"
+        );
+        world.done();
+    }
+    // The service gives no reason that `scm` could show.
+    let world = world(1);
+    world.expect(Expect::post(PATH).any_body(), 400, json!({}));
+    let error = failure(&run(&world, &["create", "--name", "10.0.0.5"]), 1);
+    for text in ["HTTP 400", "private IP address", "port", "there already"] {
+        assert!(error.contains(text), "{text}: {error}");
+    }
+    world.done();
+}
+
 #[test]
 fn a_name_that_is_no_domain_is_refused_before_anything_is_sent() {
     let long = "a".repeat(256);
     for name in [
         "https://models.example",
         "models.example/v1",
-        "models.example:8443",
+        "http://10.0.0.5:8080",
+        "10.0.0.5:8080/mcp",
+        "10.0.0.5:8080?query=value",
+        "10.0.0.5:8080#part",
+        "10.0.0.5:0",
+        "10.0.0.5:65536",
+        "10.0.0.5:abc",
+        "10.0.0.5:+80",
+        "10.0.0.5:080",
+        "10.0.0.5:",
+        ":8080",
+        "10.0.0.5:80:80",
+        "10.0.0.555",
+        "10.0.5:8080",
+        "10.0.0.0/8",
+        "*.models.example:443",
+        "*.10.0.0.5",
+        "fd00::7",
+        "[fd00::7]",
+        "[fd00::7]:8080",
         "user@models.example",
+        "user@10.0.0.5:8080",
         "models.example?a=b",
         "models.example, llm.example",
         "models example",
@@ -289,16 +431,16 @@ fn a_wildcard_and_capitals_are_sent_as_typed() {
 #[test]
 fn an_entry_that_scm_would_not_create_can_be_changed() {
     let world = world(1);
-    let old = entry(1, "models.example:8443", Value::Null);
+    let old = entry(1, "models.example/v1", Value::Null);
     page(&world, 0, std::slice::from_ref(&old), 1.into());
     world.expect(Expect::get(path(1)), 200, old);
-    let body = json!({"domain": "models.example:8443", "description": "Own"});
+    let body = json!({"domain": "models.example/v1", "description": "Own"});
     world.expect(Expect::put(path(1)).json(body), 200, json!({}));
-    let after = changed("models.example:8443", "Own".into());
+    let after = changed("models.example/v1", "Own".into());
     world.expect(Expect::get(path(1)), 200, after.clone());
     let run = run(
         &world,
-        &["update", "models.example:8443", "--description", "Own"],
+        &["update", "models.example/v1", "--description", "Own"],
     );
     assert_eq!(data(&run), after);
     world.done();
@@ -308,14 +450,14 @@ fn an_entry_that_scm_would_not_create_can_be_changed() {
 #[test]
 fn a_replacement_needs_a_domain_that_scm_would_create() {
     let world = world(2);
-    let old = entry(1, "models.example:8443", Value::Null);
-    let file = "{domain: 'models.example:8443', description: Own}";
+    let old = entry(1, "models.example/v1", Value::Null);
+    let file = "{domain: 'models.example/v1', description: Own}";
     let found = || {
         page(&world, 0, std::slice::from_ref(&old), 1.into());
         world.expect(Expect::get(path(1)), 200, old.clone());
     };
     found();
-    let words = ["replace", "models.example:8443", "--file", "-"];
+    let words = ["replace", "models.example/v1", "--file", "-"];
     let error = failure(&run_with(&world, &words, file), 1);
     assert!(error.contains("`domain`"), "{error}");
     // An import changes only the description.

@@ -626,7 +626,7 @@ fn an_entry_that_is_there_already_stays() {
     world.done();
 }
 
-/// Nobody says what a wildcard means, so it does not count, and the report says so.
+/// Only the name of the host itself counts, and the report says so.
 #[test]
 fn a_wildcard_does_not_count() {
     let world = World::new(1);
@@ -698,6 +698,8 @@ fn a_base_url_has_to_be_an_address_with_the_name_of_a_host() {
         ("ftp://models.ferry.example", "http"),
         ("https://", "http"),
         ("https://10.1.2.3/v1", "--skip-egress-allowlist"),
+        ("https://10.1.2.3/v1", "egress-allowlist create"),
+        ("https://[fd00::7]:8443/v1", "IPv6"),
         ("https://[fd00::7]:8443/v1", "--skip-egress-allowlist"),
         ("https://0x0a.1/v1", "name of a host"),
         ("https://fähre.example/v1", "xn--"),

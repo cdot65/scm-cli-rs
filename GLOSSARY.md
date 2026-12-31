@@ -95,7 +95,7 @@ The short word by which the AI Gateway knows a workspace, an AI provider, an int
 _Avoid_: Handle, short name (which is another spelling of a command)
 
 **Egress allowlist**:
-The domains that the AI Gateway of a tenant may call. Each entry is named after its domain.
+The domains that the AI Gateway of a tenant may call. Each entry is named after its domain, which is a host and can have a port.
 _Avoid_: Firewall rule, whitelist
 
 **AI provider**:
