@@ -377,9 +377,13 @@ fn meaning(error: &scm_sdk::Error, operation: &str) -> Option<String> {
         return Some(REFUSED_ENTRY.into());
     }
     let meaning = match (error.service_code()?, operation) {
-        ("AB01", "airs.gateway.integrations.create" | "airs.gateway.mcp_integrations.create") => {
-            UNUSABLE_HOST
-        }
+        (
+            "AB01",
+            "airs.gateway.integrations.create"
+            | "airs.gateway.integrations.update"
+            | "airs.gateway.mcp_integrations.create"
+            | "airs.gateway.mcp_integrations.update",
+        ) => UNUSABLE_HOST,
         ("AB01", "airs.gateway.configs.create" | "airs.gateway.configs.update") => UNKNOWN_PROVIDER,
         ("API_I00013", "strata.operations.commit") => INVALID_PUSH,
         _ => return None,

@@ -564,7 +564,7 @@ fn a_provider_that_is_not_clear_is_refused_before_anything_is_written() {
 
 /// The service gives one code for three causes.
 #[test]
-fn a_refused_host_names_the_three_causes_only_for_a_new_integration() {
+fn a_refused_host_names_the_three_causes_for_a_new_integration_and_a_change() {
     let causes = ["egress-allowlist", "no credential", "cannot be resolved"];
     let refused = json!({"success": false, "data": {"message": "no", "errorCode": "AB01"}});
     let world = world(3);
@@ -576,7 +576,7 @@ fn a_refused_host_names_the_three_causes_only_for_a_new_integration() {
     found(&world, &pier());
     world.expect(Expect::put(path(1)).any_body(), 400, refused);
     let error = failure(&run(&world, &["update", "Pier", "--description", "x"]), 1);
-    assert!(!causes.iter().any(|cause| error.contains(cause)), "{error}");
+    assert!(causes.iter().all(|cause| error.contains(cause)), "{error}");
 
     providers(&world);
     let other = json!({"success": false, "data": {"message": "no", "errorCode": "AB02"}});

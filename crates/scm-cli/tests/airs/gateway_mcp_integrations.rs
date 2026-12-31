@@ -585,9 +585,10 @@ fn a_new_one_that_signs_in_with_headers_needs_them() {
     world.done();
 }
 
-/// The service gives one code for three causes, also for a server that it cannot reach.
+/// The service gives one code for three causes, also for a server that it cannot reach. A real tenant gave it for
+/// another address of a server that was not on the allowlist yet.
 #[test]
-fn a_refused_host_names_the_causes_only_for_a_new_integration() {
+fn a_refused_host_names_the_causes_for_a_new_integration_and_a_change() {
     let refused = json!({"success": false, "data": {"message": "no", "errorCode": "AB01"}});
     let world = world(2);
     world.expect(Expect::post(PATH).any_body(), 400, refused.clone());
@@ -596,7 +597,8 @@ fn a_refused_host_names_the_causes_only_for_a_new_integration() {
     found(&world, &buoy());
     world.expect(Expect::put(path(1)).any_body(), 400, refused);
     let error = failure(&run(&world, &["update", "Buoy", "--description", "x"]), 1);
-    assert!(!error.contains("cannot be resolved"), "{error}");
+    assert!(error.contains("cannot be resolved"), "{error}");
+    assert!(error.contains("egress-allowlist list"), "{error}");
     world.done();
 }
 

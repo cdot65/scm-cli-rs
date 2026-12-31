@@ -181,7 +181,7 @@ An error with HTTP 403 and the code `AB03` can mean that the service account lac
 
 HTTP 403 with `AB03` for `providers create` can also mean that the workspace may not use the integration. `integrations list-workspaces` shows which workspaces may, and [`integrations set-workspaces`](#choose-who-may-use-it) changes that.
 
-HTTP 400 with the code `AB01` for a config most likely means that a target names a provider that is not in the workspace. `providers list --workspace <name>` shows those that are. For a new integration, the code [means something else](#when-an-integration-is-refused).
+HTTP 400 with the code `AB01` for a config most likely means that a target names a provider that is not in the workspace. `providers list --workspace <name>` shows those that are. By the vendor's documentation, a `custom_host` that is not on the [egress allowlist](#egress-allowlist) is refused too. For an integration, the code [means something else](#when-an-integration-is-refused).
 
 For any other refusal, the error has only the code, if the gateway sent one like these. If `scm` cannot read an answer, the error names the field that does not fit, if that is known. After such an error, look before you repeat a change. A command that only reads has changed nothing.
 
@@ -279,7 +279,7 @@ An export has no key. To import into another tenant, also put in the key and the
 
 ### When an integration is refused
 
-HTTP 400 with the code `AB01` for a new integration has three known causes: its host is not on the [egress allowlist](#egress-allowlist), no credential was given, or the host is unsafe or cannot be resolved.
+HTTP 400 with the code `AB01` for a new or changed integration has three known causes: its host is not on the [egress allowlist](#egress-allowlist), where a private IP address needs its port, no credential was given, or the host is unsafe or cannot be resolved.
 
 ### Choose who may use it
 

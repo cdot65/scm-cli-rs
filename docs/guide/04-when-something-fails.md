@@ -191,7 +191,7 @@ Sources: [Shared configuration](../../docs-site/docs/shared-configuration.md),
 | Code | Meaning that is known |
 |---|---|
 | `AB03` with 403 | The service account lacks a grant: on the workspace, or at the root of the tenant. For a new provider also: the workspace may not use the integration |
-| `AB01` with 400, new integration | The host is not on the egress allowlist, no credential was given, or the host is unsafe |
+| `AB01` with 400, new or changed integration or MCP integration | The host is not on the egress allowlist, where a private IP address needs its port, no credential was given, or the host is unsafe |
 | `AB01` with 400, config | A target names a provider that is not in the workspace |
 
 ### Other errors on the way
