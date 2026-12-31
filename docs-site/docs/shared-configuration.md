@@ -637,7 +637,9 @@ scm firewalls setup devices update fw-dallas-1 --display-name "Dallas 1" --dry-r
 
 ## Push the changes
 
-:::danger[Nothing takes a push back]
+:::danger[scm cannot take a push back]
+
+If a push went wrong, correct the configuration and push again. Strata Cloud Manager itself can go back to an earlier version, in its web interface: read what [Config Version Snapshots](https://docs.paloaltonetworks.com/strata-cloud-manager/navigation/configuration-scm/operations/config-snapshot) says about *Restore* and *Load*. *Restore* changes the running configuration at once, only on what the earlier push reached, and Strata Cloud Manager can then show it as out of sync. Nobody has tried it for this page.
 
 A push changes live firewalls and Prisma Access. On one tenant, pushes of a folder with one firewall were delivered in December 2026, in about 3 minutes, and one of `Mobile Users` to Prisma Access in about 70 seconds. Both folders in one push were delivered too, each with a job of its own below the push. So were `Remote Networks`, in 95 seconds, and the three folders of Prisma Access together. One of `Service Connections` alone was committed, but [its delivery failed](#when-the-delivery-fails). Two pushes at the same time were delivered one after the other. That of a new folder without a firewall below it was [refused with HTTP 400](#when-a-push-is-refused). **Nobody has tried** `--admin all` or another administrator, or several firewalls in one push. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
 

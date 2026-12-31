@@ -152,7 +152,7 @@ A small domain leaves parts out: `scm tenant list`, `scm iam roles list`, `scm f
 | `replace` | Puts a whole new definition in its place | What the file leaves out is gone |
 | `delete` (`rm`) | Deletes one | Asks first |
 | `export` | Writes items to a file or standard output | Only what lives in the folder, and no secrets |
-| `import` | Creates what is missing, updates what differs, or leaves it with `--if-exists skip` | Finds items by name. Never deletes |
+| `import` | Creates what is missing, updates what differs, or leaves it with `--if-exists skip` | Finds items by name. Deletes no item, but a list in the file replaces the whole list |
 
 Not every resource has all of them. Some have actions of their own in the same place, such as `move`, `scan` and `wait`.
 On your own machine the words are `add` and `remove`, not `create` and `delete`.
@@ -277,7 +277,7 @@ What you should know about changes:
 
 - **A flag for a list gives the whole list.** `update --tag web` removes all other tags. Repeat the flag for each value.
   Groups also have `--add-member` and `--remove-member`.
-- **You cannot empty a text with `update`.** A real tenant refused `--description ""`
+- **You cannot empty a text with `update`,** except the description of a firewall (`setup devices update --description=""`). A real tenant refused `--description ""`
   ([source](../../docs-site/docs/shared-configuration.md#change-them)). Use `replace` with a file that
   does not have the field.
 - **`scm` does not check whether a name in an item exists. The service does,** with HTTP 400. So create tags before
@@ -399,7 +399,7 @@ Nobody has tried rules with real traffic yet. More: [Security rules](../../docs-
 Every change goes into the *candidate configuration* first. A *commit* pushes it to the firewalls and to Prisma Access.
 The web interface calls this a push.
 
-> **Nothing takes a push back.** It takes whole folders, never one item, and can reach every firewall below them.
+> **`scm` cannot take a push back.** It takes whole folders, never one item, and can reach every firewall below them.
 
 1. Look first. This only reads, and pushes nothing:
 
@@ -413,7 +413,7 @@ The web interface calls this a push.
    changes: only those of the service account that scm signs in with, example@1234567890.iam.panserviceaccount.com
    description: ticket 4711
    configuration jobs that have not ended: none
-   the push may reach every folder and firewall below, and for a folder of Prisma Access its users; nothing can take it back
+   the push may reach every folder and firewall below, and for a folder of Prisma Access its users; scm cannot take it back
    scm cannot show the changes themselves, which are in the web interface of Strata Cloud Manager
    dry run: nothing was sent
    ```
@@ -433,8 +433,9 @@ The web interface calls this a push.
 
 Ask the others before you use `--admin all`.
 
-**A wrong change is live?** You cannot undo the push. Correct the configuration, look at it with `--dry-run`, and push
-again. If the push ended with an error, read [Pushes and their jobs](04-when-something-fails.md#pushes-and-their-jobs)
+**A wrong change is live?** `scm` cannot undo the push. Correct the configuration, look at it with `--dry-run`, and push
+again. If that takes too long, the web interface can restore an earlier version, see [Config Version Snapshots](https://docs.paloaltonetworks.com/strata-cloud-manager/navigation/configuration-scm/operations/config-snapshot).
+Nobody has tried that here. If the push ended with an error, read [Pushes and their jobs](04-when-something-fails.md#pushes-and-their-jobs)
 first.
 
 **Prisma Access may need more.** By the guide of prisma-airs-cli, the first push, and each that brings in mobile users or
@@ -488,9 +489,10 @@ security/rules.pre.yaml  allow-web  unchanged     -
 - **Nothing else may be in the folder,** not even a `README.md`.
 - **It takes** `objects`, `identity`, `network`, `security`, `deployment` and `mobile-agent`. It does not take folders,
   snippets, labels, variables, or anything of `ztna`.
-- **It deletes nothing and orders no rules.**
-- **Without `--commit` nothing is pushed.** With it, everything in [Commit and jobs](#commit-and-jobs) holds: nothing
-  takes the push back. Run the same line with `--dry-run` first. Stop if it names a folder or an item that you did not
+- **It deletes no item and orders no rules.** But a file of `mobile-agent locations` is the whole list: a location that is
+  not in it goes away.
+- **Without `--commit` nothing is pushed.** With it, everything in [Commit and jobs](#commit-and-jobs) holds: `scm`
+  cannot take the push back. Run the same line with `--dry-run` first. Stop if it names a folder or an item that you did not
   expect. It pushes also if every item was `unchanged`.
 - **A failure does not undo the items before it.** They stay in the candidate configuration, and nothing is pushed. After
   an error of the push itself, look at `scm firewalls jobs list --all` before you run it again.
@@ -518,6 +520,7 @@ Category:          benign
 Found in prompt:   {"injection":false}
 Found in response: -
 Profile:           strict
+…
 ```
 
 | What happened | Exit code | With `--fail-on-block` | Standard output |
@@ -611,7 +614,8 @@ scm firewalls objects addresses import --file config/objects/addresses.yaml --fo
 
 ### 5. Add a security rule above another one
 
-Run each of the first two commands with `--dry-run` before. The last one shows whether the order is right. Then push.
+Run each of the first two commands with `--dry-run` before. The last one shows the order that the service has. Then push,
+and look at the firewall with `operations device rules`: nobody knows for sure that both have the same order.
 
 ```sh
 scm firewalls security rules create --name allow-web --action allow --from trust --to untrust --source any \
@@ -663,7 +667,7 @@ account can do nothing before an access policy gives it a role: see
 
 ```sh
 if printf '%s' "$prompt" |
-  scm airs runtime scan --profile strict --prompt-file - --fail-on-block > verdict.json; then
+  scm airs runtime scan --profile strict --prompt-file - --fail-on-block --output json > verdict.json; then
   echo "allowed"
 elif [ -s verdict.json ]; then
   echo "blocked"

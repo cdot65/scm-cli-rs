@@ -142,7 +142,7 @@ does not mean that the service gave none. The web interface may tell you more.
 |---|---|---|---|
 | 400 | `the service returned an error` | The definition is not right for the service, or it names something that is not there | Look at the names, then see the list below |
 | 401 | `the service did not accept the credentials` | The token was refused. For ZTNA Connector and ADEM also: no license | `scm doctor` |
-| 403 | `the service accepted the credentials, but they are not allowed to do this` | The service account lacks a role | Ask for the role. Repeating does not help |
+| 403 | `the service accepted the credentials, but they are not allowed to do this` | The service account lacks a role. For Enterprise DLP and AgentGuard, the tenant may not have the product | Ask for the role, or look at the license. Repeating does not help |
 | 404 | `the service returned an error` | Not there, a wrong endpoint, or the product is not enabled for the tenant | Look with `list` |
 | 409 | `the service returned an error` | A conflict: something still uses the item, or it exists already | Find out who uses it |
 | 424 | `the service returned an error` | Seen for ZTNA Connector: most likely no license. The message says so | Look at the license |
@@ -291,7 +291,8 @@ error: the service could not be reached; the service may already have acted on i
 **If the request made a secret,** such as a new API key, the message adds that the secret is lost. The item may exist
 without anybody knowing its secret. Find it and delete it or give it a new secret.
 
-Reads never say this, because they change nothing.
+A `list` or a `get` never says this, because it changes nothing. A question to a live firewall (`operations device`) can,
+because it starts a job. It changes nothing either, so ask again, as the message says.
 
 ## A scan without a verdict
 
@@ -368,7 +369,8 @@ Migration guide: https://cdot65.github.io/scm-cli-rs/migration
 | Old | New |
 |---|---|
 | `strata …` | `scm firewalls …` or `scm sase …` |
-| `… backup`, `… restore` | `export`, `import` |
+| `… backup` | `export` |
+| `… load`, or `… restore` in `airs` | `import` |
 | `tenant switch lab` | `scm tenant use lab` |
 | `runtime bulk-scan` | `scm airs runtime scan-batches start` |
 | `workflows strata-deploy` | `scm workflows deploy`, with other flags |

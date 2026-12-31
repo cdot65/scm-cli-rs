@@ -30,7 +30,7 @@ Forgejo and need an account.**
 
 ## Be careful
 
-- **Nothing undoes a push.** It takes whole folders and can reach every firewall below them. Run `commit` with `--dry-run`
+- **`scm` cannot undo a push.** It takes whole folders and can reach every firewall below them. Run `commit` with `--dry-run`
   first, and look at the changes in the web interface: `scm` cannot show them.
 - **`iam` and `airs` have no push.** A change there does not wait for a second step.
 - **The file of a tenant has its secrets as plain text.** Never copy it into a ticket or a repository.

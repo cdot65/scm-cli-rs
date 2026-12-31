@@ -100,7 +100,7 @@ scm workflows deploy --dir config --commit --commit-folder Texas --description "
 scm workflows deploy --dir config --commit --commit-folder Texas --description "ticket 4711"
 ```
 
-- **It is the push of [`scm firewalls commit`](shared-configuration.md#push-the-changes),** with the same checks, the same text before the question, and the same `--admin`, `--no-wait` and `--wait-timeout`. Read there what a push may reach. Nothing takes it back.
+- **It is the push of [`scm firewalls commit`](shared-configuration.md#push-the-changes),** with the same checks, the same text before the question, and the same `--admin`, `--no-wait` and `--wait-timeout`. Read there what a push may reach. `scm` cannot take it back.
 - **It comes also if every item was `unchanged`,** because an earlier run may have stopped before its push.
 - **A push of mobile users may need more:** by the guide of prisma-airs-cli, the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. That also pushes what others have not finished yet. One tenant without mobile users took the three folders without it. The dry run, the question and, with `--force` or without a push, a message say so, and `scm` adds none of it by itself.
 - **Standard output has only the report of the import.** The job of the push is in the messages.

@@ -2,7 +2,7 @@
 
 `scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser and Enterprise DLP. It is built on [scm-sdk-rs](https://github.com/cdot65/scm-sdk-rs).
 
-> **This is an early preview,** version 0.1.3. It was tried with only one real tenant, and [parts of it with none](#never-tried-with-a-real-tenant). Begin with a test tenant and `--dry-run`: **nothing can undo a push or `scm browser publish`.**
+> **This is an early preview,** version 0.1.3. It was tried with only one real tenant, and [parts of it with none](#never-tried-with-a-real-tenant). Begin with a test tenant and `--dry-run`: **`scm` cannot undo a push or `scm browser publish`.**
 >
 > **This is no product of Palo Alto Networks,** and Palo Alto Networks gives no support for it.
 
@@ -147,7 +147,7 @@ Nearly every command of `firewalls` and `sase`, and most of `dlp` and `browser`,
 
 ## Never tried with a real tenant
 
-These commands have only talked to test servers, so they can fail or do something that nobody expects. **Begin with a test tenant, and run each change with `--dry-run` first. A push and `scm browser publish` cannot be undone.**
+These commands have only talked to test servers, so they can fail or do something that nobody expects. **Begin with a test tenant, and run each change with `--dry-run` first. `scm` cannot undo a push or `scm browser publish`.**
 
 | Domain | Never tried |
 |---|---|

@@ -58,7 +58,7 @@ The example is `scm firewalls objects addresses list --folder Texas`.
    request signs in: it trades the client ID and the client secret for an access token. All clients of the run share
    that token, and it is never saved.
 6. **Checks.** The answer becomes JSON. The shared code asks for more pages until it has what was asked for, and fails
-   if the service announced more items than it sent. A part of a list is never shown as the whole. It also learns the
+   if the list ends with fewer items than the service announced. If a limit ends it, a message says that there may be more. It also learns the
    secrets that the description of the resource names.
 7. **Redaction.** [`redact.rs`](../../crates/scm-cli/src/redact.rs) puts `[redacted]` in the place of each known
    secret. Only after that are control characters made harmless, because escaping changes how a secret looks.
@@ -276,8 +276,8 @@ them. This is the trace of the example, without the field `time` of each line an
 
 ## A change is not live before a push
 
-This holds for the shared configuration and for nearly everything else under `firewalls` and `sase`. `iam` and `airs`
-have no push.
+This holds for the shared configuration and for nearly everything else under `firewalls` and `sase`. `iam`, `airs`
+and `dlp` have no push, so a change there holds at once. `browser` has a draft and a `publish` of its own.
 
 `scm firewalls objects addresses create` changes the **candidate configuration**. That is the configuration of the
 tenant with every change that somebody made, also those that nobody has pushed yet. No firewall knows about it. Every
@@ -301,7 +301,7 @@ a change is not live before it is pushed, with `scm firewalls commit` or `scm sa
   below the folder. `--folder` and `--description` are required.
 - **By default it pushes only the changes of the service account** that `scm` signs in with. `--admin all` pushes those
   of everybody, also what a colleague has not finished.
-- **Nothing takes a push back.** So run it with `--dry-run` first. That shows the tenant, the folders with what is below
+- **`scm` cannot take a push back.** So run it with `--dry-run` first. That shows the tenant, the folders with what is below
   them, whose changes, and the jobs that have not ended. It cannot show the changes themselves: they are only in the web
   interface of Strata Cloud Manager.
 - **The answer is a configuration job.** It commits, and jobs below it deliver to the firewalls and to Prisma Access.
@@ -325,7 +325,7 @@ A command is `scm <domain> <area> <resource> <verb>`, such as `scm firewalls obj
 | `firewalls`, also `ngfw` | Firewalls | Works |
 | `sase` | Prisma Access | Works |
 | `iam` | Who may do what in a tenant | Works |
-| `incidents` | What is wrong, in any product | Works, only to look at |
+| `incidents` | What is wrong, in any product but Enterprise DLP | Works, only to look at |
 | `tenant`, `doctor`, `workflows` | `scm` itself and tasks of several steps | Work |
 | `subscription` | Licenses, and the instances that use them | Works, only to look at |
 | `dlp` | Enterprise DLP | Works |

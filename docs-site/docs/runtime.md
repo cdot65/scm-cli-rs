@@ -389,7 +389,7 @@ An argument that starts with `-` is read as a flag. If the prompt is `--help`, `
 :::
 
 ```sh
-if printf '%s' "$prompt" | scm airs runtime scan --profile <name> --prompt-file - --fail-on-block > verdict.json; then
+if printf '%s' "$prompt" | scm airs runtime scan --profile <name> --prompt-file - --fail-on-block --output json > verdict.json; then
   echo "allowed"
 elif [ -s verdict.json ]; then
   echo "blocked"

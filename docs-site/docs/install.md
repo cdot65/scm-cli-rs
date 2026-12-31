@@ -126,7 +126,7 @@ scm firewalls setup folders list
 
 :::warning[Before you change something]
 
-`scm` was tried with only one real tenant, and [parts of it with none](https://github.com/cdot65/scm-cli-rs#never-tried-with-a-real-tenant). Run each change with `--dry-run` first. Nothing can undo a [push](shared-configuration.md#push-the-changes) or `scm browser publish`.
+`scm` was tried with only one real tenant, and [parts of it with none](https://github.com/cdot65/scm-cli-rs#never-tried-with-a-real-tenant). Run each change with `--dry-run` first. `scm` cannot undo a [push](shared-configuration.md#push-the-changes) or `scm browser publish`.
 
 :::
 

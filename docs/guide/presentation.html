@@ -628,7 +628,7 @@ Status: ok</i></pre></div></li>
     <div class="scroll"><table class="tight">
       <thead><tr><th>You want</th><th>It needs</th><th>Set it once for the tenant</th></tr></thead>
       <tbody>
-        <tr><th>incidents, and in sase insights, adem and ztna</th><td>A region</td><td><code>scm tenant update lab --region americas</code></td></tr>
+        <tr><th>incidents, and in sase insights and ztna</th><td>A region</td><td><code>scm tenant update lab --region americas</code></td></tr>
         <tr><th>Runtime scans of Prisma AIRS</th><td>A scanner API key or token</td><td><code>scm tenant update lab --scanner-api-key-prompt</code></td></tr>
         <tr><th rowspan="2">Requests to a model through the AI Gateway</th><td>An inference API key</td><td><code>scm tenant update lab --inference-api-key-prompt</code></td></tr>
         <tr><td>The address of your gateway</td><td><code>scm tenant update lab --inference-endpoint URL</code></td></tr>
@@ -690,9 +690,10 @@ Client secret: [redacted]
       <thead><tr><th>Credential</th><th>Host that gets it</th><th>For</th></tr></thead>
       <tbody>
         <tr><th>Client ID and secret</th><td><code>auth.apps.paloaltonetworks.com</code></td><td>The sign-in, which gives the access token</td></tr>
-        <tr><th rowspan="3">Access token</th><td><code>api.strata.paloaltonetworks.com</code></td><td><code>firewalls</code>, and most of <code>sase</code></td></tr>
+        <tr><th rowspan="4">Access token</th><td><code>api.strata.paloaltonetworks.com</code></td><td><code>firewalls</code>, <code>incidents</code>, and most of <code>sase</code></td></tr>
         <tr><td><code>api.sase.paloaltonetworks.com</code></td><td><code>iam</code>, <code>doctor</code>, <code>airs workspaces</code>, <code>browser</code>, <code>subscription</code>, parts of <code>sase</code></td></tr>
         <tr><td><code>api.apps.paloaltonetworks.com</code></td><td>Most of <code>airs</code></td></tr>
+        <tr><td><code>api.dlp.paloaltonetworks.com</code></td><td><code>dlp</code></td></tr>
         <tr><th>Scanner API key or token</th><td><code>service.api.aisecurity.paloaltonetworks.com</code></td><td>Runtime scans</td></tr>
         <tr><th>Inference API key</th><td>The gateway of the customer. No default</td><td><code>airs gateway inference</code></td></tr>
       </tbody>
@@ -874,12 +875,12 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
       </dl></div>
       <div><h3>The others</h3><dl>
         <div><dt>iam, subscription</dt><dd>access, and licenses</dd></div>
-        <div><dt>incidents</dt><dd>what is wrong, in any product</dd></div>
+        <div><dt>incidents</dt><dd>what is wrong, in any product but DLP</dd></div>
         <div><dt>tenant, doctor</dt><dd>scm on this machine</dd></div>
         <div><dt>workflows</dt><dd>tasks of several steps</dd></div>
       </dl></div>
     </div>
-    <p class="lead"><strong>firewalls and sase share 382 commands</strong>: objects, security, identity, jobs, commit, and parts of setup and network. The folder decides what they touch, not the domain. <code>scm sase commit --folder Texas</code> also pushes to the firewalls below Texas.</p>
+    <p class="lead"><strong>firewalls and sase share 382 commands</strong>: objects, security, identity, jobs, commit, and parts of setup and network. The folder decides what they touch, not the domain. <code>scm sase commit</code> with <code>--folder Texas</code> also pushes to the firewalls below Texas.</p>
     <p class="more"><a href="#commands">All that works</a>: 1387 different commands. Why it is cut like this: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
   </div>
 </section>
@@ -912,8 +913,8 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
       <div class="scroll"><table><tbody>
         <tr><th><code>replace</code></th><td>Puts a whole new definition in its place</td></tr>
         <tr><th><code>delete</code></th><td>Deletes one, and asks first</td></tr>
-        <tr><th><code>export</code></th><td>Writes items to a file, without secrets</td></tr>
-        <tr><th><code>import</code></th><td>Creates and updates from a file. Never deletes</td></tr>
+        <tr><th><code>export</code></th><td>Prints items, or writes them to a file with <code>--to-file</code>, without secrets</td></tr>
+        <tr><th><code>import</code></th><td>Creates and updates from a file. Deletes no item, but <a href="#files">a list in the file</a> replaces the whole list</td></tr>
       </tbody></table></div>
     </div>
     <p>A small domain leaves parts out: <code>scm iam roles list</code>. Some resources have verbs of their own, such as <code>move</code> or <code>scan</code>. <code>scm firewalls objects addresses</code> and <code>scm sase objects addresses</code> are the same command. <a href="#tree">Why</a></p>
@@ -1015,7 +1016,7 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
     <div class="pick" aria-label="Areas"></div>
     <div class="entries">
       <section class="entry" id="c-interfaces" data-group="Only firewalls" data-short="Interfaces" data-lists="scm firewalls network"><h3>scm firewalls network</h3>
-        <p>What belongs to one firewall.</p>
+        <p>What only firewalls have: in a folder for all firewalls below it, in a snippet, or on one device.</p>
         <dl class="notes">
           <div><dt>Interfaces</dt><dd><code data-c>ethernet-interfaces</code>, <code data-c>aggregate-interfaces</code>, <code data-c>loopback-interfaces</code>, <code data-c>tunnel-interfaces</code>, <code data-c>vlan-interfaces</code>, <code data-c>layer2-subinterfaces</code>, <code data-c>layer3-subinterfaces</code>, <code data-c>dhcp-interfaces</code></dd></div>
           <div><dt>Rules</dt><dd><code data-c>nat-rules</code>, <code data-c>pbf-rules</code></dd></div>
@@ -1207,7 +1208,7 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
       </dl>
       <h3>Begin with your own applications</h3>
       <div class="cmd"><pre>scm browser applications list --type custom</pre></div>
-      <p>A change is only in the draft. <code>publish</code> gives all of the draft to everybody. <code>--published</code> of <code>list</code> and <code>get</code> shows what they have now.</p>
+      <p>A change of configuration is only in the draft, and <code>publish</code> gives all of the draft to everybody. For applications, their groups and tags, device groups and policies, <code>--published</code> of <code>list</code> and <code>get</code> shows what they have now. <strong>These act at once:</strong> every action on users, devices and user requests, and every change of plugins and cloud storage.</p>
       <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#all-of-scm-browser">Page 10: every verb</a></p>
     </div>
   </div>
@@ -1226,7 +1227,7 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
       </dl>
       <h3>Incidents and licenses</h3>
       <dl class="notes" data-lists="scm">
-        <div><dt><code data-c>incidents</code></dt><dd>Of all products in one <a href="#m-key">region</a></dd></div>
+        <div><dt><code data-c>incidents</code></dt><dd>Of all products but DLP, in one <a href="#m-key">region</a>. Those of DLP: <code>dlp incidents</code></dd></div>
         <div><dt>Licenses</dt><dd><code data-c>subscription licenses</code>, <code data-c>subscription instances</code></dd></div>
       </dl>
     </div>
@@ -1239,7 +1240,7 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
       <h3><code data-c>workflows</code>: tasks of several steps</h3>
       <dl class="notes">
         <div><dt><code>deploy</code></dt><dd><a href="#deploy">Import a folder of files</a></dd></div>
-        <div><dt><code>workspace-bootstrap</code>, <code>gateway-provider-onboard</code></dt><dd>Set up a workspace of AIRS, or an AI provider for it</dd></div>
+        <div><dt><code>workspace-bootstrap</code>, <code>gateway-provider-onboard</code></dt><dd>Set up a workspace of AIRS, or an AI provider for it. Tried only as dry runs</dd></div>
         <div><dt><code>migrate-to-scm-cli</code></dt><dd>Take the tenants over from prisma-airs-cli</dd></div>
       </dl>
       <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md">Page 10: every verb</a></p>
@@ -1276,7 +1277,7 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
       <li><p><strong>Jobs below it deliver</strong> to each firewall and to Prisma Access. All have to end with <code>OK</code>. If one fails, the changes are committed all the same.</p></li>
     </ol>
     <div class="dots"></div>
-    <p class="more">Nothing takes a push back. How to do it: <a href="#commit">commit</a>. <code>iam</code> and <code>airs</code> have no push, so a change there does not wait for one. For <code>sase ztna</code>, nobody knows whether it needs one.</p>
+    <p class="more"><code>scm</code> cannot take a push back. How to do it: <a href="#commit">commit</a>. <strong><code>iam</code>, <code>airs</code> and <code>dlp</code> have no push,</strong> so a change there does not wait for one. <code>browser</code> has a <code>publish</code> of its own. For <code>sase ztna</code> and quarantined devices, nobody knows whether they need a push.</p>
   </div>
 </section>
 
@@ -1366,9 +1367,9 @@ shared  00000000-0000-4000-8000-000000000008  All     -        -       -      -<
       <h3>Traps</h3>
       <ul class="list">
         <li><strong>A list is given whole.</strong> <code>update --tag web</code> removes all other tags.</li>
-        <li><strong>A text cannot be emptied</strong> with <code>update</code> in <code>firewalls</code> and <code>sase</code>. Use <code>replace</code>.</li>
+        <li><strong>A text cannot be emptied</strong> with <code>update</code> in <code>firewalls</code> and <code>sase</code>. Use <code>replace</code>. Only the description of a firewall can: <code>setup devices update --description=""</code>.</li>
         <li><strong>Create in this order:</strong> tags, addresses, groups, rules.</li>
-                <li><strong>Save the item first,</strong> with <code>export www --to-file</code>. Before a push you can <code>import</code> that file to go back. It has no secrets.</li>
+                <li><strong>Save the item first,</strong> with <code>export www --folder Texas --to-file www-before.yaml</code>. It has no secrets. Before a push, <code>replace</code> with that file goes back, and <code>import</code> creates a deleted item again.</li>
       </ul>
     </div>
     <div>
@@ -1386,7 +1387,7 @@ shared  00000000-0000-4000-8000-000000000008  All     -        -       -      -<
       <div class="cmd x-output"><pre><i># www.yaml
 name: www
 ip_netmask: "192.0.2.10"</i></pre></div>
-      <p>This file has one item and is no list. An export is a list, with a dash before each item, and <code>replace</code> refuses it.</p>
+      <p>This file has one item and is no list. An export of one item, <code>export www</code>, is like that too. An export of a whole folder is a list, with a dash before each item, and <code>replace</code> refuses it.</p>
     </div>
   </div>
 </section>
@@ -1434,7 +1435,7 @@ scm firewalls identity ldap-profiles update <b>corp</b> --bind-password-file <b>
     <div>
       <h3>What import does not do</h3>
       <ul class="list">
-        <li><strong>It never deletes.</strong> An item that you take out of the file stays in the tenant.</li>
+        <li><strong>It deletes no item.</strong> One that is not in the file stays. But a list in an item is replaced whole, also the <code>mobile-agent locations</code>.</li>
         <li><strong>It does not put rules in order.</strong> <a href="#rules"><code>move</code></a> does.</li>
         <li><strong>It takes no <code>[redacted]</code>.</strong> Put the secret in, and keep the file private, or remove the field: <a href="#kept-secrets">some stay</a>.</li>
         <li><strong>It may miss a typing error.</strong> <code>colour</code> in place of <code>color</code> was sent, and the tag was <code>updated</code>. Look with <code>get --output json</code>.</li>
@@ -1480,7 +1481,7 @@ scm firewalls identity ldap-profiles update <b>corp</b> --bind-password-file <b>
 </section>
 
 <section class="slide does" id="commit" data-section="commands" data-part="Commands: use them" data-on="shared">
-  <header><h2>Look before a push: nothing undoes it</h2></header>
+  <header><h2>Look before a push: scm cannot undo it</h2></header>
   <div class="body">
     <div class="cmd"><pre>scm firewalls commit --folder <b>Texas</b> --description "<b>ticket 4711</b>" --dry-run
 <i>a push to the tenant lab (TSG ID 1234567890)
@@ -1539,8 +1540,8 @@ security/rules.pre.yaml  allow-web  unchanged     -</i></pre></div>
   --commit-folder <b>Texas</b> --description "<b>ticket 4711</b>"</pre></div>
       </div>
       <ul class="list">
-        <li><strong>Without <code>--commit</code> nothing is pushed.</strong> With it, nothing takes the push back. Run the same line with <code>--dry-run</code> first.</li>
-        <li>It deletes nothing and does not put rules in order.</li>
+        <li><strong>Without <code>--commit</code> nothing is pushed.</strong> With it, <code>scm</code> cannot take the push back. Run the same line with <code>--dry-run</code> first.</li>
+        <li>It deletes no item and does not put rules in order. But a file of <code>mobile-agent locations</code> is the whole list: what is not in it goes away.</li>
         <li>No other file may be there, not even <code>README.md</code>.</li>
         <li>It takes no folders, snippets, labels or variables, and nothing of <code>ztna</code>.</li>
         <li>The first file with a failure ends it. Correct the cause and run it again (<code>--if-exists fail</code>: with <code>skip</code>).</li>
@@ -1562,7 +1563,8 @@ security/rules.pre.yaml  allow-web  unchanged     -</i></pre></div>
 Category:          benign
 Found in prompt:   {"injection":false}
 Found in response: -
-Profile:           strict</i></pre></div>
+Profile:           strict
+…</i></pre></div>
       <p>If the program is started under the name <code>airs</code>, for example through a link, it is already inside this domain: <code>airs runtime scan</code>. No package makes that link yet.</p>
       <p><strong>AIRS has no commit.</strong> Its items belong to a workspace or to the tenant, and to no folder.</p>
     </div>
@@ -1670,7 +1672,7 @@ done</pre></div>
   --folder <b>Texas</b> --rulebase pre</pre></div>
         <div class="cmd"><pre>scm firewalls security rules list --folder <b>Texas</b> --rulebase pre \
   --output table</pre></div>
-        <p>Before each of the first two, run it with <code>--dry-run</code>. The last command shows whether the order is right. <a href="#rules">Why the order counts</a>. Then <a href="#task-push">push it</a>.</p>
+        <p>Before each of the first two, run it with <code>--dry-run</code>. The last command shows the order that the service has. After the push, <a href="#task-live">ask the firewall</a> too. <a href="#rules">Why the order counts</a>. Then <a href="#task-push">push it</a>.</p>
       </section>
       <section class="entry" id="task-off" data-short="Turn a rule off"><h3>Turn a rule off for a while</h3>
         <div class="cmd"><pre>scm firewalls security rules update <b>allow-web</b> --disabled true \
@@ -1685,7 +1687,7 @@ done</pre></div>
   --dry-run</pre></div>
         <div class="cmd"><pre>scm firewalls commit --folder <b>Texas</b> --description "<b>ticket 4711</b>"</pre></div>
         <div class="cmd"><pre>scm firewalls jobs get <b>1235</b>   <i># the ID that the error names</i></pre></div>
-        <p>The reason is in <code>Details</code>. A push cannot be taken back, so <a href="#commit">read what the dry run says</a>. More about a failure: <a href="#push-failed">When a push fails</a></p>
+        <p>The reason is in <code>Details</code>. <code>scm</code> cannot take a push back, so <a href="#commit">read what the dry run says</a>. More about a failure: <a href="#push-failed">When a push fails</a></p>
       </section>
       <section class="entry" id="task-live" data-short="See what a firewall has"><h3>See what is really on a firewall</h3>
         <div class="cmd"><pre>scm firewalls setup devices list --all   <i># the serial number</i></pre></div>
@@ -1697,13 +1699,13 @@ done</pre></div>
       <section class="entry" id="task-account" data-group="Programs" data-short="Make a service account"><h3>Make a service account for a program</h3>
         <div class="cmd"><pre>scm iam service-accounts create --name <b>reporter</b> \
   --description "<b>Weekly report</b>" --secret-output <b>reporter.secret</b></pre></div>
-        <p><strong>The service shows the client secret only once.</strong> <code>--secret-output</code> writes it to a new file that only you can read. Is it lost? <code>scm iam service-accounts reset</code> gives a new one, and the old one stops working.</p>
+        <p><strong>The service shows the client secret only once.</strong> <code>--secret-output</code> writes it to a new file that only you can read. Is it lost? <code>scm iam service-accounts reset</code> gives a new one, and the old one stops working. <strong>Nobody has tried either with a real tenant.</strong></p>
         <p>The account can do nothing before an access policy gives it a role: <a href="https://cdot65.github.io/scm-cli-rs/iam">Identity and access</a></p>
       </section>
       <section class="entry" id="task-scan" data-short="Let a scan decide"><h3>Let a script decide with a scan</h3>
         <div class="cmd"><pre>if printf '%s' "$prompt" |
   scm airs runtime scan --profile <b>strict</b> --prompt-file - \
-    --fail-on-block &gt; verdict.json; then
+    --fail-on-block --output json &gt; verdict.json; then
   echo "allowed"
 elif [ -s verdict.json ]; then
   echo "blocked"
@@ -1856,7 +1858,7 @@ scm firewalls objects addresses list --folder <b>Texas</b> --name <b>www</b></pr
       <tbody>
         <tr><th>400</th><td>The definition is wrong, or it names something that is not there, such as a tag</td><td>Look at the names in it</td></tr>
         <tr><th>401</th><td>The token was refused. For ZTNA Connector and ADEM also: no license</td><td><a href="#doctor-says"><code>scm doctor</code></a></td></tr>
-        <tr><th>403</th><td>You are signed in, but the service account lacks a role</td><td>Ask for the role</td></tr>
+        <tr><th>403</th><td>You are signed in, but the service account lacks a role. For DLP and AgentGuard also: no license. If the error says <code>sign in</code>: <a href="#d-token-403">not for this tenant</a></td><td>Ask for the role, or look at the license</td></tr>
         <tr><th>404</th><td>Not there, a wrong endpoint, or a product that the tenant does not have</td><td>Look with <code>list</code></td></tr>
         <tr><th>409</th><td>Something still uses the item, or it exists already</td><td>Find out who uses it</td></tr>
         <tr><th>424</th><td>Seen for ZTNA Connector: most likely no license</td><td>Look at the license</td></tr>
@@ -1913,7 +1915,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
     </div>
     <div>
       <h3>Why <code>scm</code> does not repeat it</h3>
-      <p>The request went out, and no clear answer came back. Perhaps the service did it. Reads never say this, because they change nothing.</p>
+      <p>The request went out, and no clear answer came back. Perhaps the service did it. A <code>list</code> or a <code>get</code> never says this. A question to a firewall can, because it starts a job. It changes nothing, so ask again.</p>
       <h3>Find your push again</h3>
       <p>Without <code>--all</code>, a new job can be missing from the list. Look at the start time and the user. The job has the description of its push, such as “ticket 4711”, but the table does not show it: use <code>--output json</code>.</p>
       <h3>Did it make a secret?</h3>
@@ -1989,7 +1991,8 @@ scm firewalls jobs list --all --output table</pre></div></li>
         <thead><tr><th>In prisma-airs-cli</th><th>In scm</th></tr></thead>
         <tbody>
           <tr><th><code>strata …</code></th><td><code>scm firewalls …</code> or <code>scm sase …</code></td></tr>
-          <tr><th><code>… backup</code>, <code>… restore</code></th><td><code>export</code>, <code>import</code></td></tr>
+          <tr><th><code>… backup</code></th><td><code>export</code></td></tr>
+          <tr><th><code>… load</code>, or <code>… restore</code> in <code>airs</code></th><td><code>import</code></td></tr>
           <tr><th><code>tenant switch lab</code></th><td><code>scm tenant use lab</code></td></tr>
           <tr><th><code>runtime bulk-scan</code></th><td><code>scm airs runtime scan-batches start</code></td></tr>
           <tr><th><code>workflows strata-deploy</code></th><td><code>scm workflows deploy</code></td></tr>
@@ -1998,7 +2001,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
       </table></div>
       <div>
         <h3>Nothing is sent</h3>
-        <p>The exit code is 2, so an old script stops at once.</p>
+        <p>The exit code is 2, and nothing was sent. A script stops there only with <code>set -e</code> or a check of its own.</p>
         <h3>Two traps</h3>
         <ul class="list">
           <li><strong>A few old flags still work but mean something else.</strong> No error tells you. <a href="https://cdot65.github.io/scm-cli-rs/migration#same-flag-other-meaning">The list</a></li>
@@ -2016,7 +2019,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
 <div class="scroll"><table>
       <thead><tr><th>Never</th><th>Because</th><th>Do this</th></tr></thead>
       <tbody>
-        <tr><th>Push again when you do not know the end</th><td>You could get two pushes, and none can be undone</td><td><a href="#answer-lost">Look at the jobs</a></td></tr>
+        <tr><th>Push again when you do not know the end</th><td>You could get two pushes, and <code>scm</code> can undo none</td><td><a href="#answer-lost">Look at the jobs</a></td></tr>
         <tr><th>Use <code>--admin all</code> without asking</th><td>It also pushes what others have not finished</td><td>Leave it out</td></tr>
         <tr><th>Add <code>--force</code> to skip a question unread</th><td>For <code>delete</code> and <code>commit</code> it is the last check</td><td><code>--dry-run</code> first</td></tr>
         <tr><th>Put a secret into a command, ticket or Git</th><td>Other users of the machine can see a command line</td><td><a href="#secrets">Let scm ask for it</a></td></tr>
@@ -2034,7 +2037,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
   <header><h2>What scm cannot do</h2></header>
   <div class="body cols">
 <dl class="notes wide">
-      <div><dt>Undo a push</dt><dd>The service has no way for it.</dd></div>
+      <div><dt>Undo a push</dt><dd>The web interface can restore an earlier version: <a href="https://docs.paloaltonetworks.com/strata-cloud-manager/navigation/configuration-scm/operations/config-snapshot">Config Version Snapshots</a>. Nobody has tried it here.</dd></div>
       <div><dt>Show what a push will change</dt><dd>The dry run shows only the folders and whose changes go.</dd></div>
       <div><dt>Push one item or one firewall</dt><dd>A push takes whole folders. For a trial, use a test folder with one firewall.</dd></div>
       <div><dt>Put rules in the order of a file</dt><dd><code>import</code> moves none. Use <code>move</code>. NAT and PBF rules cannot be moved here.</dd></div>
@@ -2059,12 +2062,13 @@ scm firewalls jobs list --all --output table</pre></div></li>
         <tr><th>Lists of firewalls and sase</th><td>122 of 130. 65 of them had items</td><td>8 failed. The 130 do not have all lists of ztna</td></tr>
         <tr><th>Everyday changes there</th><td>Nearly all, most of them in a snippet</td><td>Not with every flag</td></tr>
         <tr><th>commit</th><td>A folder with one firewall, all folders of Prisma Access</td><td>Several firewalls, <code>--admin all</code></td></tr>
-        <tr><th>Rules on a firewall</th><td>All kinds, enabled</td><td><strong>A rule that matches traffic</strong></td></tr>
+        <tr><th>Rules on a firewall</th><td>All kinds delivered, security rules seen there</td><td><strong>A rule that matches traffic</strong></td></tr>
         <tr><th>sase ztna, adem</th><td>12 of 13 reports of <code>adem</code>, without data</td><td><strong>All of <code>ztna</code>:</strong> HTTP 424</td></tr>
-        <tr><th>incidents, subscription, dlp</th><td>All commands</td><td>No real license or DLP incident seen</td></tr>
-        <tr><th>airs runtime</th><td>Scans, scan batches, topics, API keys</td><td>Many single points</td></tr>
-        <tr><th>airs supplychain</th><td>All for models. A skill, groups, overrides</td><td>AgentGuard: HTTP 403</td></tr>
-        <tr><th>airs gateway, redteam</th><td>Reading, and some changes of the gateway</td><td>Requests to a model, any red team scan</td></tr>
+        <tr><th>incidents, subscription, dlp</th><td>All but parts of <code>dlp</code></td><td>A real license, DLP incident or EDM dataset</td></tr>
+        <tr><th>iam, workflows</th><td><code>roles list</code>, <code>deploy</code></td><td><strong>All else of <code>iam</code>,</strong> two workflows</td></tr>
+        <tr><th>browser</th><td>Most commands</td><td>Actions on devices and user requests</td></tr>
+        <tr><th>airs runtime, supplychain</th><td>Scans, topics, API keys, all for models</td><td>AgentGuard: HTTP 403. Many single points</td></tr>
+        <tr><th>airs gateway, redteam</th><td>Reading, some changes, a prompt set</td><td>Requests to a model, any red team scan</td></tr>
       </tbody>
     </table></div>
     <p class="more">A green test does not mean that the service agrees. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant">Page 9: the whole table</a></p>
@@ -2135,7 +2139,8 @@ scm firewalls jobs list --all --output table</pre></div></li>
     <div class="answer">
       <p><strong>Without <code>--fail-on-block</code>, a blocked prompt also gives 0:</strong> the scan itself worked. And a prompt as an argument can be read as a flag: with <code>--help</code>, <code>scm</code> exits with 0 and scans nothing.</p>
       <div class="cmd"><pre>if printf '%s' "$prompt" |
-  scm airs runtime scan --profile <b>strict</b> --prompt-file - --fail-on-block > verdict.json; then
+  scm airs runtime scan --profile <b>strict</b> --prompt-file - --fail-on-block \
+    --output json > verdict.json; then
   echo "allowed"
 elif [ -s verdict.json ]; then
   echo "blocked"
@@ -2228,7 +2233,7 @@ fi</pre></div>
       <li><p><strong>Every request goes through one transport.</strong> It learns each credential before it sends it, so that the output can hide it. What cannot be hidden is not sent.</p></li>
       <li><p><strong>It signs in</strong>, normally once for each run. After a 401 or 403, a read signs in again and is repeated once. The client ID and the client secret give an access token, which is never saved.</p></li>
       <li><p><strong>It asks the question</strong>: <code>GET /config/objects/v1/addresses</code>, with the folder and a limit of 100.</p></li>
-      <li><p><strong>It checks the answer.</strong> If the service announced more items than it sent, the command fails. A part of a list is never shown as the whole.</p></li>
+      <li><p><strong>It checks the answer.</strong> If a list ends with fewer items than the service announced, the command fails. If the limit of 100 ends it, a message says that there may be more, and <code>--all</code> gets them.</p></li>
       <li><p><strong>It hides secrets.</strong> <code>[redacted]</code> takes the place of each one that scm knows.</p></li>
       <li><p><strong>It writes the data to standard output</strong>, and messages and errors to standard error. The exit code is 0.</p></li>
     </ol>
@@ -2348,7 +2353,7 @@ changing_calls!(reading_calls!(resource, ContainerKind::ALL))</pre></div>
       <g><rect x="2" y="2" width="380" height="86" rx="7"/><text class="t" x="26" y="38">reference</text><text x="26" y="70">writes the command reference</text></g>
       <g><rect x="2" y="104" width="380" height="86" rx="7"/><text class="t" x="26" y="140">probe</text><text x="26" y="172">test programs that are never shipped</text></g>
       <g><rect x="2" y="206" width="380" height="86" rx="7"/><text class="t" x="26" y="242">sdk-tests</text><text x="26" y="274">tests the real SDK client</text></g>
-      <g><rect x="540" y="2" width="380" height="290" rx="7"/><text class="t" x="564" y="46">scm-cli</text><text x="564" y="84">the program scm and its tests</text><text x="564" y="142">208,029 lines, more than half</text><text x="564" y="170">of them tests</text></g>
+      <g><rect x="540" y="2" width="380" height="290" rx="7"/><text class="t" x="564" y="46">scm-cli</text><text x="564" y="84">the program scm and its tests</text><text x="564" y="142">About 210,000 lines, more than half</text><text x="564" y="170">of them tests</text></g>
       <g><rect x="2" y="348" width="918" height="86" rx="7"/><text class="t" x="26" y="384">test-harness</text><text x="26" y="416">the tests start every program through it, and it plays the service</text></g>
       <g><rect x="1020" y="102" width="418" height="90" rx="7"/><text class="t" x="1044" y="139">scm-sdk 0.14.0</text><text x="1044" y="171">a library with a repository of its own</text></g>
       <g><rect class="pod" x="1020" y="348" width="418" height="86" rx="7"/><text class="t" x="1044" y="384">The services</text><text x="1044" y="416">Strata Cloud Manager and others</text></g>
@@ -2356,7 +2361,7 @@ changing_calls!(reading_calls!(resource, ContainerKind::ALL))</pre></div>
     <div class="cols" style="--n:3">
       <div><h3>What each may use</h3><p>A crate is a Rust package. No shipped one needs a test crate: <code>scm-cli</code> uses the harness only in tests.</p></div>
       <div><h3>SDK features</h3><p>For the product, only <code>scm-cli</code> turns them on. <code>sdk-tests</code> has its own and is tested alone.</p></div>
-      <div><h3>The other five are small</h3><p><code>probe</code> has 13,081 lines, all others together 5,772. <code>licences</code> writes the licence texts of a release. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
+      <div><h3>The other five are small</h3><p><code>probe</code> has about 13,000 lines, all others together about 5,800. <code>licences</code> writes the licence texts of a release. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
     </div>
   </div>
 </section>
@@ -2487,7 +2492,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
         </tbody></table>
       </section>
       <section class="entry" id="w-ci"><h3>What CI runs</h3>
-        <p class="lead">A job with a new name blocks every merge until the rule in Forgejo is changed too.</p>
+        <p class="lead">Renaming <code>linux</code>, <code>musl</code>, <code>docs</code> or <code>macos</code> blocks every merge until the rule in Forgejo is changed too. A job that you add counts only once it is in <code>needs</code> and in the check of <code>linux</code>.</p>
         <table><tbody>
           <tr><th>Look in</th><td><code>.forgejo/workflows/ci.yml</code> and <code>scripts/ci/</code></td></tr>
           <tr><th>Read first</th><td><a href="#ci">What each job does</a></td></tr>
@@ -2695,7 +2700,7 @@ cargo test --package scm-cli --test shared --locked tags::</pre></div>
     </svg></div>
     <div class="cols wide-left" style="--left:1.7fr">
       <table class="tight">
-        <thead><tr><th>Layer</th><th>What it tests</th><th>Tests</th></tr></thead>
+        <thead><tr><th>Layer</th><th>What it tests</th><th>Tests on 2026-12-29</th></tr></thead>
         <tbody>
           <tr><th><code>scm</code> as a program</th><td>The commands. 42 of these tests check the grammar</td><td>3,153</td></tr>
           <tr><th>Probes</th><td>What all resources share, once, with made-up ones</td><td>370</td></tr>
@@ -2847,8 +2852,9 @@ cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
     <ol class="steps">
       <li><p><strong>Read its changelog.</strong> Look for “Breaking”, and for closed gaps.</p></li>
       <li><p><strong>Change the number</strong> in the <code>Cargo.toml</code> of the root. Keep the <code>=</code>.</p></li>
-      <li><p><strong>Let Cargo change the lock file,</strong> and commit both files:</p>
-        <div class="cmd"><pre>cargo check --workspace --all-targets</pre></div></li>
+      <li><p><strong>Let Cargo change the lock file,</strong> write the licence texts again, and commit all three files:</p>
+        <div class="cmd"><pre>cargo check --workspace --all-targets
+cargo run --package scm-cli-licences</pre></div></li>
       <li><p><strong>Run both parts of the tests.</strong> <a href="#checks">The two commands</a></p></li>
       <li><p><strong>Look for workarounds</strong> that nobody needs any more:</p>
         <div class="cmd"><pre>git grep -n 'scm-sdk'
@@ -2861,7 +2867,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <h3>When to stop</h3>
       <p>A test fails because a request or an answer has changed, and you do not know what the service wants. Do not change the test to make it pass.</p>
       <h3>How to go back</h3>
-      <p>Restore <code>Cargo.toml</code> and <code>Cargo.lock</code> together.</p>
+      <p>Restore <code>Cargo.toml</code>, <code>Cargo.lock</code> and <code>THIRD-PARTY-LICENSES.txt</code> together.</p>
       <p>If the SDK has renamed a field, <code>scm</code> stops at its start in the tests.</p>
       <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md#take-a-new-version">Page 8: take a new version</a></p>
     </div>
@@ -2926,7 +2932,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
   <header><h2>Four open points that you may meet</h2></header>
   <div class="body cols">
 <dl class="notes wide">
-      <div><dt><code>#309</code>: encrypted secrets</dt><dd><code>scm</code> now <a href="#kept-secrets">sends some of them back</a>, and one real tenant kept them. <strong>Nobody has checked a sign-in with a real server after a push.</strong> Try one after your first.</dd></div>
+      <div><dt>Encrypted secrets (<code>#309</code>, closed)</dt><dd><code>scm</code> now <a href="#kept-secrets">sends some of them back</a>, and one real tenant kept them. <strong>Nobody has checked a sign-in with a real server after a push.</strong> Try one after your first.</dd></div>
       <div><dt><code>#271</code>: parts of AIRS were never run</dt><dd>Requests to a model, red team scans and AgentGuard. Red team scans use quota. <strong>It needs the owner,</strong> and for AgentGuard a role that nobody knows.</dd></div>
     </dl>
     <div>
@@ -2957,8 +2963,8 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <tr><th><a href="#commands"><code>the_slides_name_every_supported_command</code></a></th><td>Correct the command reference in <code>docs/guide/presentation.html</code></td></tr>
         <tr><th><a href="#test-layers"><code>received but not expected</code></a></th><td>Compare the request in the test with the one that came. One of the two is wrong</td></tr>
         <tr><th><a href="#test-layers"><code>the child tried to leave this machine</code></a></th><td>Use an address of the test server, and <code>127.0.0.1</code>, not <code>localhost</code></td></tr>
-        <tr><th><a href="#add-resource"><code>put it into ORDER</code></a></th><td>Give the new resource its place in <code>workflows/deploy/order.rs</code></td></tr>
-        <tr><th><a href="#sdk"><code>THIRD-PARTY-LICENSES.txt is out of date</code></a></th><td>Run <code>cargo run --package scm-cli-licences</code> and commit the file</td></tr>
+        <tr><th><a href="#w-resource"><code>put it into ORDER</code></a></th><td>Give the new resource its place in <code>workflows/deploy/order.rs</code></td></tr>
+        <tr><th><a href="#checks"><code>THIRD-PARTY-LICENSES.txt is out of date</code></a></th><td>Run <code>cargo run --package scm-cli-licences</code> and commit the file</td></tr>
         <tr><th><a href="#ci">Only <code>macos</code> or only <code>msrv</code> is red</a></th><td>The systems differ, or the code needs a Rust newer than 1.89</td></tr>
         <tr><th><a href="#public">All is green, but the site shows the old text</a></th><td>Look at the run of <code>Docs</code> on GitHub</td></tr>
       </tbody>
@@ -3017,7 +3023,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <tr><th>Why one grammar for all products?</th><td>Who knows one command knows the others. The price: every old wording breaks. The error names the new one.</td></tr>
         <tr><th>Why is a tag in <code>firewalls</code> and in <code>sase</code>?</th><td>An admin stays in the domain of their own product. The folder decides what a command touches, and the domain does not.</td></tr>
         <tr><th>Why descriptions, and not eight programs for each resource?</th><td>One implementation makes the everyday commands, so a rule that is written once holds for nearly all.</td></tr>
-        <tr><th>Why does <code>commit</code> ask, and wait?</th><td>It changes live firewalls, and nothing takes it back. A script needs <code>--force</code>.</td></tr>
+        <tr><th>Why does <code>commit</code> ask, and wait?</th><td>It changes live firewalls, and <code>scm</code> cannot take it back. A script needs <code>--force</code>.</td></tr>
         <tr><th>Why only my own changes in a push?</th><td><code>--admin all</code> also pushes what a colleague has not finished.</td></tr>
         <tr><th>Why does <code>import</code> move no rule?</th><td>Nobody knows for sure that a list has the order that a firewall uses.</td></tr>
         <tr><th>Why are some commands left out?</th><td>The vendor’s documents and the SDK differ. A guess could write a wrong field without an error.</td></tr>
@@ -3028,7 +3034,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
 </section>
 
 <section class="slide works" id="history" data-section="code" data-part="Code: look things up" data-on="commands crates">
-  <header><h2>Nine days of work, ten pages to read</h2></header>
+  <header><h2>Ten days of work, ten pages to read</h2></header>
   <div class="body cols">
     <div>
       <h3>December 2026</h3>

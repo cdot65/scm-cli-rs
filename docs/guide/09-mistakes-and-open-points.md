@@ -87,7 +87,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 | What | Why | What to do instead |
 |---|---|---|
 | Install with npm or Homebrew | Both are planned | [Take an archive](03-using-scm.md#install-it), or build it |
-| Undo a push | The service has no way for it | Look first: `commit --dry-run` |
+| Undo a push | The SDK has no call for it | Look first: `commit --dry-run`. In the web interface, [Config Version Snapshots](https://docs.paloaltonetworks.com/strata-cloud-manager/navigation/configuration-scm/operations/config-snapshot) can restore an earlier version. Nobody has tried that here |
 | Show what exactly a push will change | `scm` cannot get that | The web interface. The dry run shows the folders, whose changes, and the running jobs |
 | Push one item, one snippet or one firewall | A push takes whole folders | A test folder with one firewall |
 | Delete a workspace | The service has no call for it | Use `--dry-run` before you create one |
