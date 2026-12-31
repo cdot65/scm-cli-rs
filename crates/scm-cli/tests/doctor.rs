@@ -2,14 +2,14 @@
 
 use std::fs::{self, Permissions};
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpListener;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::thread;
 use std::time::{Duration, Instant};
 
 use scm_cli_test_harness::{
-    Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, Signal, TestTenant,
+    ClosedPort, Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, Signal, TestTenant,
 };
 use serde_json::{Value, json};
 
@@ -445,14 +445,8 @@ fn a_redirect_to_another_host_is_not_followed() {
 
 #[test]
 fn a_host_that_cannot_be_reached_is_named() {
-    // Nothing listens on this port any more, but the open connection keeps it, so no listener of another
-    // test gets it. The port of `client` would not do: Linux may give that one to `scm` as its own.
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    let client = TcpStream::connect(address).unwrap();
-    let (held, _) = listener.accept().unwrap();
-    drop(listener);
-    let nobody = format!("http://{address}");
+    let closed = ClosedPort::new().unwrap();
+    let nobody = closed.url();
     let fixture = Fixture::start().unwrap();
     let (sandbox, tenant) = (Sandbox::new().unwrap(), fixture.tenant());
 
@@ -476,7 +470,6 @@ fn a_host_that_cannot_be_reached_is_named() {
     assert!(detail.contains("could not be reached"), "{detail}");
     assert!(detail.contains("; check the address"), "{detail}");
     fixture.verify().unwrap();
-    drop((client, held));
 }
 
 /// The harness sets the proxy variables, with only 127.0.0.1, localhost and ::1 in `NO_PROXY`. Its

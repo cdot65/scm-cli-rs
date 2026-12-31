@@ -3,7 +3,6 @@
 
 use std::error::Error;
 use std::fs;
-use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::{MetadataExt, symlink};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -11,7 +10,7 @@ use std::time::Duration;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use scm_cli_test_harness::{
-    Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, Signal, TestTenant,
+    ClosedPort, Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, Signal, TestTenant,
 };
 use serde_json::{Value, json};
 
@@ -264,15 +263,9 @@ fn the_state_folder_can_be_moved_to_an_absolute_path() {
 
 #[test]
 fn a_request_that_fails_is_in_the_trace() {
-    // Nothing listens on this port any more, but the open connection keeps it, so no listener of another
-    // test gets it. The port of `client` would not do: Linux may give that one to the program as its own.
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let closed = listener.local_addr().unwrap();
-    let client = TcpStream::connect(closed).unwrap();
-    let (held, _) = listener.accept().unwrap();
-    drop(listener);
+    let closed = ClosedPort::new().unwrap();
     let sandbox = Sandbox::new().unwrap();
-    let url = format!("http://{closed}");
+    let url = closed.url();
 
     let run = Runner::new(&sandbox, PROBE)
         .args(["probe", "echo", "--secret-stdin", "--debug"])
@@ -281,7 +274,6 @@ fn a_request_that_fails_is_in_the_trace() {
         .stdin(CLIENT_SECRET)
         .run()
         .unwrap();
-    drop((client, held));
     let (_, events, text) = trace(&sandbox).unwrap();
 
     assert_eq!(run.code(), Some(1));

@@ -61,6 +61,7 @@ compile_error!("the test harness needs a Unix system");
 ))]
 mod address;
 mod child;
+mod closed;
 mod error;
 mod expect;
 mod fixture;
@@ -72,6 +73,7 @@ mod sandbox;
 mod trap;
 
 pub use child::Signal;
+pub use closed::ClosedPort;
 pub use error::HarnessError;
 pub use expect::{Expect, Reply};
 pub use fixture::{Fixture, Recorded, TestTenant};

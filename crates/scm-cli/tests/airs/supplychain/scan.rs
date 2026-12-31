@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::time::Duration;
 
-use scm_cli_test_harness::{Expect, Fixture, Reply, Run, Runner, Signal};
+use scm_cli_test_harness::{ClosedPort, Expect, Fixture, Reply, Run, Runner, Signal};
 
 use super::super::{World, traced};
 use super::groups::{PATH as GROUPS, group, in_list, member};
@@ -612,11 +612,10 @@ fn a_redirect_of_the_upload_is_not_followed() {
 #[test]
 fn a_storage_that_is_not_there_starts_nothing() {
     let harbour = Harbour::new();
-    let gone = done(Fixture::start());
+    let gone = done(ClosedPort::new());
     let mut slot = harbour.slot();
     slot["upload_url"] = format!("{}{SLIP}?Seal={SEAL}", gone.url()).into();
     slot["upload_headers"] = json!({"x-berth-pass": PASS});
-    done(gone.verify());
     harbour.groups().slots(slot);
     let error = nothing_started(&harbour.run(""));
     assert!(error.contains("cannot be reached"), "{error}");

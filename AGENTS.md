@@ -226,6 +226,7 @@ Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`.
 - `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for a part of its output and signals it, `Runner::config_home` and `without_home` break its folder variables without leaving the sandbox, and `Fixture` answers expected requests and fails the test on any other.
 - `crates/scm-cli/tests/doctor.rs` shows how to register a tenant that points at a `Fixture`, run `scm` and check the requests it made.
 - Use `127.0.0.1`, not `localhost`: looking up a name counts as leaving the machine.
+- A test of a server that is not there uses `ClosedPort`. The address of a `Fixture` that has ended can belong to that of another test by then.
 - An SDK client built inside a test is not guarded. Run it in a child, as `crates/scm-cli-sdk-tests` does.
 - The child gets its three streams and no other descriptor of the test process. It starts as `/bin/bash`, which closes the others, and then turns into the program. `SIGINT` and `SIGTERM` end it even if the tests run where these are ignored, such as behind a `&` in a script.
 - A test that closes the reading end of a pipe and expects the next write to fail does it with `close_reader`: the child of another test may still have a copy for a moment. A test that starts a program without the harness, such as `mkfifo`, waits for its end at once, because that program can hold what another test waits for.
