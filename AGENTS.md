@@ -20,7 +20,7 @@ This is for running the program, for the user or to try a change. [skills/scm-cl
 
 **Which program.** prisma-airs-cli and `pan-scm-cli` install a `scm` too. Ours answers `scm --version` with a bare number that begins with `0.`. In a checkout, build and run your own with `cargo build --package scm-cli` and `target/debug/scm`.
 
-**Try a build in an empty home,** or it uses the registered tenants of the user:
+**Try a build in an empty home,** or it uses the registered tenants of the user. Keep `env -i`: `HOME` alone is not enough, because `XDG_CONFIG_HOME` wins, and many shells set it. A script or a wrapper must never pass it on. For a command that asks a service, register a made-up tenant there whose endpoints are all on `127.0.0.1`:
 
 ```sh
 H=$(mktemp -d)
@@ -39,7 +39,7 @@ scm firewalls commit --folder Texas --description "ticket 4711" --dry-run --tena
 ```
 
 - **Read, then `--dry-run`, then change, then push.** Show the user what the dry run says. A change in `firewalls` and `sase` waits for `commit`, and one in `browser` for `publish`. Most others, such as those of `iam` and `airs`, hold at once.
-- **Nothing can undo a push or `scm browser publish`.** Run either, a deletion or anything with `--force` only after the user agreed to just that.
+- **`scm` cannot undo a push or `scm browser publish`.** Run either, a deletion or anything with `--force` only after the user agreed to just that.
 - **Work with a real tenant only if the user asked for it,** and name it with `--tenant` in every command: the selected one can change in another shell.
 - **Never put a secret on the command line,** and never open a tenant file. Let the user run `scm tenant add` in their own terminal, where it asks for the secret.
 - Read `--output json` from standard output, and messages and errors from standard error. Without `--all`, a list stops at 100 items.
