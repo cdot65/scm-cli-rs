@@ -4,7 +4,7 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 <!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. The number of an issue is code, because GitHub would make a link to another one from it. -->
 
-## 0.1.5
+## 0.1.5 (2026-12-31)
 
 - **`airs gateway egress-allowlist` takes a port,** such as `10.0.0.5:8080` or `models.example:443`, with `create`, `update`, `replace` and `import` (`#381`). Earlier versions refused every port, although the service takes one and [needs it for a private IP address](https://portkey.ai/docs/aigw/product/administration/egress-allowlist). A dry run says so if you leave it out there. `scm` now refuses what ends in a number and is no IPv4 address, such as `10.0.0.555`.
 - HTTP 400 with the code `AB01` is explained for `update` of `integrations` and `mcp-integrations` too, and not only for `create`: the error names the known causes, such as a new host that is not on the egress allowlist yet. [What to do when a server gets another address](https://cdot65.github.io/scm-cli-rs/gateway#when-a-server-gets-another-address)
