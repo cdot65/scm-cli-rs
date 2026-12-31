@@ -4,6 +4,11 @@ What is new in each version of `scm`, for the people who use it. The text of a s
 
 <!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. The number of an issue is code, because GitHub would make a link to another one from it. -->
 
+## 0.1.4
+
+- `commit` says that `scm` cannot take a push back, and no longer that nothing can: by the vendor's documentation, the web interface of Strata Cloud Manager can [restore an earlier version](https://docs.paloaltonetworks.com/strata-cloud-manager/navigation/configuration-scm/operations/config-snapshot). Nobody has tried that for `scm`.
+- The docs have [a presentation](https://cdot65.github.io/scm-cli-rs/guide/) in three parts: setup, command reference and source code architecture.
+
 ## 0.1.3 (2026-12-30)
 
 - **`--if-exists skip` or `fail` for every `import` that can create items, and for `workflows deploy`** (`#363`). `skip` leaves an item that is there as it is and creates the rest, and `fail` imports nothing at all if one is there. Without the flag, all is as before: what is there and differs is changed. With a real tenant it was tried with application tags of the browser and a prompt set, and with `workflows deploy` only as a dry run.

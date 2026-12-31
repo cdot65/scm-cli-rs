@@ -85,7 +85,7 @@ fn the_question_has_the_text_of_the_dry_run_and_only_yes_pushes() {
         "that have not ended: none",
         "may reach",
         "cannot show the changes themselves",
-        "nothing can take it back",
+        "scm cannot take it back",
         "[y/N]",
         "nothing changed",
     ] {

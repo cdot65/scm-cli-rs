@@ -27,7 +27,7 @@ Options:
       --force                   Do not ask for confirmation
   -h, --help                    Print help
 
-A push changes live firewalls and Prisma Access, and nothing can take it back. It cannot be for one item, one snippet or one firewall: it takes the changes in whole folders, and may reach everything below them.
+A push changes live firewalls and Prisma Access, and `scm` cannot take it back. It cannot be for one item, one snippet or one firewall: it takes the changes in whole folders, and may reach everything below them.
 
 Run it with `--dry-run` first. That sends nothing, and shows what is known: the tenant, the folders and what is below them, whose changes, and the configuration jobs that have not ended. `scm` cannot show the changes themselves. They are in the web interface of Strata Cloud Manager. The command shows the same before it asks.
 

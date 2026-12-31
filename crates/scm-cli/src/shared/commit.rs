@@ -1,6 +1,6 @@
 //! `commit`: pushes the changes in folders to the firewalls and to Prisma Access.
 //!
-//! Nothing takes a push back, and nobody can say beforehand what it will change. So everything that can be checked is
+//! `scm` cannot take a push back, and nobody can say beforehand what it will change. So everything that can be checked is
 //! checked first, the request is sent once, and what is known of the push is said at once: the ID of its job, or how
 //! to look for one if nobody knows whether anything was pushed. Pushes to one firewall and to Prisma
 //! Access have been delivered.
@@ -32,7 +32,7 @@ const ALL: &str = "all";
 const NOTHING: &str = "nothing was pushed";
 
 const NOTE: &str = "\
-A push changes live firewalls and Prisma Access, and nothing can take it back. It cannot be for one item, one snippet \
+A push changes live firewalls and Prisma Access, and `scm` cannot take it back. It cannot be for one item, one snippet \
 or one firewall: it takes the changes in whole folders, and may reach everything below them.\n\n\
 Run it with `--dry-run` first. That sends nothing, and shows what is known: the tenant, the folders and what is \
 below them, whose changes, and the configuration jobs that have not ended. `scm` cannot show the changes themselves. \
@@ -409,7 +409,7 @@ impl<'a> Push<'a> {
             format!("changes: {whose}"),
             format!("description: {}", self.description),
             format!("configuration jobs that have not ended: {running}"),
-            "the push may reach every folder and firewall below, and for a folder of Prisma Access its users; nothing can take it back"
+            "the push may reach every folder and firewall below, and for a folder of Prisma Access its users; scm cannot take it back"
                 .into(),
             "scm cannot show the changes themselves, which are in the web interface of Strata Cloud Manager"
                 .into(),
