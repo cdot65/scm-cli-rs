@@ -427,7 +427,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
       <p>Each part is also a file of its own, which you can pass on: <a href="https://cdot65.github.io/scm-cli-rs/guide/setup.html">setup</a>, <a href="https://cdot65.github.io/scm-cli-rs/guide/commands.html">commands</a> and <a href="https://cdot65.github.io/scm-cli-rs/guide/architecture.html">architecture</a>. Getting them needs the network. Once saved, they work without it.</p>
       <p>Is a word new to you, such as tenant, snippet or push? <a href="#words">Here they are explained.</a> Each part ends with cases to try, such as <a href="#case-1">a push that nobody made</a>.</p>
       <!-- state -->
-      <p class="more">State: 2026-12-31, version 0.1.5. Made from the ten pages in <a href="https://github.com/cdot65/scm-cli-rs/tree/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
+      <p class="more">State: 2027-01-02, version 0.1.5. Made from the ten pages in <a href="https://github.com/cdot65/scm-cli-rs/tree/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
       <!-- /state -->
     </div>
     <div>
@@ -439,7 +439,7 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
         <div><i style="background:var(--fails)"></i><span>Red: when something fails</span></div>
       </div>
       <p>Replace the yellow words in a command with your own.</p>
-      <p class="on-slides">The line at the bottom has the domains of scm and the parts of its code. The bold names are the ones that the slide is about. Red: something fails there. In a frame: not available yet.</p>
+      <p class="on-slides">The line at the bottom has the domains of scm and the parts of its code. The bold names are the ones that the slide is about. Red: something fails there.</p>
       <div class="keys on-slides">
         <span><kbd><svg viewBox="0 0 24 24" role="img" aria-label="Left arrow"><path d="M15 5l-7 7 7 7"/></svg></kbd> <kbd><svg viewBox="0 0 24 24" role="img" aria-label="Right arrow"><path d="M9 5l7 7-7 7"/></svg></kbd></span><span>Go back, go on</span>
         <span><kbd>/</kbd></span><span>Search, for example for a command or a message</span>
@@ -517,7 +517,7 @@ scm --version
     </ol>
     <div>
       <h3>Another scm?</h3>
-      <p>prisma-airs-cli and the Python <code>pan-scm-cli</code> install a command <code>scm</code> too. The first one in <code>PATH</code> runs. Keep only one, or put this one in a folder of its own.</p>
+      <p>prisma-airs-cli and the Python <code>pan-scm-cli</code> install a command <code>scm</code> too. Run <code>type -a scm</code> before step 3: if another program is in <code>~/.local/bin</code> already, step 3 writes over it. Keep only one, or put this one in a folder that is not in <code>PATH</code> and start it with its whole path.</p>
       <h3>Good to know</h3>
       <ul class="list">
         <li>Macs with Apple Silicon: <code>aarch64-apple-darwin</code>. Linux on ARM: <code>aarch64-unknown-linux-musl</code>.</li>
@@ -739,7 +739,7 @@ Client secret: [redacted]
       <thead><tr><th>You see</th><th>Most likely</th></tr></thead>
       <tbody>
         <tr><th><a href="#install">The check of the archive does not say <code>OK</code></a></th><td>A broken or wrong download. <strong>Do not use the file.</strong> Get both files again</td></tr>
-        <tr><th><a href="#install">The shell finds no <code>scm</code></a></th><td>The folder of the program is not in <code>PATH</code></td></tr>
+        <tr><th><a href="#install">The shell finds no <code>scm</code></a></th><td><code>~/.local/bin</code> is not in <code>PATH</code>, as on most Macs. Add <code>export PATH="$HOME/.local/bin:$PATH"</code> to <code>~/.zshrc</code> or <code>~/.bashrc</code>, and open a new terminal</td></tr>
         <tr><th><a href="#install"><code>scm --version</code> says 9.x, or more than a number</a></th><td>Another program with the same name comes first in <code>PATH</code></td></tr>
         <tr><th><a href="#d-config"><code>configuration: failed</code></a></th><td>No tenant yet, or a file that others can open</td></tr>
         <tr><th><a href="#d-token-401"><code>token: failed</code></a></th><td>The client ID or the secret is wrong</td></tr>
@@ -801,7 +801,7 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
       </section>
       <section class="entry wrap" id="d-fine" data-group="No check failed" data-short="all are ok"><h3>All five are ok, and a command fails</h3>
         <p class="lead"><code>doctor</code> asks only the token and SASE endpoints. It does not check:</p>
-        <ul class="list"><li>the Strata, apps and scanner endpoints</li><li>the keys of the scanner</li><li>the role for what you want to do</li></ul>
+        <ul class="list"><li>the Strata, apps, DLP, scanner and inference endpoints</li><li>the keys of the scanner and of inference</li><li>the role for what you want to do</li></ul>
         <p>So read the error of the command itself: <a href="#http">what the HTTP status means</a>. An example is <a href="#case-2">case 2</a>.</p>
       </section>
     </div>
@@ -1146,7 +1146,7 @@ scm tenant update <b>lab</b> --client-secret-prompt</pre></div>
         <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/10-supported-commands.md#scm-airs-supplychain">Page 10: every verb</a></p>
       </section>
       <section class="entry" id="c-workspaces" data-short="workspaces" data-lists="scm airs"><h3>scm airs</h3>
-        <p>The workspaces of Prisma AIRS. One cannot be deleted.</p>
+        <p>The workspaces of Prisma AIRS. A workspace cannot be deleted.</p>
         <dl class="notes">
           <div><dt>Workspaces</dt><dd><code data-c>workspaces</code></dd></div>
         </dl>
@@ -1369,7 +1369,7 @@ shared  00000000-0000-4000-8000-000000000008  All     -        -       -      -<
         <li><strong>A list is given whole.</strong> <code>update --tag web</code> removes all other tags.</li>
         <li><strong>A text cannot be emptied</strong> with <code>update</code> in <code>firewalls</code> and <code>sase</code>. Use <code>replace</code>. Only the description of a firewall can: <code>setup devices update --description=""</code>.</li>
         <li><strong>Create in this order:</strong> tags, addresses, groups, rules.</li>
-                <li><strong>Save the item first,</strong> with <code>export www --folder Texas --to-file www-before.yaml</code>. It has no secrets. Before a push, <code>replace</code> with that file goes back, and <code>import</code> creates a deleted item again.</li>
+                <li><strong>Save the item first,</strong> with <code>export www --folder Texas --to-file old.yaml</code>. It has no secrets. Before a push, <code>replace</code> with that file goes back, and <code>import</code> creates a deleted item again.</li>
       </ul>
     </div>
     <div>
@@ -1672,7 +1672,7 @@ done</pre></div>
   --folder <b>Texas</b> --rulebase pre</pre></div>
         <div class="cmd"><pre>scm firewalls security rules list --folder <b>Texas</b> --rulebase pre \
   --output table</pre></div>
-        <p>Before each of the first two, run it with <code>--dry-run</code>. The last command shows the order that the service has. After the push, <a href="#task-live">ask the firewall</a> too. <a href="#rules">Why the order counts</a>. Then <a href="#task-push">push it</a>.</p>
+        <p>Before each of the first two, run it with <code>--dry-run</code>. The last command shows the order that the service has. Then <a href="#task-push">push it</a>, and after the push <a href="#task-live">ask the firewall</a> too. <a href="#rules">Why the order counts</a>.</p>
       </section>
       <section class="entry" id="task-off" data-short="Turn a rule off"><h3>Turn a rule off for a while</h3>
         <div class="cmd"><pre>scm firewalls security rules update <b>allow-web</b> --disabled true \
@@ -1863,7 +1863,7 @@ scm firewalls objects addresses list --folder <b>Texas</b> --name <b>www</b></pr
         <tr><th>409</th><td>Something still uses the item, or it exists already</td><td>Find out who uses it</td></tr>
         <tr><th>424</th><td>Seen for ZTNA Connector: most likely no license</td><td>Look at the license</td></tr>
         <tr><th>429</th><td>Too many requests</td><td>Wait, then run it again</td></tr>
-        <tr><th>500</th><td>The service failed, or does not like the request</td><td>Look what is there, then try once more</td></tr>
+        <tr><th>500</th><td>The service failed, or does not like the request</td><td>Look first, then try again</td></tr>
         <tr><th>502, 503, 504</th><td>Not available now</td><td>Try later. After a change, look first</td></tr>
       </tbody>
     </table></div>
@@ -1940,7 +1940,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
     <div class="cols" style="--n:3">
       <div>
         <h3>Read it</h3>
-        <ul class="list"><li>A request without a response: no answer came back</li><li>A wrong <code>host</code>: a wrong endpoint</li><li>The same <code>operation</code> again is a repeat or the next page</li></ul>
+        <ul class="list"><li>A <code>failure</code> in place of a response: no answer came back</li><li>A wrong <code>host</code>: a wrong endpoint</li><li>The same <code>operation</code> again is a repeat or the next page</li></ul>
       </div>
       <div>
         <h3>Not in it</h3>
@@ -2038,13 +2038,13 @@ scm firewalls jobs list --all --output table</pre></div></li>
   <div class="body cols">
 <dl class="notes wide">
       <div><dt>Undo a push</dt><dd>The web interface can restore an earlier version: <a href="https://docs.paloaltonetworks.com/strata-cloud-manager/navigation/configuration-scm/operations/config-snapshot">Config Version Snapshots</a>. Nobody has tried it here.</dd></div>
-      <div><dt>Show what a push will change</dt><dd>The dry run shows only the folders and whose changes go.</dd></div>
+      <div><dt>Show what a push will change</dt><dd>The dry run shows the folders with what is below them, whose changes go, and the configuration jobs that have not ended. It never shows the changes themselves.</dd></div>
       <div><dt>Push one item or one firewall</dt><dd>A push takes whole folders. For a trial, use a test folder with one firewall.</dd></div>
       <div><dt>Put rules in the order of a file</dt><dd><code>import</code> moves none. Use <code>move</code>. NAT and PBF rules cannot be moved here.</dd></div>
-      <div><dt>Delete a workspace</dt><dd>The service has no call for it. Use <code>--dry-run</code> before you create one.</dd></div>
     </dl>
     <dl class="notes wide">
       <div><dt>Keep every secret during a change</dt><dd>BGP of Prisma Access, for example, needs its secret again, even for a new description. <a href="#kept-secrets">Others stay</a></dd></div>
+      <div><dt>Delete a workspace</dt><dd>The service has no call for it. Use <code>--dry-run</code> before you create one.</dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
       <div><dt>Change everything that it can list</dt><dd>The subnets of ZTNA Connector, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
       <div><dt>Come from npm or Homebrew</dt><dd>Both are planned. <a href="#install">How to get it today</a>. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
@@ -2059,7 +2059,7 @@ scm firewalls jobs list --all --output table</pre></div></li>
     <div class="scroll"><table class="tight">
       <thead><tr><th>Part</th><th>Worked</th><th>Not tried, or refused</th></tr></thead>
       <tbody>
-        <tr><th>Lists of firewalls and sase</th><td>122 of 130. 65 of them had items</td><td>8 failed. The 130 do not have all lists of ztna</td></tr>
+        <tr><th>Lists of firewalls and sase</th><td>122 of 130. 65 of them had items</td><td>8 failed, 7 of them work now. Not counted: ztna</td></tr>
         <tr><th>Everyday changes there</th><td>Nearly all, most of them in a snippet</td><td>Not with every flag</td></tr>
         <tr><th>commit</th><td>A folder with one firewall, all folders of Prisma Access</td><td>Several firewalls, <code>--admin all</code></td></tr>
         <tr><th>Rules on a firewall</th><td>All kinds delivered, security rules seen there</td><td><strong>A rule that matches traffic</strong></td></tr>
@@ -2426,7 +2426,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
       <section class="entry" id="w-resource"><h3>A new resource</h3>
         <p class="lead">A new file in <code>shared/&lt;area&gt;/</code>, and a line in the <code>mod.rs</code> beside it.</p>
         <table><tbody>
-          <tr><th>Do not forget</th><td>A place in <code>workflows/deploy/order.rs</code>, if it has <code>import</code></td></tr>
+          <tr><th>Do not forget</th><td>A place in <code>workflows/deploy/order.rs</code>, if it has <code>import</code>. And its name in the <a href="#commands">command reference</a> of these slides, by hand</td></tr>
           <tr><th>Example</th><td><a href="#add-resource">Add a resource</a></td></tr>
         </tbody></table>
       </section>
@@ -2536,7 +2536,8 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
       <li><p><strong>Let somebody else review it.</strong> Code for credentials gets a second review for security. Then open the pull request with the number of the issue.</p></li>
     </ol>
     <div class="dots"></div>
-    <div class="cmd"><pre>git worktree add .claude/worktrees/<b>tag-comments</b> -b feat/<b>tag-comments</b> origin/main</pre></div>
+    <div class="cmd"><pre>git fetch origin
+git worktree add ../scm-cli-rs-<b>tag-comments</b> -b feat/<b>tag-comments</b> origin/main</pre></div>
     <div class="cmd" style="margin-top:.3rem"><pre>git push -u origin feat/<b>tag-comments</b>
 tea pulls create --repo cdot.io/scm-cli-rs --base main --title "<b>feat: ...</b>" --description-file <b>body.md</b></pre></div>
     <p class="more">A title begins with a word such as <code>feat:</code>, <code>fix:</code> or <code>docs:</code>. Nobody commits to <code>main</code> directly. <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/06-making-a-change.md#the-route">Page 6: the route</a></p>
@@ -2901,7 +2902,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
     </ol>
     <div class="dots"></div>
     <div class="cols">
-      <div><h3>State on 2026-12-31</h3><p>0.1.5 is released on Forgejo and on GitHub. GitHub has only the tag of 0.1.0. The source has the next number, 0.1.6.</p></div>
+      <div><h3>State on 2027-01-02</h3><p>0.1.5 is released on Forgejo and on GitHub. 0.1.0 has only its tag on GitHub, and no files. The source has the next number, 0.1.6.</p></div>
       <div><h3>The site shows an old text?</h3><div class="cmd"><pre>gh run list -R cdot65/scm-cli-rs</pre></div></div>
     </div>
     <p class="more"><a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/guide/08-sdk-and-releases.md#releases">Page 8: releases, the mirror and the docs site</a>. The steps for the maintainer: <a href="https://github.com/cdot65/scm-cli-rs/blob/main/docs/RELEASING.md">RELEASING.md</a></p>
@@ -2999,7 +3000,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
 <section class="slide does practice" id="case-6" data-section="code" data-part="Code: try it" data-down="reference" data-on="scm-cli">
   <header><h2>Case 6: a new flag, and CI is red</h2></header>
   <div class="body">
-<p class="ask">For maintainers: your pull request adds a flag to one command. The tests of that area pass on your computer. In CI, <code>linux</code> is red, and so is <code>tests</code>. The log names <code>the_committed_reference_is_up_to_date</code>. Just start <code>linux</code> again?</p>
+<p class="ask">For maintainers: your pull request adds a flag to one command. The tests of that area pass on your computer. In CI, <code>linux</code>, <code>tests</code> and <code>macos</code> are red. The log names <code>the_committed_reference_is_up_to_date</code>. Just start <code>linux</code> again?</p>
     <button class="reveal" type="button">Show the answer</button>
     <div class="answer">
       <p><strong>No. The command reference is out of date.</strong> Its pages are written from the help texts and are in Git. Your flag changed a help text, so they are out of date. <code>linux</code> tests nothing: it is red because <code>tests</code> is.</p>

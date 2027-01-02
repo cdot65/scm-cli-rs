@@ -2,8 +2,8 @@
 
 Most of `scm` is tested well, against a server that the tests start themselves. Only a part was tried with a real
 tenant, and there was only one. This page says which part, what went wrong on the way, and what is open. It was written
-on 2026-12-27 from the history in git and the documents, and brought up to date on 2026-12-31. That tests failed on the
-old CI machine is in none of them. The open issues were compared with Forgejo on 2026-12-31.
+on 2026-12-27 from the history in git and the documents, and brought up to date on 2027-01-02. That tests failed on the
+old CI machine is in none of them. The open issues were compared with Forgejo on 2027-01-02.
 Days and times of commits are those of the owner (UTC-6), as on [page 1](01-what-happened.md#the-timeline).
 
 ## What to remember
@@ -35,7 +35,7 @@ All of these were in `main`, with green tests. A **push** sends the changed conf
 | Entries with the names of snippets stood among the rules | They are the places of attached snippets | They are shown, and every change of one is refused | `7f4eb14c` |
 | `setup folders delete` said "deleted", and the folder was still there (#348) | The service answers HTTP 200 for a folder with another one below it, and deletes nothing | `scm` looks afterwards, and warns before | `b822dccc` |
 | Fields of applications and filters were lost without an error (#349) | The service drops a name that it does not know, and the SDK had such names | `scm` sends the names of the service, and refuses any other | `d8ebd775` |
-| The description of a region, an HTTP profile or a logical router was lost without an error (#350, #351) | The SDK has the field, the service has not | It is refused | `19d65b19` |
+| The description of a region, an HTTP profile or a logical router was lost without an error (#350, #351) | The SDK has the field, the service has not | It is refused | `19d65b19`, and `334f74f7` for the logical router |
 | `scm` refused `snmp` of a management profile, and its help allowed a prefix list without entries | Both were believed from documents. The service keeps the one and refuses the other | Both are right now, and were tried again | `6a0c5b77` |
 | A session of runtime security could not be shown (#337) | The service sends `null` for a latency, and the SDK knew only a missing one | It is read | `2f32d17a` |
 | The first real changes in the AI Gateway showed several faults (#187) | The service leaves out what nobody set, and adds fields by itself | `scm` compares before and after, and knows both | `e3faaf73` |
@@ -110,7 +110,7 @@ down. So if a test fails once without a reason, do not just start it again: note
 | Resource | What is missing | What it waits for |
 |---|---|---|
 | `objects auto-tag-actions` | All of it | The right calls in the SDK (scm-sdk-rs #34), then a live check (#235) |
-| `sase ztna subnets` | `create` and `update` | A tenant with ZTNA Connector (#273, scm-sdk-rs #41) |
+| `sase ztna subnets` | `create`, `update`, `replace`, `import` and `export` | A tenant with ZTNA Connector (#273, scm-sdk-rs #41) |
 
 The program tells you:
 
@@ -125,7 +125,7 @@ error: a command is required
 | Part | Worked | Not tried, or refused |
 |---|---|---|
 | `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag. All of HIP objects, applications and application filters again on 2026-12-28, with their new fields | `quarantined-devices`: `list` and `create` were HTTP 400. |
-| Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
+| Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The 8 that failed are in #270: `objects regions`, `objects quarantined-devices` and `network qos-profiles` in both domains, and `network route-access-lists` and `route-prefix-lists`. All but `quarantined-devices` (HTTP 400) worked later that day, but of all folders `qos-profiles` takes only `Remote Networks` and `Service Connections`. Not among the 130: the 9 lists of ZTNA, all HTTP 424, and `mobile-agent locations`, which has no `list`: its `get` was HTTP 500 |
 | `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists` | Every command, on 2026-12-29, in a snippet | A push. An interface that is there, for a DNS proxy |
 | `firewalls network`: `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | On 2026-12-29, in a snippet: every command of route maps; every command of redistributions, in four of seven ways; every command of a router with BGP and OSPF, but `export` and `import` of one with a static route | A push. Three ways of a redistribution but with raw requests. A sign-in with a neighbour (#351) |
 | `firewalls setup devices` | `list`, `get`, and `update` of the description, with one firewall | `update` of the display name |
@@ -138,7 +138,7 @@ error: a command is required
 | `sase insights` | `query`, and `alerts` but `get`. The tenant had no alerts | `alerts get` |
 | `incidents` | `list` with each filter and `get`, with 59 incidents (2026-12-27) | A list of more than one page |
 | `dlp` | Every command but those in the next column, with test items (2026-12-28) | `get`, `update` and `content` of an incident, and `get` and `content` of a report: the tenant has none. `get` and `delete` of an EDM dataset |
-| `browser` | Every command but those in the next column, with test items (2026-12-28). `--published` (2026-12-30) | `--published` of an item that differs between the draft and what is published. `get` and the actions of a device, and of a user request; `get`, `update` and `delete` of cloud storage; `get` of an IdP application sync. The tenant has none of these |
+| `browser` | Every command but those in the next column, with test items (2026-12-28). `--published` (2026-12-30) | `--published` of an item that differs between the draft and what is published, and `get --published` of a tag, a device group or a section that is published. `get` and the actions of a device, and of a user request; `get`, `update` and `delete` of cloud storage; `get` of an IdP application sync. The tenant has none of these |
 | `firewalls operations` | `interfaces`, `rules`, `dns-proxy`, `logging-service-status`, and `local-config` | The questions about routing gave no data, because the firewall has advanced routing. Several firewalls at once |
 | `doctor`, `iam`, the migration of tenants | `doctor`, `iam roles list` and the migration | [PROMPT.md](../airs/PROMPT.md) names no other command of `iam` |
 | `subscription` | `instances list`, with 17 instances (2026-12-27) | `licenses list` was empty, so a real license |
@@ -176,7 +176,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #338 | `dlp`: a real incident, a report and an EDM dataset | Needs traffic or a scan that breaks a DLP rule |
 | #341 | `browser`: a real device, a user request, cloud storage and an IdP application sync | Needs somebody who signs in with Prisma Browser |
 | #270 | The rest of the live checks of shared configuration and Prisma Access: traffic, mobile users, settings of the whole tenant | Needs a tenant where that harms nobody |
-| #220 | Live checks of `setup`, `jobs` and `commit`: a change of a device, `--admin all`, several firewalls | Needs a second firewall, and the owner's word for `all` |
+| #220 | Live checks of `setup`, `jobs` and `commit`: the display name of a device, `--admin all`, several firewalls | Needs a second firewall, and the owner's word for `all` |
 | #234 | The list of quarantined devices, which the service refused. The rest is answered | Needs a tenant where quarantine works |
 | None known | BGP route maps, their redistributions and logical routers were changed only in a snippet that nothing used. #351 is closed | A push to a firewall that may lose its network |
 | #235 | Automatic tag actions. On 2026-12-28 the service refused every call with HTTP 403, also those that only read | Waits for the SDK, and for a service account that may do it |

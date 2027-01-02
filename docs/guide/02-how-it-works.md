@@ -5,7 +5,7 @@ to which host, where files are kept, how secrets stay hidden, what a debug trace
 configuration does nothing before a push. The last parts explain the command tree and what one description of a
 resource makes. Which file holds which part is in [The code](05-the-code.md).
 
-State: 2026-12-29. The output on this page comes from the real program. It talked to a small server on
+State: 2027-01-02. The output on this page comes from the real program. It talked to a small server on
 the same machine that played the service, so the tenant `lab`, the folder `Texas` and the address `web-1` are made up.
 
 ## The way of one command
@@ -53,10 +53,10 @@ The example is `scm firewalls objects addresses list --folder Texas`.
 4. **The connection.** [`Connection`](../../crates/scm-cli/src/connection.rs) makes an SDK client for one host. The
    SDK is the library `scm-sdk`, which knows the APIs. Nothing is sent yet.
 5. **The guarded transport.** Every request of an SDK client goes through
-   [`transport::guarded`](../../crates/scm-cli/src/transport.rs). It takes the credentials out of the headers and makes
-   them known to the redaction before it sends anything. A credential that cannot be hidden is not sent. The first
-   request signs in: it trades the client ID and the client secret for an access token. All clients of the run share
-   that token, and it is never saved.
+   [`transport::guarded`](../../crates/scm-cli/src/transport.rs). It reads the credentials in the headers and makes them
+   known to the redaction before it sends the request with them. A credential that cannot be hidden is not sent. The
+   first request signs in: it trades the client ID and the client secret for an access token. All clients of the run
+   share that token, and it is never saved.
 6. **Checks.** The answer becomes JSON. The shared code asks for more pages until it has what was asked for, and fails
    if the list ends with fewer items than the service announced. If a limit ends it, a message says that there may be more. It also learns the
    secrets that the description of the resource names.
@@ -113,7 +113,7 @@ again and repeats the question once, in case the token was the problem. It does 
 | Repeats of a read after HTTP 429, 502, 503 or 504, or a lost connection | 2 at most | The default of the SDK: `max_retries` in `src/config.rs` of [scm-sdk](https://github.com/cdot65/scm-sdk-rs) 0.14.0. A change is not repeated |
 | Stopping after the first signal | 3 s, then the program ends | `GRACE` in [`runtime.rs`](../../crates/scm-cli/src/runtime.rs) |
 | Waiting for a job of the service | 600 s | The default of `--wait-timeout`. The pauses grow from 1 to 30 s, see [`wait.rs`](../../crates/scm-cli/src/wait.rs) |
-| Uploading an archive, or downloading a saved configuration | 15 min | [DESIGN section 6](../DESIGN.md#reaching-the-services) |
+| Uploading an archive, or downloading a saved configuration, or a packet capture or tech support file of ZTNA Connector | 15 min | `UPLOAD_TIME` in [`upload.rs`](../../crates/scm-cli/src/upload.rs), and `DOWNLOAD_TIME` in [`local_config.rs`](../../crates/scm-cli/src/firewalls/operations/local_config.rs) and [`diagnostic_files.rs`](../../crates/scm-cli/src/sase/ztna/diagnostic_files.rs) |
 
 Requests to a model (`scm airs gateway inference`) have a limit of their own, `--timeout`.
 
@@ -272,7 +272,9 @@ them. This is the trace of the example, without the field `time` of each line an
 - `failure` stands for a request without an answer, `cancelled` for one that was given up.
 - A file without `end` belongs to a program that was killed.
 - `scm` never deletes traces. If it cannot write one, the command does not run.
-- A command that was typed wrongly, or that is not available yet, writes none.
+- A mistake that `scm` finds while it reads the command line, such as an unknown flag, writes none. Neither does a
+  command that is not available yet. A mistake that the command itself finds later, such as the same folder twice after
+  `commit`, has exit code 2 too, but writes a trace.
 
 ## A change is not live before a push
 
@@ -280,8 +282,10 @@ This holds for the shared configuration and for nearly everything else under `fi
 and `dlp` have no push, so a change there holds at once. `browser` has a draft and a `publish` of its own.
 
 `scm firewalls objects addresses create` changes the **candidate configuration**. That is the configuration of the
-tenant with every change that somebody made, also those that nobody has pushed yet. No firewall knows about it. Every
-such change ends with this message:
+tenant with every change that somebody made, also those that nobody has pushed yet. No firewall knows about it. In
+`sase deployment` and `sase mobile-agent`, the message after a change names only `scm sase commit`. For `sase ztna` and
+`objects quarantined-devices` it says that nobody knows whether a push is needed. Nearly every other such change ends
+with this message:
 
 ```
 a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, which do the same

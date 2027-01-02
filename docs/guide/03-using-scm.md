@@ -4,10 +4,11 @@ This page is for whoever types `scm` commands, by hand or in a script. It goes f
 ten everyday tasks. What to do after an error is in [When something fails](04-when-something-fails.md). Why the program
 behaves like this is in [How it works](02-how-it-works.md).
 
-State: 2026-12-31, the source on `main`, which can be newer than the last release, 0.1.5. The real program accepts every command here as it is typed. The outputs come from a
-small made-up server on the same machine or from the documents, not from a real tenant, and some are shortened. The
-names in them, such as `lab` and `Texas`, are made up too. What was tried with a real tenant is in the
-[overview of the site](../../docs-site/docs/index.md#status) and in the help of many commands.
+State: 2027-01-02, the source on `main`, which can be newer than the last release, 0.1.5. The real program accepts every
+command here as it is typed. The outputs come from a small made-up server on the same machine or from the documents, not
+from a real tenant, and some are shortened. The names in them, such as `lab` and `Texas`, are made up too. What was
+tried with a real tenant is in the [overview of the site](../../docs-site/docs/index.md#status) and in the help of many
+commands.
 
 ## Before you start
 
@@ -15,13 +16,14 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 |---|---|
 | Rust 1.89 or newer and a C compiler | Only to [build it](#build-it) yourself |
 | The TSG ID of a tenant | A *tenant* is one Strata Cloud Manager tenant, which is one tenant service group (TSG) |
-| The client ID and client secret of a service account | A *service account* is a login for programs. `scm` signs in with it |
+| The client ID and client secret of a service account | A *service account* is a login for programs. `scm` signs in with it. It can do nothing before an access policy gives it a role: ask who manages the tenant |
 | A scanner API key or token | Only for runtime scans of Prisma AIRS. The scanner does not take the service account |
 
 ## Install it
 
 1. Look for another `scm` on your computer: `command -v scm`. prisma-airs-cli and the Python `pan-scm-cli` install a
-   command with that name too. Keep only one, or put this one in a folder of its own.
+   command with that name too. Keep only one, or put this one in a folder that is not
+   in `PATH` and start it with its whole path.
 2. Download the archive for your computer and `SHA256SUMS` from the
    [releases page](https://github.com/cdot65/scm-cli-rs/releases). You can also [build it](#build-it).
 3. Check the archive, unpack it, and copy `scm` into a folder of your `PATH`. [Install scm](../../docs-site/docs/install.md)
@@ -43,7 +45,7 @@ target/release/scm --version
 ```
 
 The answer is the version in `Cargo.toml`, which is higher than that of the newest release. `--version` takes no other argument. The program is one file, so you can copy it into a folder of
-your `PATH`:
+your `PATH`. If `~/.local/bin` is not there, run `mkdir -p ~/.local/bin` first:
 
 ```sh
 install -m 755 target/release/scm ~/.local/bin/scm
@@ -102,10 +104,11 @@ lab   true      1234567890  example@1234567890.iam.panserviceaccount.com  -
 prod  false     1234567891  example@1234567891.iam.panserviceaccount.com  -
 ```
 
-- **`tenant update` and `tenant remove` cannot be undone.** They change only this machine, and have no `--dry-run`. The old
-  secret is gone from here, and `scm` never shows it. Stop if you do not have the new secret, or the old one somewhere
-  safe. After an `update`, run `scm doctor --tenant lab`: `token` and `api` have to be `ok`. After a wrong `remove`, use
-  `tenant add` again.
+- **`tenant update` and `tenant remove` cannot be undone.** They change only this machine, and have no `--dry-run`. The
+  old secret is gone from here, and `scm` never shows it. Stop if you do not have the new secret, or the old one
+  somewhere safe. After an `update`, run `scm doctor --tenant lab`: `token` and `api` have to be `ok`. After a wrong
+  `remove`, use `tenant add` again, also with its region, its other keys and its endpoints if it had any. If it was the
+  selected one, then run `scm tenant use lab`.
 - **`tenant use` changes the choice for every shell of yours.** In a script, and before anything that changes a tenant,
   give `--tenant <name>`.
 - **There is no flag for the secret itself,** because other users of the machine can see a command line. Use the
@@ -446,7 +449,8 @@ used any of them there. So try it without first ([source](../../docs-site/docs/s
 **Not tried yet:** `--admin all`, another administrator, and several firewalls in one push.
 
 A push starts a *configuration job*, with one job below it for each target. Exit code 0 means that all of them ended
-with `OK`.
+with `OK`. With `--no-wait` it means only that the service accepted the push. Then wait for it with
+`scm firewalls jobs wait <ID>`.
 
 ```sh
 scm firewalls jobs list --all --output table     # without --all, a new job can be missing
@@ -614,8 +618,9 @@ scm firewalls objects addresses import --file config/objects/addresses.yaml --fo
 
 ### 5. Add a security rule above another one
 
-Run each of the first two commands with `--dry-run` before. The last one shows the order that the service has. Then push,
-and look at the firewall with `operations device rules`: nobody knows for sure that both have the same order.
+Run each of the first two commands with `--dry-run` before. The last one shows the order that the service has. Then
+push, and look at the firewall with `operations device rules`. One real firewall listed its rules in the same order,
+also after a `move` and a push. Nobody has tried with traffic whether it uses them in that order.
 
 ```sh
 scm firewalls security rules create --name allow-web --action allow --from trust --to untrust --source any \
@@ -656,12 +661,12 @@ that was tried. The serial number is in `scm firewalls setup devices list`.
 scm iam service-accounts create --name reporter --description "Weekly report" --secret-output reporter.secret
 ```
 
-The service shows the client secret only once. `--secret-output` writes it to a new file that only you can read. Run it
-with `--dry-run` first. It worked if the exit code is 0 and the file is there. If the answer or the file was lost, do not
-create a second account. Look with `scm iam service-accounts list`, then run
-`scm iam service-accounts reset reporter --secret-output new.secret`. The old secret stops working then. The
-account can do nothing before an access policy gives it a role: see
-[Identity and access](../../docs-site/docs/iam.md).
+Nobody has tried `create` or `reset` of a service account with a real tenant yet. The service shows the client secret
+only once. `--secret-output` writes it to a new file that only you can read. Run it with `--dry-run` first. It worked if
+the exit code is 0 and the file is there. If the answer or the file was lost, do not create a second account. Look with
+`scm iam service-accounts list`, then run `scm iam service-accounts reset reporter --secret-output new.secret`. The old
+secret stops working then. The account can do nothing before an access policy gives it a role: see [Identity and
+access](../../docs-site/docs/iam.md).
 
 ### 10. Let a script decide with a scan
 

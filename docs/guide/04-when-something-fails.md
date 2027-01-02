@@ -3,7 +3,7 @@
 This page is for the moment after `error:`. It says what the messages mean and what to do first. How a command should
 look is in [Using scm](03-using-scm.md).
 
-State: 2026-12-29. The messages are from the code, mostly from
+State: 2027-01-02. The messages are from the code, mostly from
 [`error.rs`](../../crates/scm-cli/src/error.rs), and most were produced with the real program and a made-up server.
 "Seen" means: on the one real tenant that was used in December 2026.
 
@@ -58,9 +58,9 @@ after it still run. It asks each address once and waits up to 15 seconds. The co
 | `a proxy would receive the credentials for http://127.0.0.1:8080 unencrypted; add 127.0.0.1 to NO_PROXY` | An `http` address on this machine would go through your proxy | Do what it says |
 | `HTTPS cannot be set up` | The machine has no root certificates | Install them, or check `SSL_CERT_FILE` and `SSL_CERT_DIR` |
 
-**All five are `ok`, but a command still fails?** `doctor` asks only the token and SASE endpoints. The Strata, apps and
-scanner endpoints, and the role for the thing that you want to do, are not checked. The keys of the scanner are not
-checked either.
+**All five are `ok`, but a command still fails?** `doctor` asks only the token and SASE endpoints. The Strata, apps,
+DLP, scanner and inference endpoints, and the role for the thing that you want to do, are not checked. The keys of the
+scanner and of inference are not checked either.
 
 ## Errors before anything is changed
 
@@ -180,7 +180,7 @@ After a `create` with 500 or 503, the error ends with `the service may already h
 | Everything of AgentGuard | 403 | The account may have no role for it |
 | Deleting a folder with another folder below it | 200, but the folder is still there. `scm` looks, and ends with exit code 1 and `nothing was deleted` | Delete the folders below it first |
 | `update` of an agent profile of mobile users | 400, for more than two options in `gp_app_config` | `replace` with at most two. **That sets all other options to their default** |
-| Putting a rule after the place of a snippet | 400, so `scm` refuses it before | Another place for `move` |
+| Putting a rule right before or after the place of a snippet | 400, so `scm` refuses it and does not send the move | Another place for `move` |
 
 Sources: [Shared configuration](../../docs-site/docs/shared-configuration.md),
 [Security rules](../../docs-site/docs/security-rules.md), [Mobile users](../../docs-site/docs/mobile-agent.md), [Alerts and reports](../../docs-site/docs/insights.md),
@@ -205,6 +205,8 @@ Sources: [Shared configuration](../../docs-site/docs/shared-configuration.md),
 
 ## Some items of an import failed
 
+With `--output table`, the report looks like this:
+
 ```text
 Item  Result     Detail
 web   unchanged  -
@@ -212,21 +214,23 @@ a1    failed     the service returned an error (HTTP 400): Object Not Present; i
 error: 1 of 2 items failed
 ```
 
-The other items are done. Correct the cause and run the same command again: what is done is then `unchanged`.
-After `--if-exists fail`, use `--if-exists skip` the second time, because `fail` would stop at what is done. That is then
-`skipped`.
+The other items are done. Correct the cause and run the same command again: what is done is then `unchanged`. Only an
+item with a secret can be `updated` again, because `scm` cannot always compare it. After `--if-exists fail`, use
+`--if-exists skip` the second time, because `fail` would stop at what is done. That is then `skipped`.
 
 `workflows deploy` stops after the first file with a failure and pushes nothing. Items that it did not reach are
 `not tried`.
 
 ## Pushes and their jobs
 
-A push has one job that commits, and jobs below it that deliver. So there are four ends. The code is in
+A push has one job that commits, and jobs below it that deliver. So there are several ends. The code is in
 [`commit.rs`](../../crates/scm-cli/src/shared/commit.rs) and [`jobs.rs`](../../crates/scm-cli/src/shared/jobs.rs).
 
 | The message has | Is it live? | What to do |
 |---|---|---|
 | `the job 1234 and the 1 job below it have ended with OK` (exit code 0) | Yes, it was delivered | Look at the result |
+| `the job 1234 has ended with OK; no job is below it` (exit code 0) | It was committed, but `scm` saw no job that delivers it | Look at the result in the web interface |
+| `the job 1234 has ended with the result FAIL` | Most likely not. The job that commits has failed itself, and `scm` did not look for jobs below it | Run the `jobs get` command in the message, correct the cause, and look at the result in the web interface before you push again |
 | `nothing was pushed` | No. Nothing happened | Correct the cause, then push again |
 | `was committed, but not delivered by every job below it` | **Not everywhere** | See below |
 | `the service may have pushed` | **Nobody knows** | [Look first](#the-answer-was-lost) |
@@ -331,7 +335,8 @@ hosts are examples, and the field `time` is left out:
 
 How to read it:
 
-- `request` numbers join a request with its response. A request without a response got none.
+- `request` numbers join a request with its `response`. If no answer came, there is a `failure` in its place, or
+  `cancelled` if the request was given up.
 - `host` says which endpoint was asked. A wrong one is visible at once.
 - `operation` is the name of the call in the SDK. It leads you to the code: see [The code](05-the-code.md).
 - The same `operation` several times is a repeat, or the next page of a list.
@@ -358,7 +363,8 @@ A trace helps if you have read it.
 
 ## Old wordings of prisma-airs-cli
 
-If you type an old command, `scm` stops with exit code 2 and names the new one. Nothing is sent.
+If you type an old command that has another name now, `scm` stops with exit code 2 and names the new one. If there is no
+new one, it says why. Nothing is sent.
 
 ```text
 $ scm strata objects addresses backup
@@ -376,7 +382,7 @@ Migration guide: https://cdot65.github.io/scm-cli-rs/migration
 | `workflows strata-deploy` | `scm workflows deploy`, with other flags |
 | `runtime dlp patterns`, `runtime dlp dictionaries` | `scm dlp data-patterns`, `scm dlp dictionaries` |
 | `runtime dlp profiles` | `scm dlp data-profiles` |
-| The other groups of `runtime dlp` | `scm dlp` with the same name, such as `scm dlp ocr` |
+| The other groups of `runtime dlp` | `scm dlp` with the same name, such as `scm dlp ocr`. Only `legacy-incidents` is now `scm dlp incidents` |
 | `browser config pending-changes` | `scm browser pending-changes list` |
 | The other groups of `browser` | `scm browser` with the same name, for most. The error names the new form |
 | `scm show …`, `scm set …` | Commands no longer start with a verb |

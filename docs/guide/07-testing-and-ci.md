@@ -3,7 +3,7 @@
 This page says which tests there are, how to write and run one, what CI checks, and how to read a failure. The rules are
 in [AGENTS.md](../../AGENTS.md). What to write a test for is in [Making a change](06-making-a-change.md).
 
-State: 2026-12-31. The repository has about 3,900 test functions. About 3,400 of them are in the crate `scm-cli`.
+State: 2027-01-02. The repository has about 3,900 test functions. About 3,400 of them are in the crate `scm-cli`.
 
 ## The idea
 
@@ -106,7 +106,6 @@ This is a complete test for shared configuration. It would go in a file in
 [crates/scm-cli/tests/shared](../../crates/scm-cli/tests/shared):
 
 ```rust
-use scm_cli_test_harness::Expect;
 use serde_json::json;
 
 use crate::{World, data, done, id, page, texas};

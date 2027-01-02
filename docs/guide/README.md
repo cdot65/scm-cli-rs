@@ -2,8 +2,9 @@
 
 `scm` is one command line for everything managed through Strata Cloud Manager. Claude, an AI assistant, has built it for
 the maintainer since 2026-12-21. These pages are for the people who work with it from now on: who use it, change it, and
-help when something fails. They describe the source on `main` as it was on 2026-12-31, which is that of
-**version 0.1.5**. The [changelog](../../CHANGELOG.md) says what each version brought.
+help when something fails. They describe the source on `main` as it was on 2027-01-02. Its commands are those of the
+release **0.1.5**, but a build of it already says `0.1.6`. The [changelog](../../CHANGELOG.md) says what each version
+brought.
 
 **New in the team? Begin with the [presentation](presentation.html).** It is made of these pages and has three parts:
 setting up the CLI, the command reference, and the architecture of the source code. Each ends with something to try. Get
@@ -33,7 +34,9 @@ Forgejo and need an account.**
 
 - **`scm` cannot undo a push.** It takes whole folders and can reach every firewall below them. Run `commit` with `--dry-run`
   first, and look at the changes in the web interface: `scm` cannot show them.
-- **`iam` and `airs` have no push.** A change there does not wait for a second step.
+- **`iam`, `airs` and `dlp` have no push.** A change there does not wait for a second step.
+- **`browser` has a draft of its own.** Without `--change`, `scm browser publish` gives all of it to all users, also
+  what others changed. `scm` cannot undo that.
 - **The file of a tenant has its secrets as plain text.** Never copy it into a ticket or a repository.
 - **Much was never tried.** All live results come from one development tenant.
   [What was tried](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) says what worked there.
@@ -69,7 +72,7 @@ grammar for all products.
 several of them. Most commands come from short descriptions, so they behave alike. The library `scm-sdk` sends every
 request. The tests start the real program against a made-up server.
 
-**State on 2026-12-31:** version 0.1.5 is released as [archives](08-sdk-and-releases.md#releases) on GitHub, for
+**State on 2027-01-02:** version 0.1.5 is released as [archives](08-sdk-and-releases.md#releases) on GitHub, for
 everybody. The source and the [docs site](https://cdot65.github.io/scm-cli-rs/) are public there too. Nothing is on npm or
 Homebrew.
 [What is open](09-mistakes-and-open-points.md#what-is-open) needs a decision or a tenant that nobody has.

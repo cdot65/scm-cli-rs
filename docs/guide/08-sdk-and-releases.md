@@ -3,7 +3,7 @@
 This page is for whoever changes how `scm` uses its SDK, asks how a release or the docs site gets to the public, or looks
 for something that the repository does not hold.
 
-State: 2026-12-29.
+State: 2027-01-02.
 
 ## Two repositories
 
@@ -84,7 +84,7 @@ First find out which of these it is:
 |---|---|---|
 | The types do not know a field that the service has | `.untyped("/place")` in the description. `scm` then shows it, sends it back and lets a file set it | `shared/network/qos_profiles.rs` |
 | The service drops a field with a wrong name, and the SDK has such names | Send only what the service was seen to keep. Refuse the rest, and name the right one | `shared/sent.rs`, used by `shared/objects/applications.rs` |
-| Only one of the two has a field | No flag. `Field::only_in_file` with `.only_if_there()`, and a sentence in DESIGN | `description` in `shared/objects/regions.rs` |
+| Only one of the two has a field | No flag. `Field::only_in_file` with `.only_if_there()`, and a sentence in DESIGN. If the service was seen to drop it, refuse it, as `shared/objects/regions.rs` does with `description` | `enhanced_application_logging` in `shared/objects/log_forwarding_profiles.rs` |
 | The type cannot read a real answer | Send the request yourself, without the type, with `RawRequest` on the client that `connection.rs` made | `sase/ztna/subnets.rs` |
 | The API needs the header for a workspace | `Connection::client_in_workspace` | `airs/supplychain/upload_url.rs` |
 | The SDK reads a doubtful answer as an empty list | Make it an error. `page` in `shared/calls.rs` refuses a list without a total | `shared/calls.rs` |
@@ -109,7 +109,7 @@ of the service.
 ## Take a new version
 
 1. Read the changelog of the SDK. Look for "Breaking" and for the gaps in the PRD that it closes.
-2. Change the number in the root `Cargo.toml`, for example to `=0.14.0`. That number is made up.
+2. Change the number in the root `Cargo.toml`, for example to `=0.99.0`. That number is made up.
 3. Run `cargo check --workspace --all-targets`, **without** `--locked`. This changes `Cargo.lock` too. Commit both.
 4. Look at the difference in `Cargo.lock`. New crates need a licence that [deny.toml](../../deny.toml) allows. The
    oldest Rust version of the SDK must not be above ours, 1.89. Then run `cargo run --package scm-cli-licences`, and
@@ -120,10 +120,11 @@ of the service.
    Some tests wait for this. `a_bare_list_cannot_be_told_from_a_whole_one` says what to do when it fails.
 7. Correct DESIGN, the PRD and the site where they say that something does not work because of the SDK.
 
-**It worked** if [every required check](07-testing-and-ci.md#every-required-check) is green. That does not prove that the
-real service agrees. **Stop** if a test fails because a request or an answer has changed, and you do not know which form
-the service has. Do not change the test to make it pass. **To go back,** restore the old number in `Cargo.toml` and the
-old `Cargo.lock` from git, together. This changes only the code, and no tenant.
+**It worked** if [every required check](07-testing-and-ci.md#every-required-check) is green. That does not prove that
+the real service agrees. **Stop** if a test fails because a request or an answer has changed, and you do not know which
+form the service has. Do not change the test to make it pass. **To go back,** restore the old number in `Cargo.toml`,
+the old `Cargo.lock` and the old `THIRD-PARTY-LICENSES.txt` from git, together. This changes only the code, and no
+tenant.
 
 So far, a new version came in the same change as the behaviour that needed it. That keeps the reason in one place.
 
@@ -152,7 +153,7 @@ as those on Forgejo. Begin with `--dry-run` each time.
 | Targets | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, and `aarch64-apple-darwin`, signed and notarised. If signing cannot be done, Linux alone. **Never an unsigned program for macOS** |
 | In each | One folder with `scm`, `README.md`, `LICENSE`, `NOTICE` and `THIRD-PARTY-LICENSES.txt` |
 | The text of a release | Its section in [CHANGELOG.md](../../CHANGELOG.md). A change that a user notices belongs there |
-| How it is made | With `scripts/release.sh`, and with its flag `--github` for GitHub. [RELEASING.md](../RELEASING.md) has the steps for the maintainer |
+| How it is made | With `scripts/release.sh`, which `release-mac` normally starts on the release Mac. Each version needs the maintainer's OK. Then the script runs once more with `--github` on another computer, for GitHub. [RELEASING.md](../RELEASING.md) has the steps for the maintainer |
 
 ```
  CHANGELOG.md, Cargo.toml ─► pull request ─► main, CI green
@@ -199,7 +200,8 @@ If you clone the repository on a new computer, these are missing:
 | Problems that people without an account report | The [issues on GitHub](https://github.com/cdot65/scm-cli-rs/issues), and for vulnerabilities its private reports | Nothing copies them to Forgejo. Somebody has to look there |
 | The mirror to GitHub | The settings of the repository in Forgejo | See [below](#the-mirror-on-github) |
 | The settings of the docs site | GitHub Pages, in the settings of the repository on GitHub | The workflow is here, in `.github/workflows/docs.yml` |
-| What signs a release for macOS | The keychain of the maintainer's Mac | [RELEASING.md](../RELEASING.md#set-up-once) says what is needed. No part of it belongs into git or CI |
+| What signs a release for macOS | The keychain of a user of its own on the release Mac. The maintainer's own Mac is the fallback | [RELEASING.md](../RELEASING.md#the-release-mac) says how it works. No part of it belongs into git or CI |
+| `release-mac`, which starts a release there, and the scripts that set that Mac up | A private repository of the maintainer | Its README has the names and paths that are missing here |
 | Branch protection of `main` | The settings of the repository in Forgejo | It requires `linux`, `musl`, `docs` and `macos` by name, and a branch that is up to date |
 | The Linux runners | The folder `guests/rust-ci` in the repository `cdot/proxmox` | They run in containers on `enterprise`, the maintainer's workstation. While it is off or asleep, jobs wait |
 | The macOS runner | On the Mac `jadzia`, in `/opt/scm-ci-runner` | The script [setup-macos-runner.sh](../../scripts/ci/setup-macos-runner.sh) is here, the registration with its token is not. See [macos-build-host.md](../macos-build-host.md) |

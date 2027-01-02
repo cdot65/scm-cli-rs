@@ -4,7 +4,7 @@ This page takes you from an idea to a merged pull request. [The code](05-the-cod
 [Testing and CI](07-testing-and-ci.md) says how to run and read the tests. The binding rules are in
 [AGENTS.md](../../AGENTS.md). Where this page and AGENTS.md differ, AGENTS.md wins.
 
-State: 2026-12-29. **What is merged into `main` is public on GitHub soon after,** with its commit messages:
+State: 2027-01-02. **What is merged into `main` is public on GitHub soon after,** with its commit messages:
 [the mirror](08-sdk-and-releases.md#the-mirror-on-github).
 
 ## Set up a computer
@@ -19,6 +19,7 @@ requests, so do not rely on a test run there. On Windows the tests do not compil
 | `git` and `/bin/bash` | any | The test harness starts each program through `bash` |
 | Node.js and pnpm | 26.15.1 and 12.24.0 | The docs site and the check of the agent skill |
 | `cargo-deny` | 0.22.3 | The check of licences and known vulnerabilities |
+| `jq` | any | The test of the release script, `scripts/ci/release.test.sh` |
 | `musl-gcc` and the Rust target `x86_64-unknown-linux-musl` | any | The static Linux program. On Debian: `musl-tools` |
 | `tea`, signed in to `git.cdot.io` | any | Issues and pull requests. The work is in Forgejo. `gh` sees only [the mirror on GitHub](08-sdk-and-releases.md#the-mirror-on-github) |
 
@@ -73,7 +74,13 @@ fake server in the place of the service.
    `tea issues list --repo cdot.io/scm-cli-rs`
 2. **Branch in a worktree.** A *worktree* is a second folder of the same repository with another branch in it. So two
    changes do not get in each other's way.
-   `git worktree add .claude/worktrees/tag-comments -b feat/tag-comments origin/main`
+
+   ```sh
+   git fetch origin
+   git worktree add ../scm-cli-rs-tag-comments -b feat/tag-comments origin/main
+   cd ../scm-cli-rs-tag-comments
+   ```
+
 3. **Read.** The part of [DESIGN](../DESIGN.md) about the command, the words in [GLOSSARY.md](../../GLOSSARY.md), and
    the client in the SDK that you will call.
 4. **Failing test.** Write it first, and see it fail for the right reason.
@@ -383,7 +390,7 @@ be added to both. An area of one product goes only to its own domain.
 
 | List | For labels | The test that fails if you forget it |
 |---|---|---|
-| [workflows/deploy/order.rs](../../crates/scm-cli/src/workflows/deploy/order.rs) | Nothing: the area `setup` is in `LEFT_OUT` with a reason. Any other resource with `import` needs a line in `ORDER`, after everything that its items name | `every_resource_with_import_has_a_place_or_is_left_out` |
+| [workflows/deploy/order.rs](../../crates/scm-cli/src/workflows/deploy/order.rs) | Nothing: the areas `setup` and `ztna` are in `LEFT_OUT` with a reason. Any other resource of `firewalls` or `sase` with `import` needs a line in `ORDER`, after everything that its items name. Resources of other domains do not belong there | `every_resource_with_import_has_a_place_or_is_left_out` |
 | [tests/grammar/registry.rs](../../crates/scm-cli/tests/grammar/registry.rs) | Nothing. An action, a singleton, a short name or a part of one product needs an entry | `scm_follows_the_common_grammar` |
 | [docs-site/docs/commands](../../docs-site/docs/commands) | `shared-setup.md`, written by the tool | `the_committed_reference_is_up_to_date` |
 | [old_wordings/strata.rs](../../crates/scm-cli/src/old_wordings/strata.rs) | The old group `setup labels` has a row already. Old flags that are gone go in `lost_flags.txt` | `every_old_flag_is_still_there_or_on_the_migration_page` |

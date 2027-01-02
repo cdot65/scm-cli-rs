@@ -160,7 +160,7 @@ Paths without a link start in `crates/scm-cli/src`.
 |---|---|---|
 | Fix the help text of a flag of one resource | The file of the resource, such as `shared/objects/addresses.rs` | Write the command reference again |
 | Add a field to a resource | The same file, `.fields([…])` | A secret needs `Field::secret` or `.secret_at`, and a test |
-| Add a resource to shared configuration | A new file in `shared/<area>/`, and its `mod.rs` | A place in `workflows/deploy/order.rs` |
+| Add a resource to shared configuration | A new file in `shared/<area>/`, and its `mod.rs` | A place in `workflows/deploy/order.rs` if it has `import`, and its name in the command reference of [the slides](presentation.html), by hand |
 | Add a part that only firewalls have | `firewalls/` | `FIREWALLS_ONLY` in [`registry.rs`](../../crates/scm-cli/tests/grammar/registry.rs) |
 | Add a part that only Prisma Access has | `sase/` | `SASE_ONLY` in the same file |
 | Change what `list` or `update` does for all resources | `resource/run.rs` | A test in [`scm-cli-probe/tests/resource/`](../../crates/scm-cli-probe/tests/resource), and DESIGN section 3 |
@@ -177,7 +177,7 @@ Paths without a link start in `crates/scm-cli/src`.
 | Change the redaction | `redact.rs` | A test for each form of a secret |
 | Change what a trace has | `trace.rs`, `transport.rs` | Never a query, a header or a body |
 | Change `pretty` or `table` | `output.rs`, and `resource/run.rs`, `columns` | JSON always has every field |
-| Name the new form of an old command | `old_wordings.rs`, `old_wordings/strata.rs` | [The migration guide](../../docs-site/docs/migration.md) |
+| Name the new form of an old command | `old_wordings.rs`, `old_wordings/strata.rs`, `old_wordings/browser.rs` | [The migration guide](../../docs-site/docs/migration.md) |
 | Turn on an SDK feature | [`crates/scm-cli/Cargo.toml`](../../crates/scm-cli/Cargo.toml) | Only in the change that first calls it |
 | Change what CI runs | [`ci.yml`](../../.forgejo/workflows/ci.yml), [`scripts/ci/`](../../scripts/ci) | [Testing and CI](07-testing-and-ci.md) |
 | Change how a release is made | [`scripts/release.sh`](../../scripts/release.sh) | [`release.test.sh`](../../scripts/ci/release.test.sh), and [RELEASING.md](../RELEASING.md). Both scripts must work with bash 3.2 |
@@ -219,7 +219,7 @@ at those twice.
 | `workflows deploy` knows every resource that has `import` | A test in `workflows/deploy/order.rs` |
 | The command reference is up to date | A test in `scm-cli-reference` |
 | A usage error does not repeat what was typed | [`tests/usage.rs`](../../crates/scm-cli/tests/usage.rs), [`tests/version.rs`](../../crates/scm-cli/tests/version.rs) |
-| Every old command gets an answer | For `airs`, [`old_commands.rs`](../../crates/scm-cli/tests/airs/old_commands.rs) types each with its flags. For `strata`, the tests in [`old_wordings/strata.rs`](../../crates/scm-cli/src/old_wordings/strata.rs) do |
+| Every old command gets an answer | For `airs` and `browser`, [`old_commands.rs`](../../crates/scm-cli/tests/airs/old_commands.rs) types each with its flags. For `strata`, the tests in [`old_wordings/strata.rs`](../../crates/scm-cli/src/old_wordings/strata.rs) do |
 
 ### Checked by a script in CI
 

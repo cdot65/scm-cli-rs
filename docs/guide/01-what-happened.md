@@ -4,7 +4,7 @@ The first commit of `scm` is from 2026-12-21. A week later, on 2026-12-28, every
 preview was released, and on 2026-12-29 the source became public. This page says why, what was decided, what came when,
 and where the work stands. [Page 9](09-mistakes-and-open-points.md) says what went wrong and what is still open.
 
-It was written on 2026-12-27 and brought up to date on 2026-12-31, from the history in git, the documents of this
+It was written on 2026-12-27 and brought up to date on 2027-01-02, from the history in git, the documents of this
 repository, the issues and the program itself. The words of the first request are not in the repository. What follows is
 what the documents say was wanted.
 
@@ -54,9 +54,9 @@ one step has to do. The PRD of `airs` has the decisions D1 to D10, that of share
 | `commit` asks before it pushes, and waits (C3) | It changes live firewalls, and `scm` cannot take it back | Old scripts stop until they get `--force` | [PRD](../configuration/PRD.md#7-decisions) |
 | `commit` pushes only the changes of the service account. Everybody's need `--admin all` (C2) | `all` also pushes what a colleague has not finished | The first push of Prisma Access may need `all`, by the old guide. Our tenant took the three folders without it, but not as its first push, and with none of them in use | same |
 | `import` moves no rule (C5) | Nobody knows for sure that a list has the order that a firewall uses | The order has to be set with `move` | same |
-| A change sends an encrypted secret back that nobody said anything of (#309) | A new description needs no password. A live test showed for each such field that the secret stays | Nobody has checked a sign-in with a real server after a push | [Page 9](09-mistakes-and-open-points.md#encrypted-secrets-309) |
+| A change sends an encrypted secret back that nobody said anything of (#309) | A new description needs no password. A live test showed for each such field that the secret stays. Only some OSPFv3 keys of a logical router were not tried | Nobody has checked a sign-in with a real server after a push | [Page 9](09-mistakes-and-open-points.md#encrypted-secrets-309) |
 | The repository is public on GitHub, with the whole history, as a mirror (#347) | Everybody can read the source and the docs, and the work stays in one place | What is merged is public at once, also names of machines. Nobody can merge a pull request on GitHub | [Page 8](08-sdk-and-releases.md#the-mirror-on-github) |
-| What the vendor's documents and the SDK describe in different ways is held back (C8) | A change could write a wrong field without an error | Some old commands have no new form yet | same, and [page 9](09-mistakes-and-open-points.md#what-is-held-back) |
+| What the vendor's documents and the SDK describe in different ways is held back (C8) | A change could write a wrong field without an error | Some old commands have no new form yet | [PRD](../configuration/PRD.md#7-decisions), and [page 9](09-mistakes-and-open-points.md#what-is-held-back) |
 
 ## The timeline
 
